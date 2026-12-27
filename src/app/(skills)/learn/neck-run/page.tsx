@@ -16,7 +16,7 @@ export default function Page() {
         {/* eslint-disable-next-line @next/next/no-img-element -- a small, already optimised still */}
         <img
           src="/models/neck-run/poster.webp"
-          alt="A violet guitar pick flying along six strings toward a row of glowing notes"
+          alt="A small violet flyer gliding along six guitar strings toward a row of notes"
           width={1280}
           height={560}
           fetchPriority="high"

@@ -1,6 +1,7 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPrivatePage, LEARN, PRIVATE_PAGES, PUBLIC_PAGES, SKILL_PAGES, UNLISTED_PAGES } from "@/lib/seo/pages";
+import { isPrivatePage, LEARN, PRIVATE_PAGES, PUBLIC_PAGES, shareImage, SKILL_PAGES, UNLISTED_PAGES } from "@/lib/seo/pages";
 
 const routes = readdirSync("src/app", { recursive: true, encoding: "utf8" })
   .map((f) => `/${f.replaceAll("\\", "/")}`)
@@ -43,5 +44,11 @@ describe("what search results show", () => {
 
   it("dates pages with real days", () => {
     for (const p of PUBLIC_PAGES) expect(new Date(p.updated).getTime()).toBeLessThanOrEqual(Date.now() + 86_400_000);
+  });
+});
+
+describe("sharing pictures", () => {
+  it("exist for every public page", () => {
+    for (const { path } of PUBLIC_PAGES) expect(existsSync(join(process.cwd(), "public", shareImage(path))), path).toBe(true);
   });
 });

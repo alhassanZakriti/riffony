@@ -16,8 +16,9 @@ export const PUBLIC_PAGES = [
   {
     path: "/",
     name: "Home",
-    title: BRAND.name,
-    description: `${BRAND.description} Plus a free daily musical puzzle.`,
+    title: "Riffony: Free Guitar Fretboard & Rhythm Trainer",
+    description:
+      "Short exercises for guitar players: keep time without a click, learn the fretboard, free up your fingers and train your ear. Try one without an account.",
     updated: "2026-12-27",
   },
   {
@@ -138,15 +139,22 @@ export const absoluteUrl = (path: string) => (path === "/" ? BRAND.url : BRAND.u
 
 export const publicPage = (path: PublicPath): PublicPage => PUBLIC_PAGES.find((p) => p.path === path)!;
 
+/** The picture shown when a page is shared. Pages without their own use the homepage's. */
+export const shareImage = (path: PublicPath) =>
+  SKILL_PAGES.some((p) => p === path) || path === "/tuner" || path === "/daily-puzzle"
+    ? `/share${path}.png`
+    : "/share/home.png";
+
 /** Title, description, canonical address and sharing details for a public page. */
 export function pageMetadata(path: PublicPath): Metadata {
   const { title, description } = publicPage(path);
   const url = absoluteUrl(path);
+  const images = [{ url: shareImage(path), width: 1200, height: 630, alt: `${BRAND.name}: ${title}` }];
   return {
     title: path === "/" ? { absolute: title } : title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: BRAND.name, type: "website" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, url, siteName: BRAND.name, type: "website", images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }

@@ -33,7 +33,7 @@ const heading = "heading-caps text-3xl sm:text-4xl";
 export function LandingPage() {
   return (
     <>
-      <TapTest>
+      <TapTest intro="RIFFONY is a free trainer for guitar players: rhythm, fretboard, fingers and ear. Start with your timing: four clicks, then you tap the next eight beats alone.">
         <h1 className="font-display text-4xl leading-[1.02] font-semibold sm:text-5xl xl:text-6xl">
           <RiseWords>Can you keep time when the click stops?</RiseWords>
         </h1>
