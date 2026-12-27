@@ -26,11 +26,5 @@ export function safeCallback(raw: unknown): string {
 export const authHref = (page: "/login" | "/register", callbackUrl: string) =>
   `${page}?callbackUrl=${encodeURIComponent(callbackUrl)}`;
 
-/** Pages a new visitor taps to try something, so they lead to sign-up rather than sign-in. */
-const NEW_VISITOR_PAGES = ["/tempo", "/fingers", "/notes", "/voice", "/neck-run"];
-
 /** Where a signed-out visitor to a protected page goes, keeping the page they wanted. */
-export function signedOutHref(pathname: string, search = "") {
-  const isNew = NEW_VISITOR_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  return authHref(isNew ? "/register" : "/login", safeCallback(pathname + search));
-}
+export const signedOutHref = (pathname: string, search = "") => authHref("/login", safeCallback(pathname + search));

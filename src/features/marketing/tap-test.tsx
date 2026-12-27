@@ -33,7 +33,7 @@ type Phase = "idle" | "listen" | "tap" | "done";
  * The landing stage, and the product in fifteen seconds: four clicks, then eight beats on your own.
  * Children are the page headline; it gives up the stage while you play.
  */
-export function TapTest({ children }: { children: ReactNode }) {
+export function TapTest({ children, intro }: { children: ReactNode; intro?: string }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [beat, setBeat] = useState(0);
   const [marks, setMarks] = useState<number[]>([]);
@@ -187,8 +187,8 @@ export function TapTest({ children }: { children: ReactNode }) {
             {phase === "idle" && (
               <>
                 <p className="rise mt-5 max-w-lg text-lg text-muted" style={{ ["--i" as string]: 8 }}>
-                  RIFFONY trains the reflexes behind good playing. Try one now: four clicks at {BPM} BPM, then silence.
-                  Tap the next eight beats yourself.
+                  {intro ??
+                    `RIFFONY trains the reflexes behind good playing. Try one now: four clicks at ${BPM} BPM, then silence. Tap the next eight beats yourself.`}
                 </p>
                 <Button variant="primary" size="lg" className="rise mt-7 max-sm:w-full" style={{ ["--i" as string]: 12 }} onClick={() => void start()}>
                   <Play />

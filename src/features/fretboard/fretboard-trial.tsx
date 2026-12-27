@@ -6,12 +6,10 @@ import { OnboardingCard } from "@/components/training/onboarding";
 import { SkillLight } from "@/components/training/skill-visual";
 import { ButtonLink } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
-import { useHydrated } from "@/hooks/use-hydrated";
 import { authHref } from "@/lib/auth/callback";
 import { useAppStore } from "@/lib/store";
 import { countStep } from "@/lib/visits/track";
 import type { SessionRecord } from "@/types";
-import { FretboardLoading } from "./fretboard-page";
 import { FretboardSession } from "./fretboard-session";
 
 const QUESTIONS = 5;
@@ -23,9 +21,11 @@ function TrialIntro({ onStart }: { onStart: () => void }) {
     <Padded>
       <OnboardingCard
         skill="fretboard"
-        title="Fretboard"
+        as="h2"
+        className="max-w-3xl"
+        title="Five quick questions"
         steps={[
-          `Answer ${QUESTIONS} questions to see how well you know the neck. No account needed.`,
+          "All on the low E string, natural notes only. No account needed.",
           "A dot shows a place on the neck. You name the note, then see the answer.",
         ]}
         actionLabel={`Start ${QUESTIONS} questions`}
@@ -49,16 +49,12 @@ const answered = (s: SessionRecord) => s.correct + s.errors;
 
 /** Five questions for people without an account. What they answer moves to the account they create. */
 export function FretboardTrial() {
-  const hydrated = useHydrated();
+  // Drawn on the server too, so there is something to read before the browser's saved progress loads.
   const last = useAppStore((s) => s.sessions.findLast((r) => r.exercise === "fretboard" && answered(r) >= QUESTIONS));
 
   return (
     <div className="skill-fretboard">
-      {!hydrated ? (
-        <Padded>
-          <FretboardLoading />
-        </Padded>
-      ) : last ? (
+      {last ? (
         <Padded>
           <TrialResults record={last} />
         </Padded>
@@ -70,15 +66,15 @@ export function FretboardTrial() {
 }
 
 const Padded = ({ children }: { children: ReactNode }) => (
-  <div className="px-4 pt-8 pb-20 sm:px-6 sm:pt-12">{children}</div>
+  <div className="px-4 sm:px-6">{children}</div>
 );
 
 function TrialResults({ record }: { record: SessionRecord }) {
   return (
-    <section className="relative mx-auto max-w-xl overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8">
+    <section className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8">
       <SkillLight />
       <div className="relative">
-        <h1 className="text-lg font-semibold">Your Fretboard score</h1>
+        <h2 className="text-lg font-semibold">Your Fretboard score</h2>
         <p className="mt-4 flex items-baseline gap-3">
           <span className="score-in font-display text-6xl font-bold text-skill tabular">
             <CountUp value={record.score} />

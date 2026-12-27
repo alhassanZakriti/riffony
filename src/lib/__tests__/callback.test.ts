@@ -21,13 +21,8 @@ describe("where people land after signing in", () => {
 });
 
 describe("where signed-out visitors go", () => {
-  it("offers sign-up for skills and Neck Run", () => {
-    expect(signedOutHref("/tempo", "?exercise=guess")).toBe("/register?callbackUrl=%2Ftempo%3Fexercise%3Dguess");
-    for (const p of ["/fingers", "/notes", "/voice", "/neck-run"]) expect(signedOutHref(p)).toBe(authHref("/register", p));
-  });
-
-  it("offers sign-in for everything that belongs to an account", () => {
-    for (const p of ["/app", "/settings", "/progress", "/admin", "/temporary"])
-      expect(signedOutHref(p)).toBe(authHref("/login", p));
+  it("offers sign-in, and keeps the page they wanted", () => {
+    for (const p of ["/app", "/settings", "/progress", "/admin"]) expect(signedOutHref(p)).toBe(authHref("/login", p));
+    expect(signedOutHref("/admin", "?period=7d")).toBe("/login?callbackUrl=%2Fadmin%3Fperiod%3D7d");
   });
 });

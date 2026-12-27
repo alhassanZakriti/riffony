@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isPrivatePage, PRIVATE_PAGES, PUBLIC_PAGES, UNLISTED_PAGES } from "@/lib/seo/pages";
+import { isPrivatePage, LEARN, PRIVATE_PAGES, PUBLIC_PAGES, SKILL_PAGES, UNLISTED_PAGES } from "@/lib/seo/pages";
 
 const routes = readdirSync("src/app", { recursive: true, encoding: "utf8" })
   .map((f) => `/${f.replaceAll("\\", "/")}`)
@@ -9,10 +9,16 @@ const routes = readdirSync("src/app", { recursive: true, encoding: "utf8" })
 
 describe("which pages are open", () => {
   it("has every page down as public, unlisted or private, and never as two of them", () => {
-    for (const route of new Set(routes)) {
+    for (const route of new Set(routes.filter((r) => !r.startsWith(LEARN)))) {
       const kinds = [PUBLIC_PAGES.some((p) => p.path === route), UNLISTED_PAGES.includes(route), isPrivatePage(route)];
       expect(kinds.filter(Boolean), `${route} belongs in one list in lib/seo/pages.ts`).toHaveLength(1);
     }
+  });
+
+  it("has a page to read and a page to train on for every skill", () => {
+    const readable = routes.filter((r) => r.startsWith(LEARN)).map((r) => r.slice(LEARN.length));
+    expect(readable.sort()).toEqual([...SKILL_PAGES].sort());
+    for (const path of SKILL_PAGES) expect(PUBLIC_PAGES.map((p) => p.path)).toContain(path);
   });
 
   it("lists no page that doesn't exist", () => {
@@ -31,7 +37,7 @@ describe("what search results show", () => {
     const of = (key: "title" | "description") => PUBLIC_PAGES.map((p) => p[key]);
     expect(new Set(of("title")).size).toBe(PUBLIC_PAGES.length);
     expect(new Set(of("description")).size).toBe(PUBLIC_PAGES.length);
-    for (const title of of("title")) expect(title.length).toBeLessThanOrEqual(60);
+    for (const title of of("title")) expect(`${title} | RIFFONY`.length).toBeLessThanOrEqual(60);
     for (const description of of("description")) expect(description.length).toBeLessThanOrEqual(160);
   });
 

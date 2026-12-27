@@ -252,7 +252,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className={!date || !today || isToday ? "heading-caps text-3xl sm:text-4xl" : "font-display text-2xl font-bold sm:text-3xl"}>
-            {!date || !today || isToday ? "Today’s puzzle" : formatPuzzleDate(date)}
+            {!date || !today || isToday ? "Daily music puzzle" : formatPuzzleDate(date)}
           </h1>
           <p className="mt-2 text-base text-muted">
             {streak > 1 && `You’re on a ${streak}-day streak. `}The next one arrives in{" "}
