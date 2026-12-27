@@ -1,90 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Flame, Guitar, Hand, Mic2, Music2, Timer } from "lucide-react";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { ChevronRight, Flame, Play } from "lucide-react";
 import { ScoreChart } from "@/components/dashboard/score-chart";
+import { Caps } from "@/components/training/caps";
+import { SkillLight, SkillVisual } from "@/components/training/skill-visual";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, ProgressBar, ProgressRing, Skeleton } from "@/components/ui/controls";
+import { ProgressBar, Skeleton } from "@/components/ui/controls";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { SkillIcon } from "@/components/ui/skill-icon";
 import {
-  CATEGORY_LABEL,
   EXERCISE_HREF,
   EXERCISE_LABEL,
   computeStreak,
   dailySeries,
-  overview,
   recommendNext,
   todayMinutes,
 } from "@/features/gamification/stats";
-import { levelFromXp } from "@/features/gamification/xp";
+import { puzzleDayKey } from "@/features/daily-puzzle/date";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { totalXp, useAppStore } from "@/lib/store";
-import { cn, formatDuration, formatMs, formatPercent, round } from "@/lib/utils";
+import { SKILL_BY_ID, SKILLS_META } from "@/lib/product/skills";
+import { useAppStore } from "@/lib/store";
+import { cn, mean } from "@/lib/utils";
+import type { Category, ExerciseId, SessionRecord } from "@/types";
 
-const MODULES = [
-  {
-    href: "/tempo",
-    title: "Tempo Training",
-    blurb: "Internal clock, silent phases, and millisecond timing feedback.",
-    icon: Timer,
-    accent: "orange" as const,
-    visual: "rhythm",
-  },
-  {
-    href: "/fingers",
-    title: "Finger Training",
-    blurb: "PIMA independence drills with reaction-speed scoring.",
-    icon: Hand,
-    accent: "violet" as const,
-    visual: "keys",
-  },
-  {
-    href: "/notes",
-    title: "Note Recognition",
-    blurb: "Pitch matching through mic or MIDI with string progression.",
-    icon: Music2,
-    accent: "cyan" as const,
-    visual: "wave",
-  },
-  {
-    href: "/voice",
-    title: "Voice Training",
-    blurb: "Match, intervals, scales, and vocal stability in real time.",
-    icon: Mic2,
-    accent: "blue" as const,
-    visual: "voice",
-  },
-  {
-    href: "/fretboard",
-    title: "Fretboard Learning",
-    blurb: "Active-recall note mastery across the neck.",
-    icon: Guitar,
-    accent: "violet" as const,
-    visual: "fret",
-  },
-] as const;
-
-const ACCENT_BORDER = {
-  orange: "hover:border-orange/40",
-  violet: "hover:border-accent/40",
-  cyan: "hover:border-cyan/40",
-  blue: "hover:border-blue/40",
-};
-
-const ACCENT_ICON = {
-  orange: "text-orange border-orange/25 bg-orange/10",
-  violet: "text-accent border-accent/25 bg-accent/10",
-  cyan: "text-cyan border-cyan/25 bg-cyan/10",
-  blue: "text-blue border-blue/25 bg-blue/10",
-};
-
-const ACCENT_GLOW = {
-  orange: "bg-[radial-gradient(circle,color-mix(in_srgb,var(--orange)_28%,transparent),transparent_70%)]",
-  violet: "bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_28%,transparent),transparent_70%)]",
-  cyan: "bg-[radial-gradient(circle,color-mix(in_srgb,var(--cyan)_28%,transparent),transparent_70%)]",
-  blue: "bg-[radial-gradient(circle,color-mix(in_srgb,var(--blue)_28%,transparent),transparent_70%)]",
-};
+/** Exercise ids start with the skill they belong to. */
+const sessionSkill = (exercise: ExerciseId) => exercise.split("-")[0] as Category;
 
 export function DashboardView() {
   const hydrated = useHydrated();
@@ -94,265 +35,203 @@ export function DashboardView() {
 
   if (!hydrated) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-4">
         <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-48" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
+        <Skeleton className="h-52" />
+        <Skeleton className="h-72" />
       </div>
     );
   }
 
-  const xp = totalXp(sessions, dailyPuzzleAttempts);
-  const { level, progress, intoLevel, levelSpan } = levelFromXp(xp);
-  const streak = computeStreak(sessions);
-  const stats = overview(sessions);
-  const minutesToday = todayMinutes(sessions);
-  const goal = settings.dailyGoalMinutes;
-  const goalProgress = Math.min(1, minutesToday / Math.max(1, goal));
-  const series = dailySeries(sessions, 30);
-  const rec = recommendNext(sessions);
-  const recent = [...sessions].reverse().slice(0, 6);
+  const isNew = sessions.length === 0;
   const name = settings.displayName.trim();
-  const greeting = name ? `Welcome back, ${name}` : "Welcome back";
-  const category =
-    CATEGORY_LABEL[
-      rec.exercise === "fingers"
-        ? "fingers"
-        : rec.exercise === "notes"
-          ? "notes"
-          : rec.exercise === "fretboard"
-            ? "fretboard"
-            : rec.exercise.startsWith("voice")
-              ? "voice"
-              : "tempo"
-    ];
+  const rec = recommendNext(sessions);
+  const skill = SKILL_BY_ID[sessionSkill(rec.exercise)];
+  const recent = [...sessions].reverse().slice(0, 5);
+  const puzzleDone = dailyPuzzleAttempts[puzzleDayKey()];
 
   return (
-    <div className="mx-auto max-w-6xl">
-      {/* Cinematic hero */}
-      <section className="relative mb-8 overflow-hidden rounded-[24px] border border-line/80 bg-surface/60">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_0%,color-mix(in_srgb,var(--accent)_28%,transparent),transparent_50%),radial-gradient(ellipse_at_90%_20%,color-mix(in_srgb,var(--cyan)_14%,transparent),transparent_45%)]" />
-        <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+    <div className="mx-auto max-w-5xl space-y-4">
+      <h1 className="font-display pb-2 text-2xl font-bold sm:text-3xl">
+        {isNew ? "Welcome" : "Welcome back"}
+        {name && `, ${name}`}
+      </h1>
+
+      <section
+        aria-labelledby="next-heading"
+        className={cn(skill.className, "@container relative overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-line")}
+      >
+        <SkillLight />
+        <div className="relative grid gap-6 p-6 sm:p-8 @2xl:grid-cols-[1fr_18rem] @2xl:items-center @2xl:gap-10">
+          <SkillVisual skill={skill.id} className="max-w-52 @2xl:order-last @2xl:max-w-none" />
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-accent">Dashboard</p>
-            <h1 className="mt-3 font-display text-[34px] font-semibold tracking-tight sm:text-[42px]">{greeting}</h1>
-            <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">
-              Ready to sharpen your musical reflexes? Pick up where the data says you should train next.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <ProgressRing value={progress} size={72} label="Level progress">
-                <span className="tabular text-[14px] font-semibold">{level}</span>
-              </ProgressRing>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-display text-[18px] font-semibold">Level {level}</span>
-                  <span className="tabular text-[13px] text-muted">{xp} XP</span>
-                </div>
-                <ProgressBar value={progress} label="XP into level" className="mt-2 w-48 sm:w-56" />
-                <p className="mt-1.5 text-[12px] text-subtle">
-                  {intoLevel} / {levelSpan} XP to next level
-                </p>
-              </div>
-              <div className="flex items-center gap-2.5 rounded-[14px] border border-orange/25 bg-orange/10 px-3.5 py-2.5">
-                <Flame className={streak > 0 ? "size-4 text-orange" : "size-4 text-subtle"} />
-                <div>
-                  <div className="tabular text-[16px] font-semibold">{streak}</div>
-                  <div className="text-[11px] text-muted">day streak</div>
-                </div>
-              </div>
-            </div>
+            <h2 id="next-heading" className="heading-caps text-base text-skill">
+              {isNew ? "Start here" : "Train this next"}
+            </h2>
+            <p className="mt-2 font-display text-3xl font-bold sm:text-4xl">{EXERCISE_LABEL[rec.exercise]}</p>
+            <p className="mt-3 max-w-md text-base text-muted">{rec.reason}</p>
+            <ButtonLink href={EXERCISE_HREF[rec.exercise]} variant="primary" size="lg" className="mt-6">
+              <Play />
+              Start training
+            </ButtonLink>
           </div>
-
-          <Card variant="featured" className="border-0">
-            <CardBody className="space-y-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">Recommended</p>
-                <p className="mt-1 text-[12px] text-muted">{category}</p>
-                <h2 className="mt-2 font-display text-[22px] font-semibold tracking-tight">
-                  {EXERCISE_LABEL[rec.exercise]}
-                </h2>
-                <p className="mt-2 text-[13px] leading-relaxed text-muted">{rec.reason}</p>
-              </div>
-              <ButtonLink href={EXERCISE_HREF[rec.exercise]} variant="primary" size="lg" className="w-full">
-                Start Training
-                <ArrowRight className="size-4" />
-              </ButtonLink>
-            </CardBody>
-          </Card>
         </div>
       </section>
 
-      <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Training time" value={formatDuration(stats.totalMs)} hint={`${stats.sessions} sessions`} tone="violet" />
-        <StatTile label="Overall accuracy" value={formatPercent(stats.accuracy)} hint="Excludes tempo guessing" tone="cyan" />
-        <StatTile label="Avg reaction" value={formatMs(stats.avgReactionMs)} hint="Fingers & notes" tone="orange" />
-        <StatTile
-          label="Daily objective"
-          value={`${round(minutesToday, 1)} / ${goal} min`}
-          tone="lime"
-          hint={
-            <ProgressBar
-              value={goalProgress}
-              label="Daily goal"
-              className="mt-2"
-              tone={goalProgress >= 1 ? "success" : "accent"}
+      <Today
+        sessions={sessions}
+        goal={settings.dailyGoalMinutes}
+        puzzle={puzzleDone ? `Done, ${Math.round(puzzleDone.score)} out of 100` : "Ready to play"}
+      />
+
+      <section aria-labelledby="skills-heading" className="py-4">
+        <h2 id="skills-heading" className="heading-caps mb-3 text-lg">
+          Your skills
+        </h2>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-6 xl:grid-cols-5">
+          {SKILLS_META.map((skill) => (
+            <SkillTile key={skill.id} id={skill.id} sessions={sessions} />
+          ))}
+        </ul>
+      </section>
+
+      {!isNew && (
+        <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+          <Card className="min-w-0">
+            <CardHeader title={<Caps>Last 30 days</Caps>} description="Average score on each day you trained." />
+            <CardBody>
+              <ScoreChart data={dailySeries(sessions, 30)} />
+            </CardBody>
+          </Card>
+
+          <Card className="min-w-0">
+            <CardHeader
+              title={<Caps>Recent sessions</Caps>}
+              action={
+                <ButtonLink href="/progress" variant="ghost" size="sm" className="-mt-1 -mr-3">
+                  See all
+                </ButtonLink>
+              }
             />
-          }
-        />
-      </div>
-
-      <div className="mb-8">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-[22px] font-semibold tracking-tight">Training modules</h2>
-            <p className="mt-1 text-[13px] text-muted">Each discipline keeps its own visual identity.</p>
-          </div>
-          <ButtonLink href="/daily-puzzle" variant="ghost" size="sm">
-            Daily Puzzle
-            <ArrowRight className="size-3.5" />
-          </ButtonLink>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {MODULES.map((m) => {
-            const Icon = m.icon;
-            return (
-              <Link
-                key={m.href}
-                href={m.href}
-                className={cn(
-                  "group relative overflow-hidden rounded-[20px] border border-line/80 bg-surface/70 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-elevated/50",
-                  ACCENT_BORDER[m.accent],
-                )}
-              >
-                <div
-                  className={cn(
-                    "pointer-events-none absolute -right-6 -top-8 size-32 rounded-full opacity-90 blur-2xl",
-                    ACCENT_GLOW[m.accent],
-                  )}
-                />
-                <div className="relative">
-                  <div className="mb-4 flex items-center justify-between">
-                    <div
-                      className={cn(
-                        "flex size-10 items-center justify-center rounded-[12px] border",
-                        ACCENT_ICON[m.accent],
-                      )}
-                    >
-                      <Icon className="size-4" />
-                    </div>
-                    <ModuleVisual kind={m.visual} />
-                  </div>
-                  <h3 className="font-display text-[18px] font-semibold tracking-tight">{m.title}</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-muted">{m.blurb}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-fg/80 group-hover:text-fg">
-                    Open module <ArrowRight className="size-3.5" />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="mb-8 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card variant="glass">
-          <CardHeader title="30-day performance" description="Average score per category on days you trained." />
-          <CardBody>
-            <ScoreChart data={series} />
-          </CardBody>
-        </Card>
-
-        <Card variant="elevated">
-          <CardHeader
-            title="Recent sessions"
-            description="Latest scores across every module."
-            action={
-              <ButtonLink href="/progress" variant="ghost" size="sm">
-                View all
-              </ButtonLink>
-            }
-          />
-          <CardBody className="pt-0">
-            {recent.length === 0 ? (
-              <p className="py-6 text-center text-[13px] text-muted">
-                No sessions yet. Start with Finger Training — no mic required.
-              </p>
-            ) : (
-              <ul className="divide-y divide-line/80">
+            <CardBody className="pt-2">
+              <ul className="divide-y divide-line">
                 {recent.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 py-3 text-[13px]">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-fg">{EXERCISE_LABEL[s.exercise]}</div>
-                      <div className="truncate text-muted">
+                  <li key={s.id} className="flex items-center gap-3 py-3 text-sm">
+                    <SkillIcon skill={SKILL_BY_ID[s.category]} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{EXERCISE_LABEL[s.exercise]}</div>
+                      <div className="text-xs text-muted">
                         {new Date(s.startedAt).toLocaleString(undefined, {
                           month: "short",
                           day: "numeric",
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
-                        {" · "}
-                        {s.configLabel}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {s.perfect && <Badge tone="success">Perfect</Badge>}
-                      <span className="tabular font-display text-[16px] font-semibold">{s.score}</span>
-                    </div>
+                    <span className="font-display text-lg font-bold tabular">{s.score}</span>
                   </li>
                 ))}
               </ul>
-            )}
-          </CardBody>
-        </Card>
-      </div>
+            </CardBody>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
 
-function ModuleVisual({ kind }: { kind: "rhythm" | "keys" | "wave" | "voice" | "fret" }) {
-  if (kind === "rhythm") {
-    return (
-      <div className="flex items-end gap-1 opacity-70" aria-hidden>
-        {[40, 70, 45, 85, 55, 75].map((h, i) => (
-          <span key={i} className="w-1.5 rounded-full bg-orange/70" style={{ height: h / 4 }} />
-        ))}
-      </div>
-    );
-  }
-  if (kind === "keys") {
-    return (
-      <div className="flex gap-0.5 opacity-70" aria-hidden>
-        {Array.from({ length: 7 }).map((_, i) => (
-          <span
-            key={i}
-            className={cn("h-6 w-2 rounded-[2px]", i % 2 ? "bg-accent/50 h-4 self-end" : "bg-fg/25")}
-          />
-        ))}
-      </div>
-    );
-  }
-  if (kind === "wave" || kind === "voice") {
-    return (
-      <svg width="56" height="24" viewBox="0 0 56 24" className="opacity-70" aria-hidden>
-        <path
-          d="M0 12 C6 4, 10 20, 16 12 S26 4, 32 12 42 20, 48 12 54 6, 56 12"
-          fill="none"
-          stroke={kind === "voice" ? "var(--blue)" : "var(--cyan)"}
-          strokeWidth="2"
-        />
-      </svg>
-    );
-  }
+function Today({ sessions, goal, puzzle }: { sessions: SessionRecord[]; goal: number; puzzle: string }) {
+  const minutes = todayMinutes(sessions);
+  const streak = computeStreak(sessions);
+  const reached = minutes >= goal;
+  const week = dailySeries(sessions, 7);
+
   return (
-    <div className="grid grid-cols-4 gap-0.5 opacity-70" aria-hidden>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <span key={i} className="h-2 w-3 rounded-[2px] bg-accent/40" />
-      ))}
-    </div>
+    <section aria-label="Today" className="@container">
+      <div className="grid gap-3 @2xl:grid-cols-3">
+        <Card className="p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="heading-caps text-base whitespace-nowrap">Daily goal</h2>
+            <span className="shrink-0 text-sm whitespace-nowrap text-muted tabular">
+              {Math.floor(minutes)} of {goal} min
+            </span>
+          </div>
+          <ProgressBar
+            value={Math.min(1, minutes / Math.max(1, goal))}
+            label="Daily goal"
+            tone={reached ? "success" : "accent"}
+            className="mt-5"
+          />
+        </Card>
+
+        <Card className="p-5">
+          <p className="flex items-center gap-2 text-base font-semibold">
+            <Flame className={cn("size-5 shrink-0", streak > 0 ? "text-tempo" : "text-subtle")} aria-hidden />
+            {streak > 0 ? `${streak}-day streak` : "Train today to start a streak"}
+          </p>
+          <ol className="mt-3 grid grid-cols-7 gap-1.5">
+            {week.map((d) => (
+              <li key={d.day} className="text-center text-xs text-muted">
+                <span
+                  className={cn("mb-1 block h-2 rounded-full", d.sessions > 0 ? "bg-tempo" : "bg-elevated")}
+                  role="img"
+                  aria-label={`${d.label}: ${d.sessions > 0 ? "trained" : "no training"}`}
+                />
+                {new Date(`${d.day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" })}
+              </li>
+            ))}
+          </ol>
+        </Card>
+
+        <Link
+          href="/daily-puzzle"
+          className="flex items-center gap-3 rounded-xl bg-surface p-5 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="heading-caps block text-base">Daily puzzle</span>
+            <span className="mt-1 block text-sm text-muted">{puzzle}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function SkillTile({ id, sessions }: { id: Category; sessions: SessionRecord[] }) {
+  const skill = SKILL_BY_ID[id];
+  const recent = sessions.filter((s) => s.category === id).slice(-5);
+  const average = recent.length ? Math.round(mean(recent.map((s) => s.score))) : null;
+
+  return (
+    // Five tiles: two then three on medium widths, so no row is left with a gap.
+    <li
+      className={cn(
+        skill.className,
+        "max-sm:last:col-span-2 sm:col-span-2 sm:nth-[-n+2]:col-span-3 xl:col-span-1 xl:nth-[-n+2]:col-span-1",
+      )}
+    >
+      <Link
+        href={skill.href}
+        className="flex h-full flex-col rounded-xl bg-surface p-4 ring-1 ring-inset ring-line transition-colors hover:bg-elevated sm:p-5"
+      >
+        <span className="flex items-start justify-between gap-2">
+          <SkillIcon skill={skill} />
+          {average != null && <span className="font-display text-2xl font-bold tabular">{average}</span>}
+        </span>
+        <span className="mt-4 block text-base font-semibold">{skill.name}</span>
+        <span className="mt-1 hidden text-sm text-muted sm:block">{skill.blurb}</span>
+        <span className="mt-auto block pt-4 text-xs text-muted">
+          {average == null ? "Not tried yet" : "Recent average"}
+        </span>
+        {/* The empty track keeps tiles aligned; it only becomes a progress bar once there is a score. */}
+        {average == null ? (
+          <span className="mt-2 block h-2 rounded-full bg-bg ring-1 ring-inset ring-line" aria-hidden />
+        ) : (
+          <ProgressBar value={average / 100} label={`${skill.name} recent average`} tone="skill" className="mt-2" />
+        )}
+      </Link>
+    </li>
   );
 }

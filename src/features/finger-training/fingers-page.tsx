@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { OnboardingCard } from "@/components/training/onboarding";
-import { TrainingAtmosphere } from "@/components/training/training-atmosphere";
 import { Kbd, Skeleton } from "@/components/ui/controls";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
@@ -31,7 +30,8 @@ export function FingersPage() {
     return (
       <div className="mx-auto max-w-3xl py-6">
         <OnboardingCard
-          title="Finger Coordination (PIMA)"
+          skill="fingers"
+          title="Fingers"
           steps={[
             <>
               Left hand: <Kbd size="sm">W</Kbd> <Kbd size="sm">E</Kbd> <Kbd size="sm">R</Kbd> <Kbd size="sm">T</Kbd>{" "}
@@ -41,14 +41,10 @@ export function FingersPage() {
               Right hand: <Kbd size="sm">U</Kbd> <Kbd size="sm">I</Kbd> <Kbd size="sm">O</Kbd> <Kbd size="sm">P</Kbd>{" "}
               + <Kbd size="sm">Space</Kbd> (thumb)
             </>,
-            "When a finger lights up, press its key. Speed only counts on correct answers.",
-            "Space is shared — look at which hand is highlighted to know which thumb is intended.",
+            "When a finger lights up, press its key. Speed only counts when you hit the right one.",
+            "Both thumbs use the space bar. The highlighted hand tells you which thumb is meant.",
           ]}
           onContinue={() => {
-            setOnboarded("fingers", true);
-            setShowIntro(false);
-          }}
-          onSkip={() => {
             setOnboarded("fingers", true);
             setShowIntro(false);
           }}
@@ -58,8 +54,8 @@ export function FingersPage() {
   }
 
   return (
-    <TrainingAtmosphere tone="violet">
+    <div className="skill-fingers">
       <FingerSession />
-    </TrainingAtmosphere>
+    </div>
   );
 }

@@ -1,16 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Lock, Mic2, Play } from "lucide-react";
+import { ChevronRight, Lock, Play } from "lucide-react";
 import { PageHeader } from "@/components/training/page-header";
-import { TrainingAtmosphere } from "@/components/training/training-atmosphere";
+import { StatRow, StatTile } from "@/components/dashboard/stat-tile";
 import { TierSelector } from "@/components/training/tier-selector";
 import { Button } from "@/components/ui/button";
-import { Badge, Skeleton } from "@/components/ui/controls";
-import { Card, CardBody } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/controls";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
-import { bestScoreForTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
-import { computeStreak } from "@/features/gamification/stats";
+import { bestScoreForTier, tierProgress } from "@/features/gamification/tiers";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
 import { cn, formatPercent } from "@/lib/utils";
@@ -21,7 +20,6 @@ import {
   isModeUnlocked,
   recommendVoiceMode,
   unlockHint,
-  unlockedModes,
   voiceOverview,
 } from "./progression";
 import { GuidedVoiceSession } from "./sessions/guided-sessions";
@@ -46,9 +44,7 @@ export function VoicePage() {
   const [mode, setMode] = useState<VoiceMode | null>(null);
 
   const overview = useMemo(() => voiceOverview(sessions, voiceProgress), [sessions, voiceProgress]);
-  const streak = hydrated ? computeStreak(sessions.filter((s) => s.category === "voice")) : 0;
   const rec = recommendVoiceMode(voiceProgress);
-  const unlocked = unlockedModes(voiceProgress);
 
   if (!hydrated) {
     return (
@@ -59,42 +55,31 @@ export function VoicePage() {
     );
   }
 
-  if (mode === "match") {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <MatchSession tier={tier} onExit={() => setMode(null)} />
-      </div>
-    );
-  }
-
   if (mode) {
     return (
-      <div className="mx-auto max-w-3xl">
-        <GuidedVoiceSession mode={mode} tier={tier} onExit={() => setMode(null)} />
+      <div className="skill-voice">
+        {mode === "match" ? (
+          <MatchSession tier={tier} onExit={() => setMode(null)} />
+        ) : (
+          <GuidedVoiceSession mode={mode} tier={tier} onExit={() => setMode(null)} />
+        )}
       </div>
     );
   }
 
+  const range =
+    overview.low != null && overview.high != null ? `${midiLabel(overview.low)} to ${midiLabel(overview.high)}` : null;
+
   return (
-    <TrainingAtmosphere tone="blue" className="mx-auto max-w-3xl">
+    <div className="skill-voice mx-auto max-w-3xl">
       <PageHeader
-        eyebrow="Voice · Pitch"
-        title="Voice Training"
-        description="Treat your voice as an instrument — pitch matching, gentle range mapping, intervals, scales, stability, warm-ups, and melodic memory."
+        title="Voice"
+        description="Hear a pitch, sing it, and see how close you land. Keep it comfortable: never force a high or low note."
       />
 
-      <Card className="mb-6">
-        <CardBody className="space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-[16px] font-medium">Voice overview</h2>
-              <p className="mt-1 text-[13px] text-muted">
-                Practice comfortably. Never force high or low notes. Detection is for learning — not vocal health advice.
-              </p>
-            </div>
-            <Badge tone="accent">{TIER_NAMES[tier]}</Badge>
-          </div>
-
+      <Card>
+        <CardHeader title={`Suggested: ${VOICE_MODE_LABEL[rec.mode]}`} description={rec.reason} />
+        <CardBody className="space-y-6">
           <TierSelector
             value={tier}
             unlocked={unlockedTier}
@@ -102,82 +87,68 @@ export function VoicePage() {
             bestByTier={bestByTier}
             progress={progressInfo}
           />
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Sessions" value={String(overview.sessions)} />
-            <Stat label="Pitch accuracy" value={formatPercent(overview.pitchAccuracy)} />
-            <Stat label="Stability" value={formatPercent(overview.pitchStability)} />
-            <Stat label="Voice streak" value={`${streak}d`} />
-            <Stat
-              label="Comfortable range"
-              value={
-                overview.low != null && overview.high != null
-                  ? `${midiLabel(overview.low)}–${midiLabel(overview.high)}`
-                  : "Not mapped"
-              }
-            />
-            <Stat label="Intervals" value={formatPercent(overview.intervalAccuracy)} />
-            <Stat label="Modes unlocked" value={`${unlocked.length}/${VOICE_MODES.length}`} />
-            <Stat label="Suggested" value={VOICE_MODE_LABEL[rec.mode]} />
-          </div>
-
-          <div className="rounded-[12px] border border-line bg-elevated/40 px-4 py-3 text-[13px] text-muted">
-            {rec.reason}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {VOICE_MODES.map((m) => {
-              const open = isModeUnlocked(voiceProgress, m);
-              const stats = voiceProgress.modes[m];
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    if (!open) {
-                      toast(unlockHint(m));
-                      return;
-                    }
-                    setMode(m);
-                  }}
-                  className={cn(
-                    "rounded-[14px] border p-4 text-left transition-colors",
-                    open ? "border-line hover:border-line-strong hover:bg-elevated/40" : "cursor-not-allowed border-line opacity-70",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Mic2 className="size-4 text-accent" />
-                      <span className="text-[14px] font-medium">{VOICE_MODE_LABEL[m]}</span>
-                    </div>
-                    {!open ? <Lock className="size-3.5 text-subtle" /> : <Play className="size-3.5 text-muted" />}
-                  </div>
-                  <p className="mt-2 text-[12px] leading-relaxed text-muted">{VOICE_MODE_BLURB[m]}</p>
-                  {stats && (
-                    <p className="mt-2 text-[11px] text-subtle">
-                      {stats.sessions} sessions · best {Math.round(stats.bestScore)}
-                    </p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
           <Button variant="primary" size="lg" onClick={() => setMode(rec.mode)}>
-            <Play className="size-4" />
-            Start recommended · {VOICE_MODE_LABEL[rec.mode]}
+            <Play />
+            Start {VOICE_MODE_LABEL[rec.mode].toLowerCase()}
           </Button>
         </CardBody>
       </Card>
-    </TrainingAtmosphere>
-  );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[12px] border border-line bg-bg/60 px-3 py-2.5">
-      <div className="text-[11px] text-subtle">{label}</div>
-      <div className="mt-0.5 truncate text-[14px] font-medium tabular">{value}</div>
+      <section className="mt-8" aria-labelledby="voice-modes">
+        <h2 id="voice-modes" className="heading-caps mb-3 text-lg">
+          All voice exercises
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {VOICE_MODES.map((m) => {
+            const open = isModeUnlocked(voiceProgress, m);
+            const stats = voiceProgress.modes[m];
+            return (
+              <li key={m} className="sm:last:odd:col-span-2">
+                <button
+                  type="button"
+                  aria-disabled={!open || undefined}
+                  onClick={() => (open ? setMode(m) : toast(unlockHint(m)))}
+                  className={cn(
+                    "flex h-full w-full items-center gap-4 rounded-xl p-4 text-left ring-1 ring-inset ring-line transition-colors sm:p-5",
+                    open ? "bg-surface hover:bg-elevated" : "cursor-not-allowed",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block text-base font-semibold", !open && "text-subtle")}>
+                      {VOICE_MODE_LABEL[m]}
+                    </span>
+                    <span className={cn("block text-sm", open ? "text-muted" : "text-subtle")}>
+                      {open ? VOICE_MODE_BLURB[m] : unlockHint(m)}
+                    </span>
+                  </span>
+                  {stats && (
+                    <span className="shrink-0 text-sm text-muted tabular">Best {Math.round(stats.bestScore)}</span>
+                  )}
+                  {open ? (
+                    <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
+                  ) : (
+                    <Lock className="size-4 shrink-0 text-subtle" aria-label="Locked" />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {overview.sessions > 0 && (
+        <section className="mt-8" aria-labelledby="voice-stats">
+          <h2 id="voice-stats" className="heading-caps mb-3 text-lg">
+            Your voice so far
+          </h2>
+          <StatRow>
+            <StatTile label="Pitch accuracy" value={formatPercent(overview.pitchAccuracy)} />
+            <StatTile label="Steadiness" value={formatPercent(overview.pitchStability)} />
+            <StatTile label="Intervals" value={formatPercent(overview.intervalAccuracy)} />
+            <StatTile label="Comfortable range" value={range ?? "—"} hint={range ? undefined : "Do Vocal Range to find it"} />
+          </StatRow>
+        </section>
+      )}
     </div>
   );
 }

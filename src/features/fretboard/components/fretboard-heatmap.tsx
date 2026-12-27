@@ -40,7 +40,7 @@ export function FretboardHeatmap({
         showNoteNames={false}
         highlights={highlights}
       />
-      <ul className="flex flex-wrap gap-3 text-[12px] text-muted">
+      <ul className="flex flex-wrap gap-3 text-xs text-muted">
         <Legend swatch="var(--success)" label="Mastered" />
         <Legend swatch="var(--warning)" label="Learning" />
         <Legend swatch="var(--error)" label="Needs practice" />

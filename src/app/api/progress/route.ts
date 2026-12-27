@@ -10,6 +10,8 @@ export async function GET() {
 
   const row = await loadUserProgress(session.user.id);
   return NextResponse.json({
+    userId: session.user.id,
+    name: session.user.name || "",
     payload: row?.payload ?? null,
     updatedAt: row?.updated_at ?? null,
   });
@@ -21,7 +23,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = (await request.json()) as { payload?: unknown };
+  const body = (await request.json()) as { userId?: unknown; payload?: unknown };
+  // The browser may still hold another account's progress after a sign-in elsewhere.
+  if (body.userId !== session.user.id) {
+    return NextResponse.json({ error: "Progress belongs to a different account" }, { status: 409 });
+  }
   if (!body.payload || typeof body.payload !== "object") {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }

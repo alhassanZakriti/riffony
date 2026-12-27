@@ -1,8 +1,9 @@
 "use client";
 
+import { useRef, type KeyboardEvent } from "react";
 import { Check, Lock } from "lucide-react";
 import { toast } from "@/components/ui/toast";
-import { TIER_NAMES, TIERS, UNLOCK_RULE, type TierProgress } from "@/features/gamification/tiers";
+import { TIER_NAMES, TIERS, UNLOCK_RULE, unlockHint, type TierProgress } from "@/features/gamification/tiers";
 import { cn } from "@/lib/utils";
 import type { Tier } from "@/types";
 
@@ -22,17 +23,22 @@ export function TierSelector({
   progress?: TierProgress;
   label?: string;
 }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const onKey = (e: KeyboardEvent) => {
+    const dir =
+      e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const open = unlocked + 1;
+    const next = ((value + dir + open) % open) as Tier;
+    refs.current[next]?.focus();
+    onChange(next);
+  };
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <label className="text-[12px] text-muted">{label}</label>
-        {progress && progress.next != null && (
-          <span className="text-[11px] text-subtle">
-            Unlock {TIER_NAMES[progress.next]}: {progress.qualifying}/{progress.needed} sessions ≥{UNLOCK_RULE.score}{" "}
-            score &amp; {Math.round(UNLOCK_RULE.accuracy * 100)}% accuracy
-          </span>
-        )}
-      </div>
+      <div className="text-sm font-medium">{label}</div>
       <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {TIERS.map((t) => {
           const isLocked = t > unlocked;
@@ -42,50 +48,47 @@ export function TierSelector({
           return (
             <button
               key={t}
+              ref={(el) => {
+                refs.current[t] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={isSelected}
               aria-disabled={isLocked || undefined}
-              onClick={() => {
-                if (isLocked) {
-                  const prev = (t - 1) as Tier;
-                  toast(
-                    `Complete ${TIER_NAMES[prev]} with score ≥${UNLOCK_RULE.score} and ≥${Math.round(UNLOCK_RULE.accuracy * 100)}% accuracy twice to unlock ${TIER_NAMES[t]}.`,
-                  );
-                  return;
-                }
-                onChange(t);
-              }}
+              tabIndex={isSelected ? 0 : -1}
+              onKeyDown={onKey}
+              onClick={() => (isLocked ? toast(unlockHint(t)) : onChange(t))}
               className={cn(
-                "relative flex flex-col items-start gap-1 rounded-[10px] border px-3 py-2.5 text-left transition-colors",
-                isSelected && !isLocked && "border-accent bg-accent/10",
-                !isSelected && !isLocked && "border-line bg-bg hover:border-line-strong",
-                isLocked && "cursor-not-allowed border-line bg-elevated/40 opacity-70",
+                "flex min-h-16 flex-col justify-center rounded-lg px-4 py-2.5 text-left transition-colors",
+                isLocked
+                  ? "cursor-not-allowed text-subtle ring-1 ring-inset ring-line"
+                  : isSelected
+                    ? "bg-elevated text-fg shadow-[inset_0_0_0_2px_var(--accent)]"
+                    : "bg-bg text-fg ring-1 ring-inset ring-line hover:bg-elevated",
               )}
             >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className={cn("text-[13px] font-medium", isLocked ? "text-subtle" : "text-fg")}>
-                  {TIER_NAMES[t]}
-                </span>
+              <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                {TIER_NAMES[t]}
                 {isLocked ? (
-                  <Lock className="size-3.5 text-subtle" aria-hidden />
+                  <Lock className="size-3.5" aria-hidden />
                 ) : completed ? (
-                  <Check className="size-3.5 text-success" aria-label="Completed" />
+                  <Check className="size-4 text-success" aria-hidden />
                 ) : null}
-              </div>
-              <span className="text-[11px] text-muted">
-                {isLocked
-                  ? `Locked`
-                  : best != null
-                    ? `Best ${Math.round(best)}`
-                    : t === 0
-                      ? "Open"
-                      : "Unlocked"}
+              </span>
+              <span className={cn("text-xs", !isLocked && "text-muted")}>
+                {isLocked ? "Locked" : best != null ? `Best ${Math.round(best)}` : "Not played yet"}
               </span>
             </button>
           );
         })}
       </div>
+      {progress && progress.next != null && (
+        <p className="text-sm text-muted">
+          {TIER_NAMES[progress.next]} opens after {progress.needed} {TIER_NAMES[progress.current]} sessions scoring{" "}
+          {UNLOCK_RULE.score} or more with {Math.round(UNLOCK_RULE.accuracy * 100)}% accuracy. You have{" "}
+          {progress.qualifying}.
+        </p>
+      )}
     </div>
   );
 }

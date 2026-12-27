@@ -6,18 +6,18 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell>
       <div className="space-y-5">
-        <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-accent">Password reset</p>
-          <h1 className="mt-2 font-display text-[32px] font-semibold tracking-tight">Reset coming soon</h1>
-          <p className="mt-3 text-[14px] leading-relaxed text-muted">
+        <div className="text-center">
+          <p className="text-xs font-semibold text-accent">Password reset</p>
+          <h1 className="mt-2 font-display text-2xl font-semibold">Reset coming soon</h1>
+          <p className="mt-3 text-base text-muted">
             Neon Auth can email reset codes once you request them from a signed-in recovery flow. For now, create a new
             account if you cannot access yours, or contact support.
           </p>
         </div>
-        <ButtonLink href="/login" variant="primary" className="w-full">
+        <ButtonLink href="/login" variant="primary" size="lg" className="w-full">
           Back to sign in
         </ButtonLink>
-        <p className="text-center text-[13px] text-subtle">
+        <p className="text-center text-sm text-subtle">
           Need help?{" "}
           <Link href="mailto:hello@riffony.app" className="text-fg underline-offset-2 hover:underline">
             hello@riffony.app

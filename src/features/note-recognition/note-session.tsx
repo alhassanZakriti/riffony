@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import Link from "next/link";
+import { Music2, Play } from "lucide-react";
 import { MicMeter } from "@/components/audio/mic-meter";
 import { PageHeader } from "@/components/training/page-header";
 import { SessionResults } from "@/components/training/session-results";
 import { Button } from "@/components/ui/button";
-import { Badge, ProgressBar } from "@/components/ui/controls";
+import { SessionStage, SetupField } from "@/components/training/session-stage";
 import { TierSelector } from "@/components/training/tier-selector";
-import { Card, CardBody } from "@/components/ui/card";
+import { Caps } from "@/components/training/caps";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { resumeAudio } from "@/lib/audio/context";
 import { INSTRUMENTS } from "@/lib/audio/instruments";
 import { describeMicError, MicrophoneInput } from "@/lib/audio/microphone";
@@ -20,10 +22,11 @@ import { SESSION_LENGTHS } from "@/lib/store/defaults";
 import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { evaluateNote, scoreNotes, tuningVerdict, type NoteTrial } from "@/lib/scoring/notes";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
+import { EXERCISE_LABEL } from "@/features/gamification/stats";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
 import { resolveOpenMidi, STRING_LABELS } from "@/features/fretboard/engine/tuning";
 import type { GuitarString } from "@/features/fretboard/types";
-import { cn, formatMs, formatPercent, mean, pick, round } from "@/lib/utils";
+import { cn, formatMs, mean, pick } from "@/lib/utils";
 import type { Tier } from "@/types";
 import { CalibrationPanel } from "./calibration";
 import { midisForTier, NOTE_TIERS } from "./config";
@@ -354,14 +357,14 @@ export function NoteSession() {
     );
   }
 
+  const pageHeader = (
+    <PageHeader title="Notes" description="Connect what you see and hear to what you play." />
+  );
+
   if (phase === "calibrate") {
     return (
       <div className="mx-auto max-w-3xl">
-        <PageHeader
-          eyebrow="Notes · Pitch"
-          title="Note Recognition"
-          description="Connect what you hear to what you play — with cents-accurate, octave-aware feedback."
-        />
+        {pageHeader}
         <CalibrationPanel onReady={() => setPhase("setup")} />
       </div>
     );
@@ -370,172 +373,128 @@ export function NoteSession() {
   const progress = totalTrials ? trialIndex / totalTrials : 0;
   const targetName = targetMidi != null ? midiToNote(targetMidi).name : null;
 
-  return (
-    <div className={phase === "setup" ? "mx-auto max-w-3xl" : undefined}>
-      {phase === "setup" && (
-        <>
-          <PageHeader
-            eyebrow="Notes · Pitch"
-            title="Note Recognition"
-            description={
-              isGuitar
-                ? "Progressive string training from low E through the full fretboard — exact octave required."
-                : "Connect what you hear to what you play — with cents-accurate feedback."
-            }
+  if (phase === "setup") {
+    return (
+      <div className="mx-auto max-w-3xl">
+        {pageHeader}
+        <Card>
+          <CardHeader
+            title={<Caps>{EXERCISE_LABEL.notes}</Caps>}
+            description="A note appears. Play it on your instrument, in the right octave."
           />
-          <Card className="mb-6">
-            <CardBody className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-[16px] font-medium">Note Recognition</h2>
-                  <p className="mt-1 text-[13px] text-muted">
-                    {isGuitar
-                      ? "Master one string at a time, expand octaves, then mix strings. Wrong octave never counts as correct."
-                      : "Hear or see a target note, then play it. Detection uses a YIN pitch tracker — monophonic notes only."}
-                  </p>
-                </div>
-                <Badge tone="accent">{TIER_NAMES[tier]}</Badge>
-              </div>
+          <CardBody className="space-y-6">
+            <TierSelector
+              value={tier}
+              unlocked={unlocked}
+              onChange={setTier}
+              bestByTier={bestByTier}
+              progress={progressInfo}
+            />
 
-              <TierSelector
-                value={tier}
-                unlocked={unlocked}
-                onChange={setTier}
-                bestByTier={bestByTier}
-                progress={progressInfo}
-              />
-
-              {isGuitar && lesson && (
-                <>
-                  <div className="rounded-[12px] border border-line bg-elevated/40 px-4 py-3">
-                    <div className="text-[12px] uppercase tracking-[0.12em] text-subtle">Current training</div>
-                    <div className="mt-1 text-[15px] font-medium">{lesson.stageLabel}</div>
-                    <p className="mt-1 text-[13px] text-muted">{lesson.stageDetail}</p>
-                    <p className="mt-2 text-[13px] text-fg">
-                      Range{" "}
-                      <span className="tabular font-medium">{formatMidiRange(lesson.midiMin, lesson.midiMax)}</span>
-                      {" · "}frets 0–{lesson.maxFret}
-                      {lesson.focusString != null && (
-                        <>
-                          {" · "}String {lesson.focusString} ({STRING_LABELS[lesson.focusString]})
-                        </>
-                      )}
+            {isGuitar && lesson && (
+              <>
+                <SetupField label="Your current lesson">
+                  <div className="rounded-lg bg-bg p-4 ring-1 ring-inset ring-line">
+                    <div className="text-base font-semibold">{lesson.stageLabel}</div>
+                    <p className="mt-1 text-sm text-muted">{lesson.stageDetail}</p>
+                    <p className="mt-2 text-sm text-muted">
+                      Notes {formatMidiRange(lesson.midiMin, lesson.midiMax)}, frets 0 to {lesson.maxFret}
+                      {lesson.focusString != null &&
+                        `, string ${lesson.focusString} (${STRING_LABELS[lesson.focusString]})`}
+                      .
                     </p>
                   </div>
-                  <StringProgressPanel
-                    mastery={mastery}
-                    activeStrings={lesson.strings}
-                    focusString={lesson.focusString}
-                  />
-                </>
-              )}
+                </SetupField>
+                <StringProgressPanel
+                  mastery={mastery}
+                  activeStrings={lesson.strings}
+                  focusString={lesson.focusString}
+                />
+              </>
+            )}
 
-              {!isGuitar && (
-                <ul className="space-y-1.5 text-[13px] text-muted">
-                  <li>
-                    Range:{" "}
-                    <span className="text-fg">
-                      {pianoCfg.from}–{pianoCfg.to}
-                    </span>
-                    {pianoCfg.naturalsOnly ? " · naturals" : " · chromatic"}
-                  </li>
-                  <li>
-                    Prompt: {pianoCfg.showName ? "note name shown" : "ear only (name hidden)"}
-                    {pianoCfg.playReference ? " · reference tone plays" : " · no reference tone"}
-                  </li>
-                </ul>
-              )}
-
-              <ul className="space-y-1.5 text-[13px] text-muted">
-                <li>
-                  Input: <span className="text-fg">{settings.noteInputSource}</span> ·{" "}
-                  {INSTRUMENTS[settings.instrument].name}
-                  {isGuitar && <> · tuning from Fretboard settings</>}
-                </li>
-                <li>Octave must match — pitch class alone is not enough.</li>
-              </ul>
-
-              {engineError && <p className="text-[13px] text-error">{engineError}</p>}
-
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" size="lg" onClick={() => void begin()}>
-                  <Play className="size-4" />
-                  Start · {totalTrials} notes
-                </Button>
-                {settings.noteInputSource === "microphone" && (
-                  <Button variant="ghost" onClick={() => setPhase("calibrate")}>
-                    Recalibrate mic
-                  </Button>
-                )}
-              </div>
-            </CardBody>
-          </Card>
-        </>
-      )}
-
-      {phase === "running" && (
-        <div className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-6 px-4 py-8">
-          <div className="flex w-full items-center justify-between text-[13px] text-muted">
-            <span>
-              Note <span className="tabular text-fg">{Math.min(trialIndex + 1, totalTrials)}</span> / {totalTrials}
-            </span>
-            <span className="tabular">
-              {live.correct} correct · {formatPercent(trialIndex ? live.correct / Math.max(trialIndex, 1) : 0)}
-            </span>
-          </div>
-          <ProgressBar value={progress} label="Session progress" className="w-full" />
-
-          {isGuitar && targetMeta && showName && tier === 0 && (
-            <p className="text-[12px] text-muted">
-              Hint position: string {targetMeta.string} ({STRING_LABELS[targetMeta.string]}), fret {targetMeta.fret}
-            </p>
-          )}
-
-          <div className="flex size-44 flex-col items-center justify-center rounded-full border border-line-strong bg-elevated sm:size-52">
-            <span className="text-[12px] uppercase tracking-[0.12em] text-muted">Play</span>
-            <span className="mt-1 tabular text-[48px] font-semibold tracking-tight">
-              {showName ? targetName ?? "…" : "♪"}
-            </span>
-            {!showName && <span className="mt-1 text-[12px] text-subtle">Ear only</span>}
-          </div>
-
-          {settings.noteInputSource === "microphone" && (
-            <div className="w-full max-w-sm space-y-2">
-              <MicMeter level={level} peak={level} gate={settings.noiseGate} />
-              <p className="text-center text-[12px] text-muted">
-                Hearing: <span className="tabular text-fg">{detected ?? "—"}</span>
+            {!isGuitar && (
+              <p className="text-sm text-muted">
+                {pianoCfg.naturalsOnly ? "Natural notes" : "All notes, including sharps and flats,"} from {pianoCfg.from} to{" "}
+                {pianoCfg.to}. {pianoCfg.showName ? "You’ll see the note name" : "You’ll only hear the note"}
+                {pianoCfg.playReference ? " and hear a reference tone." : ", with no reference tone."}
               </p>
-            </div>
-          )}
+            )}
 
-          {flash && (
-            <p
-              className={cn(
-                "text-[15px] font-medium",
-                flash === "correct" && "text-success",
-                (flash === "sharp" || flash === "flat") && "text-warning",
-                (flash === "wrong" || flash === "octave" || flash === "missed" || flash === "silent") && "text-error",
-              )}
-            >
-              {flash === "correct" && `Correct · ${formatMs(live.lastRt)}`}
-              {flash === "sharp" && "Slightly sharp — accepted"}
-              {flash === "flat" && "Slightly flat — accepted"}
-              {flash === "wrong" && `Incorrect${detected ? ` (${detected})` : ""}`}
-              {flash === "octave" && "Right pitch class, wrong octave"}
-              {flash === "missed" && "Time’s up"}
-              {flash === "silent" && "No sound detected"}
+            <p className="text-sm text-muted">
+              Listening to your {INSTRUMENTS[settings.instrument].name.toLowerCase()} through{" "}
+              {settings.noteInputSource === "midi" ? "MIDI" : "the microphone"}.{" "}
+              <Link href="/settings" className="text-accent underline-offset-4 hover:underline">
+                Change instrument or input
+              </Link>
             </p>
-          )}
 
-          <Button variant="ghost" onClick={finish}>
-            <Square className="size-4" />
-            End session
-          </Button>
-          {targetMidi != null && showName && (
-            <p className="text-[12px] text-subtle">Target {round(midiToNote(targetMidi).frequency, 1)} Hz</p>
-          )}
+            {engineError && (
+              <p role="alert" className="rounded-lg bg-error/12 px-4 py-3 ring-1 ring-inset ring-error/30 text-sm text-error">
+                {engineError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" size="lg" onClick={() => void begin()}>
+                <Play />
+                Start {totalTrials} notes
+              </Button>
+              {settings.noteInputSource === "microphone" && (
+                <Button variant="ghost" size="lg" onClick={() => setPhase("calibrate")}>
+                  Set mic level again
+                </Button>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <SessionStage
+      label={`Note ${Math.min(trialIndex + 1, totalTrials)} of ${totalTrials}`}
+      progress={progress}
+      tally={`${live.correct} correct`}
+      onEnd={finish}
+    >
+      <div className="text-center">
+        <p className="text-lg text-muted">{showName ? "Play" : "Play the note you hear"}</p>
+        <p className="mt-2 font-display text-6xl font-semibold tabular">
+          {showName ? (targetName ?? "…") : <Music2 className="mx-auto size-20 text-skill" aria-hidden />}
+        </p>
+        {isGuitar && targetMeta && showName && tier === 0 && (
+          <p className="mt-3 text-base text-muted">
+            String {targetMeta.string} ({STRING_LABELS[targetMeta.string]}), fret {targetMeta.fret}
+          </p>
+        )}
+      </div>
+
+      <p
+        role="status"
+        className={cn(
+          "min-h-7 text-center text-lg font-semibold",
+          flash === "correct" ? "text-success" : flash === "sharp" || flash === "flat" ? "text-warning" : "text-error",
+        )}
+      >
+        {flash === "correct" && `Correct in ${formatMs(live.lastRt)}`}
+        {flash === "sharp" && "Correct, a little sharp"}
+        {flash === "flat" && "Correct, a little flat"}
+        {flash === "wrong" && `Not that one${detected ? `, that was ${detected}` : ""}`}
+        {flash === "octave" && "Right note, wrong octave"}
+        {flash === "missed" && "Out of time"}
+        {flash === "silent" && "No sound detected. Is your mic on?"}
+      </p>
+
+      {settings.noteInputSource === "microphone" && (
+        <div className="w-full max-w-sm space-y-2">
+          <MicMeter level={level} peak={level} gate={settings.noiseGate} />
+          <p className="text-center text-sm text-muted">
+            Hearing <span className="font-semibold text-fg tabular">{detected ?? "nothing yet"}</span>
+          </p>
         </div>
       )}
-    </div>
+    </SessionStage>
   );
 }

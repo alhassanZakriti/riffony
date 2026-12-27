@@ -4,24 +4,26 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[12px] text-sm font-semibold tracking-tight transition-[transform,background,border-color,box-shadow,opacity,color] duration-200 disabled:pointer-events-none disabled:opacity-40 select-none active:scale-[0.98] [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[color,background-color,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-45 select-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
+        /** Raised: the darker lower edge collapses when pressed. */
         primary:
-          "bg-[linear-gradient(135deg,#9b6dff_0%,#7447f5_55%,#527bff_100%)] text-accent-fg shadow-[0_10px_30px_-14px_var(--glow-brand)] hover:brightness-110",
-        secondary:
-          "bg-elevated/80 text-fg border border-line hover:border-line-strong hover:bg-panel/60",
-        ghost: "text-muted hover:text-fg hover:bg-elevated/70",
-        danger: "bg-error/10 text-error border border-error/30 hover:bg-error/15",
-        destructive: "bg-error/10 text-error border border-error/30 hover:bg-error/15",
-        lime: "bg-lime text-[#0c1206] shadow-[0_10px_30px_-14px_color-mix(in_srgb,var(--lime)_45%,transparent)] hover:brightness-105",
+          "bg-brand text-brand-fg shadow-[inset_0_-3px_0_var(--brand-edge)] hover:bg-brand-hover active:translate-y-px active:shadow-none",
+        /** For use on a solid brand panel. */
+        inverse: "bg-brand-fg text-brand hover:opacity-90 focus-visible:outline-brand-fg",
+        secondary: "bg-elevated text-fg hover:bg-line",
+        /** Third-party sign-in. */
+        provider: "bg-white text-[#111113] ring-1 ring-inset ring-black/15 hover:bg-[#ececec]",
+        ghost: "text-muted hover:bg-elevated hover:text-fg",
+        danger: "bg-error/12 text-error hover:bg-error/20",
       },
       size: {
-        sm: "h-8 px-3 text-[13px]",
-        md: "h-10 px-4",
-        lg: "h-12 px-6 text-[15px]",
-        icon: "size-9",
+        sm: "h-9 px-3",
+        md: "h-11 px-4",
+        lg: "h-12 px-6 text-base",
+        icon: "size-10",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

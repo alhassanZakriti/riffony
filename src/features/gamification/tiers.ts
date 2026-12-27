@@ -59,5 +59,5 @@ export function bestScoreForTier(
 export function unlockHint(target: Tier): string {
   if (target === 0) return "Always available.";
   const prev = (target - 1) as Tier;
-  return `Complete ${TIER_NAMES[prev]} with score ≥${UNLOCK_RULE.score} and ≥${Math.round(UNLOCK_RULE.accuracy * 100)}% accuracy twice to unlock ${TIER_NAMES[target]}.`;
+  return `Score ${UNLOCK_RULE.score} or more on ${TIER_NAMES[prev]} twice, with ${Math.round(UNLOCK_RULE.accuracy * 100)}% accuracy, to open ${TIER_NAMES[target]}.`;
 }

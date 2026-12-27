@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HelpCircle, Lock, Play, SkipForward, Square } from "lucide-react";
+import { HelpCircle, Lock, Play, SkipForward } from "lucide-react";
 import { PageHeader } from "@/components/training/page-header";
 import { SessionResults } from "@/components/training/session-results";
 import { Button } from "@/components/ui/button";
-import { Badge, ProgressBar } from "@/components/ui/controls";
+import { SessionStage, SetupField } from "@/components/training/session-stage";
 import { toast } from "@/components/ui/toast";
 import { Segmented } from "@/components/ui/segmented";
-import { Card, CardBody } from "@/components/ui/card";
+import { Caps } from "@/components/training/caps";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { resumeAudio } from "@/lib/audio/context";
 import { INSTRUMENTS } from "@/lib/audio/instruments";
 import { describeMicError, MicrophoneInput } from "@/lib/audio/microphone";
@@ -18,7 +19,7 @@ import { scoreFretboard } from "@/lib/scoring/fretboard";
 import { SESSION_LENGTHS } from "@/lib/store/defaults";
 import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
-import { cn, formatClock, formatPercent, mean } from "@/lib/utils";
+import { cn, formatClock, mean } from "@/lib/utils";
 import type { Tier } from "@/types";
 import { GuitarFretboard, highlightsFromPositions, type FretHighlight } from "./components/guitar-fretboard";
 import { FretboardHeatmap } from "./components/fretboard-heatmap";
@@ -55,9 +56,9 @@ function skipTargets(q: FretboardQuestion): { masteryPositions: FretPosition[]; 
 }
 
 const MODE_LABEL: Record<FretboardMode, string> = {
-  identify: "Identify",
-  find: "Find note",
-  "find-all": "Find all",
+  identify: "Name the note",
+  find: "Find a note",
+  "find-all": "Find every one",
   octave: "Octaves",
   challenge: "Challenge",
   play: "Play guitar",
@@ -372,12 +373,12 @@ export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
     setUsedHint(true);
     if (question.kind === "identify" || question.kind === "challenge-identify") {
       // Reveal string label only — not the note name.
-      setFeedback({ correct: false, detail: `Hint: focus on the ${STRING_LABELS[question.target.string]} string open reference.` });
+      setFeedback({ correct: false, detail: `Start from the open ${STRING_LABELS[question.target.string]} string and count up.` });
     } else if (question.kind === "find" || question.kind === "challenge-find") {
       const hintPos = question.valid[0];
       if (hintPos) setHighlights((h) => ({ ...h, [positionKey(hintPos)]: "hint" }));
     } else if (question.kind === "octave" || question.kind === "challenge-octave") {
-      setFeedback({ correct: false, detail: `Hint: ${question.explanation}` });
+      setFeedback({ correct: false, detail: question.explanation });
     } else if (question.kind === "find-all") {
       const missing = question.valid.find((p) => !selected.some((s) => positionsEqual(s, p)));
       if (missing) setHighlights((h) => ({ ...h, [positionKey(missing)]: "hint" }));
@@ -390,11 +391,10 @@ export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
 
   if (phase === "results" && outcome) {
     return (
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <SessionResults outcome={outcome} onRetry={() => setPhase("setup")} dashboardHref="/fretboard" />
+      <SessionResults outcome={outcome} onRetry={() => setPhase("setup")} dashboardHref="/fretboard">
         <Card>
-          <CardBody className="space-y-3">
-            <h2 className="text-[14px] font-medium">Fretboard heatmap</h2>
+          <CardHeader title={<Caps>What you know so far</Caps>} />
+          <CardBody>
             <FretboardHeatmap
               openMidi={openMidi}
               mastery={mastery}
@@ -402,214 +402,192 @@ export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
               preference={fb.accidentalPreference}
               handedness={fb.handedness}
             />
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPhase("setup");
-              }}
-            >
-              Back to setup
-            </Button>
           </CardBody>
         </Card>
-      </div>
+      </SessionResults>
     );
   }
 
-  return (
-    <div className={phase === "setup" ? "mx-auto max-w-5xl" : "mx-auto max-w-5xl px-4 py-6"}>
-      {phase === "setup" && (
-        <>
-          <PageHeader
-            eyebrow="Fretboard · Mastery"
-            title="Learn Fretboard"
-            description="Active recall and spaced practice until note positions feel automatic."
+  if (phase === "setup" || !question) {
+    return (
+      <div className="mx-auto max-w-5xl">
+        <PageHeader title="Fretboard" description="Get to know the neck until every note comes to you without counting frets." />
+        <Card>
+          <CardHeader
+            title={`Stage ${stage}: ${stageDef.title}`}
+            description={`You know ${countMastered(mastery)} ${countMastered(mastery) === 1 ? "position" : "positions"} by heart.`}
           />
-          <Card className="mb-6">
-            <CardBody className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-[16px] font-medium">Guitar Note Mastery</h2>
-                  <p className="mt-1 text-[13px] text-muted">
-                    Stage {stage}: {stageDef.title}. Unlock later stages by mastering current positions — not by time spent.
-                  </p>
-                </div>
-                <Badge tone="accent">{countMastered(mastery)} mastered</Badge>
+          <CardBody className="space-y-6">
+            <SetupField label="Stage">
+              <div role="radiogroup" aria-label="Stage" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {STAGES.map((s) => {
+                  const locked = s.stage > unlockedStage;
+                  const isSelected = s.stage === stage;
+                  const prog = stageProgress(mastery, s.stage);
+                  return (
+                    <button
+                      key={s.stage}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-disabled={locked || undefined}
+                      onClick={() => {
+                        if (locked) {
+                          toast(`Learn about 70% of stage ${s.stage - 1} to open ${s.title}.`);
+                          return;
+                        }
+                        setStage(s.stage);
+                      }}
+                      className={cn(
+                        "flex min-h-20 flex-col rounded-lg px-4 py-3 text-left transition-colors",
+                        locked
+                          ? "cursor-not-allowed text-subtle ring-1 ring-inset ring-line"
+                          : isSelected
+                            ? "bg-elevated shadow-[inset_0_0_0_2px_var(--accent)]"
+                            : "bg-bg ring-1 ring-inset ring-line hover:bg-elevated",
+                      )}
+                    >
+                      <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                        {s.title}
+                        {locked && <Lock className="size-3.5 shrink-0" aria-label="Locked" />}
+                      </span>
+                      <span className={cn("mt-auto pt-1 text-xs", !locked && "text-muted")}>
+                        {locked ? `Stage ${s.stage}` : `${prog.mastered} of ${prog.total} learned`}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+            </SetupField>
 
-              <div className="space-y-2">
-                <label className="text-[12px] text-muted">Learning stage</label>
-                <div role="radiogroup" aria-label="Stage" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {STAGES.map((s) => {
-                    const locked = s.stage > unlockedStage;
-                    const selected = s.stage === stage;
-                    const prog = stageProgress(mastery, s.stage);
-                    return (
-                      <button
-                        key={s.stage}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => {
-                          if (locked) {
-                            toast(`Master ~70% of Stage ${s.stage - 1} positions (with repeated success) to unlock ${s.title}.`);
-                            return;
-                          }
-                          setStage(s.stage);
-                        }}
-                        className={cn(
-                          "rounded-[10px] border px-3 py-2.5 text-left transition-colors",
-                          selected && !locked && "border-accent bg-accent/10",
-                          !selected && !locked && "border-line hover:border-line-strong",
-                          locked && "cursor-not-allowed border-line opacity-70",
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[13px] font-medium">Stage {s.stage}</span>
-                          {locked && <Lock className="size-3.5 text-subtle" />}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-muted">{s.title}</div>
-                        {!locked && (
-                          <div className="mt-1 text-[11px] text-subtle">
-                            {prog.mastered}/{prog.total} mastered
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-[12px] text-muted">Mode</label>
-                <Segmented
-                  label="Mode"
-                  value={mode}
-                  onChange={setMode}
-                  options={stageDef.modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
-                />
-              </div>
-
-              <GuitarFretboard
-                openMidi={openMidi}
-                fretCount={fb.fretCount}
-                preference={fb.accidentalPreference}
-                handedness={fb.handedness}
-                showNoteNames={showNames}
-                interactive
-                onSelect={(pos) => {
-                  void resumeAudio().then((ctx) => {
-                    const n = noteAt(pos, openMidi, fb.accidentalPreference);
-                    playTone(n.midi, ctx.currentTime + 0.01, 0.45, settings.masterVolume * 0.5);
-                  });
-                }}
+            <SetupField label="How to practice">
+              <Segmented
+                label="How to practice"
+                value={mode}
+                onChange={setMode}
+                options={stageDef.modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
               />
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setShowNames((v) => !v)}>
-                  {showNames ? "Hide note names" : "Show note names"}
-                </Button>
-              </div>
+            </SetupField>
 
-              {micError && <p className="text-[13px] text-error">{micError}</p>}
-
-              <Button variant="primary" size="lg" onClick={() => void begin()}>
-                <Play className="size-4" />
-                Start · {totalTrials} questions
-              </Button>
-            </CardBody>
-          </Card>
-        </>
-      )}
-
-      {(phase === "running" || phase === "feedback") && question && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
-            <span>
-              {MODE_LABEL[mode]} · Stage {stage}
-            </span>
-            <span className="tabular">{formatClock(elapsed)}</span>
-            <span className="tabular">
-              {live.correct}/{index + (phase === "feedback" ? 1 : 0)} correct ·{" "}
-              {formatPercent(index || phase === "feedback" ? live.correct / Math.max(index + (phase === "feedback" ? 1 : 0), 1) : 0)}
-            </span>
-          </div>
-          <ProgressBar value={(index + (phase === "feedback" ? 1 : 0)) / totalTrials} label="Session progress" />
-
-          <div className="text-center">
-            <p className="text-[12px] uppercase tracking-[0.1em] text-muted">Question {index + 1}</p>
-            <h2 className="mt-2 text-[22px] font-semibold tracking-tight sm:text-[26px]">{question.prompt}</h2>
-            {feedback && (
-              <p className={cn("mt-2 text-[14px] font-medium", feedback.correct ? "text-success" : phase === "feedback" ? "text-error" : "text-warning")}>
-                {feedback.detail}
+            {micError && (
+              <p role="alert" className="rounded-lg bg-error/12 px-4 py-3 ring-1 ring-inset ring-error/30 text-sm text-error">
+                {micError}
               </p>
             )}
-          </div>
 
+            <Button variant="primary" size="lg" onClick={() => void begin()}>
+              <Play />
+              Start {totalTrials} questions
+            </Button>
+          </CardBody>
+        </Card>
+
+        <section
+          className="mt-4 rounded-xl bg-surface p-5 ring-1 ring-inset ring-line sm:p-6"
+          aria-labelledby="explore-heading"
+        >
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="explore-heading" className="heading-caps text-lg">
+                Look around the neck
+              </h2>
+              <p className="text-sm text-muted">Press any fret to hear it.</p>
+            </div>
+            <Button size="sm" onClick={() => setShowNames((v) => !v)}>
+              {showNames ? "Hide note names" : "Show note names"}
+            </Button>
+          </div>
           <GuitarFretboard
             openMidi={openMidi}
             fretCount={fb.fretCount}
             preference={fb.accidentalPreference}
             handedness={fb.handedness}
-            showNoteNames={false}
-            revealAnswerLabels={phase === "feedback"}
-            interactive={phase === "running"}
-            highlights={highlights}
-            onSelect={onFretClick}
+            showNoteNames={showNames}
+            interactive
+            onSelect={(pos) => {
+              void resumeAudio().then((ctx) => {
+                const n = noteAt(pos, openMidi, fb.accidentalPreference);
+                playTone(n.midi, ctx.currentTime + 0.01, 0.45, settings.masterVolume * 0.5);
+              });
+            }}
           />
+        </section>
+      </div>
+    );
+  }
 
-          {(question.kind === "identify" || question.kind === "challenge-identify") && phase === "running" && (
-            <div className="flex flex-wrap justify-center gap-2">
-              {question.choices.map((c) => (
-                <Button key={c} variant="secondary" size="lg" className="min-w-14" onClick={() => submitIdentify(c)}>
-                  {c}
-                </Button>
-              ))}
-            </div>
+  const answered = index + (phase === "feedback" ? 1 : 0);
+  return (
+    <SessionStage
+      wide
+      label={`Question ${index + 1} of ${totalTrials}`}
+      progress={answered / totalTrials}
+      tally={`${live.correct} correct, ${formatClock(elapsed)}`}
+      onEnd={() => finish(masteryRef.current)}
+    >
+      <div className="text-center">
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">{question.prompt}</h1>
+        <p
+          role="status"
+          className={cn(
+            "mt-3 min-h-7 text-lg font-semibold",
+            feedback?.correct ? "text-success" : phase === "feedback" ? "text-error" : "text-warning",
           )}
+        >
+          {feedback?.detail ?? (question.kind === "play" ? "Listening for your guitar" : "")}
+        </p>
+      </div>
 
-          {question.kind === "find-all" && phase === "running" && (
-            <div className="flex justify-center gap-2">
-              <Button variant="primary" onClick={submitFindAll} disabled={selected.length === 0}>
-                Submit selections ({selected.length})
-              </Button>
-            </div>
-          )}
+      <GuitarFretboard
+        openMidi={openMidi}
+        fretCount={fb.fretCount}
+        preference={fb.accidentalPreference}
+        handedness={fb.handedness}
+        showNoteNames={false}
+        revealAnswerLabels={phase === "feedback"}
+        interactive={phase === "running"}
+        highlights={highlights}
+        onSelect={onFretClick}
+      />
 
-          {question.kind === "play" && phase === "running" && (
-            <p className="text-center text-[13px] text-muted">Listening for your guitar… pitch only — not the exact fret.</p>
-          )}
-
+      <div className="flex min-h-28 flex-col items-center gap-4">
+        {(question.kind === "identify" || question.kind === "challenge-identify") && phase === "running" && (
           <div className="flex flex-wrap justify-center gap-2">
-            {phase === "running" && (
-              <>
-                <Button variant="ghost" onClick={useHint} disabled={usedHint}>
-                  <HelpCircle className="size-4" />
-                  Hint
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    const { masteryPositions, revealed } = skipTargets(question);
-                    settleAnswer(false, "Skipped.", masteryPositions, revealed);
-                  }}
-                >
-                  <SkipForward className="size-4" />
-                  Skip
-                </Button>
-              </>
-            )}
-            {phase === "feedback" && (
-              <Button variant="primary" onClick={continueAfterFeedback}>
-                {index + 1 >= totalTrials ? "See results" : "Next"}
+            {question.choices.map((c) => (
+              <Button key={c} size="lg" className="min-w-16 text-lg" onClick={() => submitIdentify(c)}>
+                {c}
               </Button>
-            )}
-            <Button variant="ghost" onClick={() => finish(masteryRef.current)}>
-              <Square className="size-4" />
-              End
+            ))}
+          </div>
+        )}
+        {question.kind === "find-all" && phase === "running" && (
+          <Button variant="primary" size="lg" onClick={submitFindAll} disabled={selected.length === 0}>
+            Check {selected.length} {selected.length === 1 ? "position" : "positions"}
+          </Button>
+        )}
+        {phase === "running" ? (
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={useHint} disabled={usedHint}>
+              <HelpCircle />
+              Hint
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const { masteryPositions, revealed } = skipTargets(question);
+                settleAnswer(false, "Skipped", masteryPositions, revealed);
+              }}
+            >
+              <SkipForward />
+              Skip
             </Button>
           </div>
-        </div>
-      )}
-    </div>
+        ) : (
+          <Button variant="primary" size="lg" onClick={continueAfterFeedback} autoFocus>
+            {index + 1 >= totalTrials ? "See results" : "Next question"}
+          </Button>
+        )}
+      </div>
+    </SessionStage>
   );
 }

@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import Link from "next/link";
+import { Play } from "lucide-react";
 import { DualHands } from "@/components/hands/hand-svg";
 import { PageHeader } from "@/components/training/page-header";
 import { SessionResults } from "@/components/training/session-results";
+import { SessionStage, SetupField } from "@/components/training/session-stage";
 import { TierSelector } from "@/components/training/tier-selector";
 import { Button } from "@/components/ui/button";
-import { Badge, Kbd, ProgressBar, Switch } from "@/components/ui/controls";
+import { Kbd, Switch } from "@/components/ui/controls";
 import { Segmented } from "@/components/ui/segmented";
-import { Card, CardBody } from "@/components/ui/card";
+import { Caps } from "@/components/training/caps";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { playFeedback } from "@/lib/audio/sounds";
 import { resumeAudio } from "@/lib/audio/context";
 import { SESSION_LENGTHS } from "@/lib/store/defaults";
@@ -17,12 +20,14 @@ import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { scoreFingers, type FingerTrial } from "@/lib/scoring/fingers";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { useKeyPress } from "@/hooks/keyboard/use-key-press";
+import { EXERCISE_LABEL } from "@/features/gamification/stats";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
-import { cn, formatMs, formatPercent, mean, pick } from "@/lib/utils";
+import { cn, formatMs, mean, pick } from "@/lib/utils";
 import type { FingerId, Tier } from "@/types";
 import {
   ALL_FINGERS,
   FINGER_MODE_LABEL,
+  HANDS,
   TIER_FINGER_WINDOW,
   assistForTier,
   challengeWindow,
@@ -246,28 +251,16 @@ export function FingerSession() {
   const display = target ? fingerDisplay(target) : null;
   const progress = totalTrials ? trialIndex / totalTrials : 0;
 
-  return (
-    <div className={phase === "setup" ? "mx-auto max-w-3xl" : undefined}>
-      {phase === "setup" && (
-        <>
-          <PageHeader
-            eyebrow="Fingers · Coordination"
-            title="Finger Training"
-            description="Build finger independence and reaction speed with a clear visual → key mapping."
+  if (phase === "setup") {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title="Fingers" description="Train each finger to answer on its own, on either hand." />
+        <Card>
+          <CardHeader
+            title={<Caps>{EXERCISE_LABEL.fingers}</Caps>}
+            description="A finger lights up. Press its key as fast as you can without guessing."
           />
-        <Card className="mb-6">
-          <CardBody className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[16px] font-medium">PIMA Finger Training</h2>
-                <p className="mt-1 text-[13px] text-muted">
-                  Press the highlighted finger’s key as quickly and accurately as you can. Space is shared by both thumbs —
-                  follow the on-screen hand.
-                </p>
-              </div>
-              <Badge tone="accent">{TIER_NAMES[tier]}</Badge>
-            </div>
-
+          <CardBody className="space-y-6">
             <TierSelector
               value={tier}
               unlocked={unlocked}
@@ -276,10 +269,9 @@ export function FingerSession() {
               progress={progressInfo}
             />
 
-            <div className="space-y-2">
-              <label className="text-[12px] text-muted">Mode</label>
+            <SetupField label="Which fingers">
               <Segmented
-                label="Mode"
+                label="Which fingers"
                 value={mode}
                 onChange={setMode}
                 options={(Object.keys(FINGER_MODE_LABEL) as FingerMode[]).map((m) => ({
@@ -287,141 +279,111 @@ export function FingerSession() {
                   label: FINGER_MODE_LABEL[m],
                 }))}
               />
-            </div>
-
-            {mode === "individual" && (
-              <div className="space-y-2">
-                <label className="text-[12px] text-muted">Finger</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ALL_FINGERS.map((id) => {
+              {mode === "individual" && (
+                <Segmented
+                  label="Finger to train"
+                  className="mt-2"
+                  value={individual}
+                  onChange={setIndividual}
+                  options={ALL_FINGERS.map((id) => {
                     const d = fingerDisplay(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setIndividual(id)}
-                        className={cn(
-                          "rounded-[8px] border px-2.5 py-1.5 text-[12px]",
-                          individual === id ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg",
-                        )}
-                      >
-                        {d.title}
-                      </button>
-                    );
+                    return { value: id, label: `${d.hand === "left" ? "Left" : "Right"} ${d.fingerLabel.toLowerCase()}` };
                   })}
-                </div>
-              </div>
-            )}
+                />
+              )}
+            </SetupField>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-elevated/40 px-4 py-3">
+            <SetupField label="Your keys">
+              <div className="grid gap-x-10 gap-y-4 rounded-lg bg-bg p-4 ring-1 ring-inset ring-line sm:grid-cols-2">
+                {HANDS.map((hand) => (
+                  <div key={hand}>
+                    <div className="mb-2 text-sm text-muted">{hand === "left" ? "Left hand" : "Right hand"}</div>
+                    <ul className="flex justify-between gap-2">
+                      {ALL_FINGERS.filter((f) => f.startsWith(hand)).map((id) => (
+                        <li key={id} className="flex flex-col items-center gap-1.5 text-xs text-muted">
+                          <Kbd size="sm">{shortcutFor(settings.keyMapping, id)}</Kbd>
+                          {fingerDisplay(id).fingerLabel}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <Link href="/settings" className="inline-flex min-h-11 items-center text-sm text-accent underline-offset-4 hover:underline">
+                Change keys in settings
+              </Link>
+            </SetupField>
+
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <div className="text-[13px] text-fg">Show hand illustrations</div>
-                <div className="text-[12px] text-muted">Does not affect scoring. Higher tiers hide hands by default.</div>
+                <div className="text-sm font-medium">Show the hands</div>
+                <div className="text-sm text-muted">Doesn’t change your score. Harder levels hide them.</div>
               </div>
               <Switch
-                label="Show hands"
+                label="Show the hands"
                 checked={settings.showFingerHands}
                 onChange={(v) => updateSettings({ showFingerHands: v })}
               />
             </div>
 
-            <div className="rounded-[12px] border border-line bg-elevated/40 p-4">
-              <p className="mb-3 text-[12px] text-muted">PIMA map (pinky = C). Keys editable in Settings.</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(["left", "right"] as const).map((hand) => (
-                  <div key={hand} className="space-y-1.5">
-                    <div className="text-[12px] font-medium text-fg">{hand === "left" ? "Left" : "Right"}</div>
-                    {ALL_FINGERS.filter((f) => f.startsWith(hand)).map((id) => {
-                      const d = fingerDisplay(id);
-                      return (
-                        <div key={id} className="flex items-center justify-between text-[12px] text-muted">
-                          <span>
-                            {d.pima}
-                            <span className="ml-1.5 text-subtle">({d.fingerLabel})</span>
-                          </span>
-                          <Kbd size="sm">{shortcutFor(settings.keyMapping, id)}</Kbd>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
-
             <Button variant="primary" size="lg" onClick={() => void begin()}>
-              <Play className="size-4" />
-              Start · {totalTrials} trials
+              <Play />
+              Start {totalTrials} prompts
             </Button>
           </CardBody>
         </Card>
+      </div>
+    );
+  }
+
+  return (
+    <SessionStage
+      label={`Prompt ${Math.min(trialIndex + 1, totalTrials)} of ${totalTrials}`}
+      progress={progress}
+      tally={`${live.correct} correct`}
+      onEnd={finish}
+    >
+      {phase === "countdown" ? (
+        <div className="font-display text-6xl font-semibold tabular">{countdown || "Go"}</div>
+      ) : (
+        <>
+          {assist.showHands && <DualHands target={assist.highlightFinger ? target : null} />}
+          <div className="text-center">
+            {display ? (
+              <>
+                <p className="text-lg text-muted">{display.handLabel}</p>
+                <h1 className="mt-1 font-display text-4xl font-semibold sm:text-5xl">
+                  {assist.showPima ? display.pima : display.fingerLabel}
+                  {assist.showAnatomicalName && assist.showPima && (
+                    <span className="ml-3 text-2xl text-muted">{display.fingerLabel}</span>
+                  )}
+                </h1>
+                {assist.showKeyboardHint && (
+                  <div className="mt-4 flex items-center justify-center gap-3 text-base text-muted">
+                    Press
+                    <Kbd size="lg">
+                      {shortcutFor(
+                        settings.keyMapping,
+                        display.hand === "left" ? `left-${display.finger}` : `right-${display.finger}`,
+                      )}
+                    </Kbd>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-lg text-muted">Get ready</p>
+            )}
+            <p
+              className={cn("mt-5 min-h-7 text-lg font-semibold", feedback === "correct" ? "text-success" : "text-error")}
+              role="status"
+            >
+              {feedback === "correct" && `Correct in ${formatMs(live.lastRt)}`}
+              {feedback === "missed" && "Too slow"}
+              {feedback === "wrong" && "Wrong key"}
+            </p>
+          </div>
         </>
       )}
-
-      {(phase === "countdown" || phase === "running") && (
-        <div className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center gap-6 px-4 py-8">
-          <div className="flex w-full items-center justify-between text-[13px] text-muted">
-            <span>
-              Trial <span className="tabular text-fg">{Math.min(trialIndex + 1, totalTrials)}</span> / {totalTrials}
-            </span>
-            <span className="tabular">
-              {live.correct} correct · {formatPercent(trialIndex ? live.correct / Math.max(trialIndex, 1) : 0)}
-            </span>
-          </div>
-          <ProgressBar value={progress} label="Session progress" className="w-full" />
-
-          {phase === "countdown" ? (
-            <div className="tabular text-[72px] font-semibold text-fg">{countdown || "Go"}</div>
-          ) : (
-            <>
-              {assist.showHands && (
-                <DualHands target={assist.highlightFinger ? target : null} />
-              )}
-              <div className="text-center">
-                {display ? (
-                  <>
-                    <p className="text-[12px] uppercase tracking-[0.12em] text-muted">{display.handShort}</p>
-                    <h2 className="mt-1 text-[40px] font-semibold tracking-tight">
-                      {assist.showPima ? display.pima : display.fingerLabel}
-                      {assist.showAnatomicalName && assist.showPima && (
-                        <span className="ml-2 text-[22px] font-medium text-muted">({display.fingerLabel})</span>
-                      )}
-                      {assist.showAnatomicalName && !assist.showPima && display.fingerLabel}
-                    </h2>
-                    {assist.showKeyboardHint && (
-                      <div className="mt-3 flex items-center justify-center gap-2">
-                        <span className="text-[13px] text-muted">Press</span>
-                        <Kbd size="lg">
-                          {shortcutFor(
-                            settings.keyMapping,
-                            display.hand === "left" ? `left-${display.finger}` : `right-${display.finger}`,
-                          )}
-                        </Kbd>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-[15px] text-muted">Get ready…</p>
-                )}
-                {feedback && (
-                  <p
-                    className={cn(
-                      "mt-3 text-[14px] font-medium",
-                      feedback === "correct" ? "text-success" : "text-error",
-                    )}
-                  >
-                    {feedback === "correct" ? `Correct · ${formatMs(live.lastRt)}` : feedback === "missed" ? "Missed" : "Wrong key"}
-                  </p>
-                )}
-              </div>
-            </>
-          )}
-
-          <Button variant="ghost" onClick={finish}>
-            <Square className="size-4" />
-            End session
-          </Button>
-        </div>
-      )}
-    </div>
+    </SessionStage>
   );
 }

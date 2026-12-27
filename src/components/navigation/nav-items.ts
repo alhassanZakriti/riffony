@@ -1,52 +1,43 @@
-import {
-  Activity,
-  Guitar,
-  Hand,
-  LayoutDashboard,
-  Mic2,
-  Music2,
-  Puzzle,
-  Settings,
-  Timer,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, LayoutDashboard, Puzzle, Settings, type LucideIcon } from "lucide-react";
+import { SKILLS_META } from "@/lib/product/skills";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
   match: (pathname: string) => boolean;
+  /** Present on training pages: colors the icon. */
+  skillClass?: string;
 }
 
 export interface NavGroup {
   id: string;
-  label: string;
+  label: string | null;
   items: NavItem[];
 }
 
-export const NAV_GROUPS: NavGroup[] = [
-  {
-    id: "train",
-    label: "Train",
-    items: [
-      { href: "/app", label: "Dashboard", icon: LayoutDashboard, match: (p) => p === "/app" },
-      { href: "/daily-puzzle", label: "Daily Puzzle", icon: Puzzle, match: (p) => p.startsWith("/daily-puzzle") },
-      { href: "/tempo", label: "Tempo Training", icon: Timer, match: (p) => p.startsWith("/tempo") },
-      { href: "/fingers", label: "Finger Training", icon: Hand, match: (p) => p.startsWith("/fingers") },
-      { href: "/notes", label: "Note Recognition", icon: Music2, match: (p) => p.startsWith("/notes") },
-      { href: "/fretboard", label: "Fretboard Learning", icon: Guitar, match: (p) => p.startsWith("/fretboard") },
-      { href: "/voice", label: "Voice Training", icon: Mic2, match: (p) => p.startsWith("/voice") },
-    ],
-  },
-  {
-    id: "progress",
-    label: "Progress",
-    items: [
-      { href: "/progress", label: "Statistics", icon: Activity, match: (p) => p.startsWith("/progress") },
-      { href: "/settings", label: "Settings", icon: Settings, match: (p) => p.startsWith("/settings") },
-    ],
-  },
-];
+const under = (href: string) => (p: string) => p === href || p.startsWith(`${href}/`);
 
-/** Flat list for mobile tabs and legacy consumers. */
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+export const HOME_ITEM: NavItem = { href: "/app", label: "Home", icon: LayoutDashboard, match: under("/app") };
+export const PUZZLE_ITEM: NavItem = {
+  href: "/daily-puzzle",
+  label: "Daily puzzle",
+  icon: Puzzle,
+  match: under("/daily-puzzle"),
+};
+export const STATS_ITEM: NavItem = { href: "/progress", label: "Statistics", icon: Activity, match: under("/progress") };
+export const SETTINGS_ITEM: NavItem = { href: "/settings", label: "Settings", icon: Settings, match: under("/settings") };
+
+export const SKILL_ITEMS: NavItem[] = SKILLS_META.map((s) => ({
+  href: s.href,
+  label: s.name,
+  icon: s.icon,
+  match: under(s.href),
+  skillClass: s.className,
+}));
+
+export const NAV_GROUPS: NavGroup[] = [
+  { id: "home", label: null, items: [HOME_ITEM, PUZZLE_ITEM] },
+  { id: "train", label: "Train", items: SKILL_ITEMS },
+  { id: "you", label: "You", items: [STATS_ITEM, SETTINGS_ITEM] },
+];

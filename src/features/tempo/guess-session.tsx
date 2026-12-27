@@ -1,12 +1,15 @@
 "use client";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Play, RotateCcw, Send } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import { SessionResults } from "@/components/training/session-results";
 import { Button } from "@/components/ui/button";
-import { Badge, Slider } from "@/components/ui/controls";
+import { Slider } from "@/components/ui/controls";
+import { SessionStage } from "@/components/training/session-stage";
+import { TimingLane } from "@/components/training/timing-lane";
 import { TierSelector } from "@/components/training/tier-selector";
-import { Card, CardBody } from "@/components/ui/card";
+import { Caps } from "@/components/training/caps";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { resumeAudio } from "@/lib/audio/context";
 import { LookaheadScheduler } from "@/lib/audio/scheduler";
 import { playDrum, playFeedback } from "@/lib/audio/sounds";
@@ -45,6 +48,7 @@ export function GuessTempoSession({ header }: { header?: ReactNode }) {
   const currentRef = useRef<{ bpm: number; pattern: GuessPatternId; replays: number } | null>(null);
   const startedAtIso = useRef("");
   const startPerf = useRef(0);
+  const listenTimer = useRef<number | undefined>(undefined);
   const totalRounds = SESSION_LENGTHS[settings.sessionLength].guessRounds;
 
   useFocusMode(phase === "listening" || phase === "answer" || phase === "feedback");
@@ -83,7 +87,8 @@ export function GuessTempoSession({ header }: { header?: ReactNode }) {
     scheduler.current.start(events);
     setPhase("listening");
     const durationMs = bars * 4 * (60_000 / bpm) + 200;
-    window.setTimeout(() => {
+    window.clearTimeout(listenTimer.current);
+    listenTimer.current = window.setTimeout(() => {
       scheduler.current.stop();
       setPhase((p) => (p === "listening" ? "answer" : p));
     }, durationMs);
@@ -157,27 +162,13 @@ export function GuessTempoSession({ header }: { header?: ReactNode }) {
     return <SessionResults outcome={outcome} onRetry={() => setPhase("setup")} dashboardHref="/tempo" />;
   }
 
-  return (
-    <div
-      className={
-        phase !== "setup"
-          ? "mx-auto flex min-h-[80dvh] max-w-lg flex-col justify-center gap-6 px-4 py-8"
-          : "mx-auto max-w-3xl"
-      }
-    >
-      {phase === "setup" && header}
-      {phase === "setup" && (
+  if (phase === "setup") {
+    return (
+      <div className="mx-auto max-w-3xl">
+        {header}
         <Card>
-          <CardBody className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[16px] font-medium">Guess the Tempo</h2>
-                <p className="mt-1 text-[13px] text-muted">
-                  Listen to a short synthesised groove, then estimate its BPM. No commercial recordings are used.
-                </p>
-              </div>
-              <Badge tone="accent">{TIER_NAMES[tier]}</Badge>
-            </div>
+          <CardHeader title={<Caps>Guess the Tempo</Caps>} description="Listen to a short groove, then say how many beats per minute it was." />
+          <CardBody className="space-y-6">
             <TierSelector
               value={tier}
               unlocked={unlocked}
@@ -186,77 +177,92 @@ export function GuessTempoSession({ header }: { header?: ReactNode }) {
               progress={progressInfo}
             />
             <Button variant="primary" size="lg" onClick={begin}>
-              <Play className="size-4" />
-              Start · {totalRounds} rounds
+              <Play />
+              Start {totalRounds} rounds
             </Button>
           </CardBody>
         </Card>
+      </div>
+    );
+  }
+
+  const leave = () => {
+    window.clearTimeout(listenTimer.current);
+    scheduler.current.stop();
+    setFeedback(null);
+    setPhase("setup");
+  };
+  const replaysLeft = 2 - (currentRef.current?.replays ?? 0);
+
+  return (
+    <SessionStage
+      label={`Round ${Math.min(roundIndex + 1, totalRounds)} of ${totalRounds}`}
+      progress={(roundIndex + (phase === "feedback" ? 1 : 0)) / totalRounds}
+      tally={currentRef.current && phase !== "listening" ? GUESS_PATTERN_LABEL[currentRef.current.pattern] : undefined}
+      onEnd={leave}
+    >
+      <h1 className="font-display text-2xl font-semibold sm:text-3xl">
+        {phase === "listening" ? "Listen" : phase === "answer" ? "How fast was it?" : "It was"}
+      </h1>
+
+      {phase === "listening" && (
+        <div className="flex h-24 items-center gap-3" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="h-16 w-3 animate-pulse rounded-full bg-skill motion-reduce:animate-none in-data-[reduced-motion=true]:animate-none" style={{ animationDelay: `${i * 180}ms` }} />
+          ))}
+        </div>
       )}
 
-      {(phase === "listening" || phase === "answer" || phase === "feedback") && (
+      {phase === "answer" && (
         <>
-          <div className="text-center">
-            <p className="text-[12px] uppercase tracking-[0.1em] text-muted">
-              Round {Math.min(roundIndex + 1, totalRounds)} / {totalRounds}
-            </p>
-            <h2 className="mt-2 text-[28px] font-semibold tracking-tight">
-              {phase === "listening" ? "Listen…" : phase === "answer" ? "What’s the BPM?" : "Result"}
-            </h2>
-            {currentRef.current && phase !== "listening" && (
-              <p className="mt-1 text-[13px] text-muted">{GUESS_PATTERN_LABEL[currentRef.current.pattern]}</p>
-            )}
+          <p>
+            <span className="font-display text-6xl font-semibold tabular">{guess}</span>
+            <span className="ml-3 text-lg text-muted">BPM</span>
+          </p>
+          <div className="flex w-full max-w-md items-center gap-2">
+            <Button size="icon" className="size-11" aria-label="One slower" onClick={() => setGuess((g) => Math.max(40, g - 1))}>
+              −
+            </Button>
+            <Slider className="flex-1" label="BPM guess" min={40} max={180} step={1} value={guess} onChange={setGuess} />
+            <Button size="icon" className="size-11" aria-label="One faster" onClick={() => setGuess((g) => Math.min(180, g + 1))}>
+              +
+            </Button>
           </div>
-
-          {phase === "listening" && (
-            <div className="flex justify-center">
-              <div className="flex size-28 items-center justify-center rounded-full border border-accent/40 bg-accent/10">
-                <span className="size-3 animate-pulse rounded-full bg-accent" />
-              </div>
-            </div>
-          )}
-
-          {phase === "answer" && (
-            <div className="space-y-6">
-              <div className="text-center">
-                <span className="tabular text-[56px] font-semibold tracking-tight">{guess}</span>
-                <span className="ml-2 text-muted">BPM</span>
-              </div>
-              <Slider label="BPM guess" min={40} max={180} step={1} value={guess} onChange={setGuess} format={(v) => v} />
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button variant="primary" size="lg" onClick={submit}>
-                  <Send className="size-4" />
-                  Submit
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => void playRound(true)}
-                  disabled={(currentRef.current?.replays ?? 0) >= 2}
-                >
-                  <RotateCcw className="size-4" />
-                  Replay
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {phase === "feedback" && feedback && (
-            <div className="space-y-5 text-center">
-              <div className="rounded-(--radius-card) border border-line bg-surface px-6 py-5">
-                <p className="text-[13px] text-muted">Actual tempo</p>
-                <p className="tabular text-[40px] font-semibold">{feedback.actual}</p>
-                <p className="mt-2 text-[14px] text-muted">
-                  You guessed <span className="tabular text-fg">{guess}</span> · error{" "}
-                  <span className="tabular text-fg">{round(feedback.error, 1)}%</span>
-                </p>
-                <p className="mt-1 text-[13px] text-subtle">Round credit {Math.round(feedback.credit * 100)}%</p>
-              </div>
-              <Button variant="primary" size="lg" onClick={next}>
-                {roundsRef.current.length >= totalRounds ? "See results" : "Next round"}
-              </Button>
-            </div>
-          )}
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="ghost" size="lg" onClick={() => void playRound(true)} disabled={replaysLeft <= 0}>
+              <RotateCcw />
+              Hear it again ({replaysLeft} left)
+            </Button>
+            <Button variant="primary" size="lg" onClick={submit}>
+              Lock in {guess}
+            </Button>
+          </div>
         </>
       )}
-    </div>
+
+      {phase === "feedback" && feedback && (
+        <>
+          <p>
+            <span className="font-display text-6xl font-semibold tabular">{feedback.actual}</span>
+            <span className="ml-3 text-lg text-muted">BPM</span>
+          </p>
+          <TimingLane
+            className="max-w-md"
+            marks={[guess - feedback.actual]}
+            span={40}
+            tolerance={(feedback.actual * SCORING.guess.accuratePct) / 100}
+            leftLabel="Too slow"
+            centerLabel="Spot on"
+            rightLabel="Too fast"
+          />
+          <p className="text-lg text-muted" role="status">
+            You said {guess}, {feedback.error === 0 ? "exactly right" : `${round(feedback.error, 1)}% off`}.
+          </p>
+          <Button variant="primary" size="lg" onClick={next} autoFocus>
+            {roundsRef.current.length >= totalRounds ? "See results" : "Next round"}
+          </Button>
+        </>
+      )}
+    </SessionStage>
   );
 }

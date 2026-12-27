@@ -37,7 +37,7 @@ export interface RecordOutcome {
   levelAfter: number;
 }
 
-interface PersistedState {
+export interface PersistedState {
   settings: Settings;
   sessions: SessionRecord[];
   achievements: Record<string, string>;
@@ -54,6 +54,8 @@ interface PersistedState {
   dailyPuzzleAttempts: Record<string, DailyPuzzleAttempt>;
   /** Local profile created via /register (no cloud auth yet). */
   localProfileCreatedAt: string | null;
+  /** Account this progress belongs to. Null until it is first synced to one. */
+  progressOwnerId: string | null;
 }
 
 interface StoreState extends PersistedState {
@@ -96,6 +98,21 @@ const emptyOnboarded = (): Record<Category, boolean> => ({
   voice: false,
 });
 
+export const blankProgress = (): PersistedState => ({
+  settings: DEFAULT_SETTINGS,
+  sessions: [],
+  achievements: {},
+  onboarded: emptyOnboarded(),
+  lastTier: {},
+  sidebarCollapsed: false,
+  fretboardMastery: {},
+  noteStringMastery: {},
+  voiceProgress: emptyVoiceProgress(),
+  dailyPuzzleAttempts: {},
+  localProfileCreatedAt: null,
+  progressOwnerId: null,
+});
+
 export const totalXp = (
   sessions: SessionRecord[],
   dailyPuzzleAttempts: Record<string, DailyPuzzleAttempt> = {},
@@ -106,17 +123,7 @@ export const totalXp = (
 export const useAppStore = create<StoreState>()(
   persist(
     (set, get) => ({
-      settings: DEFAULT_SETTINGS,
-      sessions: [],
-      achievements: {},
-      onboarded: emptyOnboarded(),
-      lastTier: {},
-      sidebarCollapsed: false,
-      fretboardMastery: {},
-      noteStringMastery: {},
-      voiceProgress: emptyVoiceProgress(),
-      dailyPuzzleAttempts: {},
-      localProfileCreatedAt: null,
+      ...blankProgress(),
       hydrated: false,
       focusMode: false,
       setFocusMode: (v) => set({ focusMode: v }),
@@ -222,6 +229,7 @@ export const useAppStore = create<StoreState>()(
           voiceProgress,
           dailyPuzzleAttempts,
           localProfileCreatedAt,
+          progressOwnerId,
         } = get();
         const snapshot = {
           settings,
@@ -235,6 +243,7 @@ export const useAppStore = create<StoreState>()(
           voiceProgress,
           dailyPuzzleAttempts,
           localProfileCreatedAt,
+          progressOwnerId,
         };
         set({
           sessions: [],
@@ -272,6 +281,7 @@ export const useAppStore = create<StoreState>()(
         voiceProgress,
         dailyPuzzleAttempts,
         localProfileCreatedAt,
+        progressOwnerId,
       }) => ({
         settings,
         sessions,
@@ -284,6 +294,7 @@ export const useAppStore = create<StoreState>()(
         voiceProgress,
         dailyPuzzleAttempts,
         localProfileCreatedAt,
+        progressOwnerId,
       }),
       migrate: (persisted) => {
         const p = (persisted ?? {}) as Partial<PersistedState> & { settings?: Partial<Settings> };
@@ -295,6 +306,7 @@ export const useAppStore = create<StoreState>()(
           voiceProgress: p.voiceProgress ?? emptyVoiceProgress(),
           dailyPuzzleAttempts: p.dailyPuzzleAttempts ?? {},
           localProfileCreatedAt: p.localProfileCreatedAt ?? null,
+          progressOwnerId: p.progressOwnerId ?? null,
           settings: {
             ...DEFAULT_SETTINGS,
             ...p.settings,
@@ -314,6 +326,7 @@ export const useAppStore = create<StoreState>()(
           voiceProgress: p.voiceProgress ?? emptyVoiceProgress(),
           dailyPuzzleAttempts: p.dailyPuzzleAttempts ?? {},
           localProfileCreatedAt: p.localProfileCreatedAt ?? null,
+          progressOwnerId: p.progressOwnerId ?? null,
           settings: {
             ...DEFAULT_SETTINGS,
             ...p.settings,

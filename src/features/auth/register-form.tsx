@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { signUpWithEmail, type AuthFormState } from "@/features/auth/actions";
+import { AuthField, FormError, PasswordField } from "@/features/auth/auth-fields";
 import { SocialButtons } from "@/features/auth/social-buttons";
+
+const link = "font-medium text-accent underline-offset-4 hover:underline";
 
 export function RegisterForm({
   callbackUrl = "/app",
@@ -15,114 +17,82 @@ export function RegisterForm({
   googleEnabled?: boolean;
 }) {
   const [state, action, pending] = useActionState(signUpWithEmail, null as AuthFormState);
-  const [showPassword, setShowPassword] = useState(false);
+  // Controlled, so a failed attempt doesn't make you type them again.
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-accent">Create account</p>
-        <h1 className="mt-2 font-display text-[32px] font-semibold tracking-tight">Join RIFFONY</h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          Save XP, streaks, and training history to your account across devices.
-        </p>
+      <div className="text-center">
+        <h1 className="font-display text-2xl font-semibold">
+          Create your account
+          <span className="block text-accent">Free in early access</span>
+        </h1>
+        <p className="mt-2 text-base text-muted">No card needed.</p>
       </div>
 
-      <SocialButtons callbackUrl={callbackUrl} googleEnabled={googleEnabled} />
+      {googleEnabled && <SocialButtons callbackUrl={callbackUrl} />}
 
-      <div className="flex items-center gap-3 text-[12px] text-subtle">
-        <div className="h-px flex-1 bg-line" />
-        or email
-        <div className="h-px flex-1 bg-line" />
-      </div>
-
-      <form action={action} className="space-y-4">
+      <form action={action} className="space-y-5">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
-        <Field label="Display name" name="name" autoComplete="name" required placeholder="Your name" />
-        <Field label="Email" name="email" type="email" autoComplete="email" required placeholder="you@email.com" />
-        <div className="space-y-2">
-          <label className="text-[12px] text-muted" htmlFor="password">
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              required
-              minLength={8}
-              className="h-11 w-full rounded-[12px] border border-line bg-bg px-3 pr-11 text-[14px] outline-none focus-visible:border-accent"
-              placeholder="At least 8 characters"
-            />
-            <button
-              type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[8px] p-2 text-muted hover:text-fg"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
-        </div>
-        <Field
-          label="Confirm password"
+        <AuthField
+          label="Name"
+          name="name"
+          autoComplete="name"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <AuthField
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          hint="At least 8 characters."
+        />
+        <PasswordField
+          label="Repeat password"
           name="confirmPassword"
-          type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           required
           minLength={8}
         />
-        <label className="flex items-start gap-2 text-[13px] text-muted">
-          <input type="checkbox" name="terms" className="mt-1" required />
+        <label className="flex min-h-11 items-center gap-3 text-sm text-muted">
+          <input type="checkbox" name="terms" className="size-5 shrink-0 accent-brand" required />
           <span>
             I agree to the{" "}
-            <Link href="/terms" className="text-fg underline-offset-2 hover:underline">
+            <Link href="/terms" className={link}>
               Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-fg underline-offset-2 hover:underline">
+            <Link href="/privacy" className={link}>
               Privacy Policy
             </Link>
             .
           </span>
         </label>
-
-        {state?.error && (
-          <p className="rounded-[12px] border border-error/30 bg-error/10 px-3 py-2 text-[13px] text-error">
-            {state.error}
-          </p>
-        )}
-
+        <FormError>{state?.error}</FormError>
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>
           {pending ? "Creating account…" : "Create account"}
         </Button>
       </form>
 
-      <p className="text-center text-[13px] text-subtle">
+      <p className="text-center text-base text-muted">
         Already have an account?{" "}
-        <ButtonLink href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`} variant="ghost" size="sm" className="inline h-auto px-1">
+        <Link href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`} className={link}>
           Sign in
-        </ButtonLink>
+        </Link>
       </p>
     </div>
-  );
-}
-
-function Field({
-  label,
-  name,
-  type = "text",
-  ...props
-}: React.ComponentProps<"input"> & { label: string; name: string }) {
-  return (
-    <label className="block space-y-2">
-      <span className="text-[12px] text-muted">{label}</span>
-      <input
-        name={name}
-        type={type}
-        className="h-11 w-full rounded-[12px] border border-line bg-bg px-3 text-[14px] outline-none focus-visible:border-accent"
-        {...props}
-      />
-    </label>
   );
 }

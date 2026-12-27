@@ -30,13 +30,13 @@ export const VOICE_MODE_LABEL: Record<VoiceMode, string> = {
 };
 
 export const VOICE_MODE_BLURB: Record<VoiceMode, string> = {
-  match: "Hear a tone, then sing it back with octave-accurate pitch.",
-  range: "Gently map comfortable low and high notes — never force.",
-  intervals: "Sing ascending and descending intervals from a root.",
-  scales: "Sing scale degrees in sequence with progressive keys.",
-  stability: "Hold a pitch steadily within a soft tolerance band.",
-  warmup: "Short, gentle humming, sirens, and vowel patterns.",
-  melody: "Listen to a short phrase, then reproduce it from memory.",
+  match: "Hear a tone, then sing it back in the same octave.",
+  range: "Find your comfortable lowest and highest notes.",
+  intervals: "Sing the jump from one note to another, up and down.",
+  scales: "Sing a scale one note at a time, in different keys.",
+  stability: "Hold one note and keep it steady.",
+  warmup: "Easy humming, sirens and vowels to get your voice ready.",
+  melody: "Hear a short phrase, then sing it from memory.",
 };
 
 export const VOICE_EXERCISE: Record<VoiceMode, import("@/types").ExerciseId> = {

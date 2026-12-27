@@ -1,8 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { create } from "zustand";
+import { useAppStore } from "@/lib/store";
 
 interface Toast {
   id: number;
@@ -32,6 +33,9 @@ export const toast = (message: string, action?: Toast["action"]) => useToasts.ge
 
 export function Toaster() {
   const { toasts, dismiss } = useToasts();
+  const systemStill = useReducedMotion();
+  const settingStill = useAppStore((s) => s.settings.reducedMotion);
+  const still = systemStill || settingStill;
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6">
       <AnimatePresence>
@@ -41,14 +45,14 @@ export function Toaster() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.15 }}
-            className="pointer-events-auto flex items-center gap-3 rounded-[12px] border border-line-strong bg-elevated py-2 pr-2 pl-4 text-[13px] text-fg shadow-lg shadow-black/20"
+            transition={{ duration: still ? 0 : 0.15 }}
+            className="pointer-events-auto flex items-center gap-2 rounded-xl border border-line-strong bg-elevated py-1.5 pr-1.5 pl-4 text-sm text-fg shadow-lg shadow-black/20"
           >
             <span>{t.message}</span>
             {t.action && (
               <button
                 type="button"
-                className="rounded-[8px] px-2 py-1 font-medium text-accent hover:bg-accent/10"
+                className="h-9 shrink-0 rounded-lg px-3 font-semibold text-accent hover:bg-accent/10"
                 onClick={() => {
                   t.action!.onClick();
                   dismiss(t.id);
@@ -57,8 +61,8 @@ export function Toaster() {
                 {t.action.label}
               </button>
             )}
-            <button type="button" aria-label="Dismiss" className="rounded-[8px] p-1 text-muted hover:text-fg" onClick={() => dismiss(t.id)}>
-              <X className="size-3.5" />
+            <button type="button" aria-label="Dismiss" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:text-fg" onClick={() => dismiss(t.id)}>
+              <X className="size-4" />
             </button>
           </motion.div>
         ))}

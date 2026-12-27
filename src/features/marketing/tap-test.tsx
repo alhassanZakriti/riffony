@@ -1,0 +1,215 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Play, RotateCcw } from "lucide-react";
+import { TimingLane } from "@/components/training/timing-lane";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { useKeyPress } from "@/hooks/keyboard/use-key-press";
+import { contextToPerformanceOffset, resumeAudio } from "@/lib/audio/context";
+import { LookaheadScheduler } from "@/lib/audio/scheduler";
+import { playClick } from "@/lib/audio/sounds";
+import { BILLING } from "@/lib/product/billing";
+import { analyzeTempo, type TempoAnalysis } from "@/lib/scoring/tempo";
+import { cn } from "@/lib/utils";
+import { LaneBackdrop } from "./lane-backdrop";
+
+const BPM = 100;
+const INTERVAL = 60_000 / BPM;
+const HEARD = 4;
+const SILENT = 8;
+
+type Phase = "idle" | "listen" | "tap" | "done";
+
+/**
+ * The landing stage, and the product in fifteen seconds: four clicks, then eight beats on your own.
+ * Children are the page headline; it gives up the stage while you play.
+ */
+export function TapTest({ children }: { children: ReactNode }) {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [beat, setBeat] = useState(0);
+  const [marks, setMarks] = useState<number[]>([]);
+  const [result, setResult] = useState<TempoAnalysis | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const scheduler = useRef<LookaheadScheduler | null>(null);
+  const timers = useRef<number[]>([]);
+  const expected = useRef<number[]>([]);
+  const taps = useRef<number[]>([]);
+
+  const clear = useCallback(() => {
+    scheduler.current?.stop();
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  }, []);
+  useEffect(() => clear, [clear]);
+
+  const start = async () => {
+    clear();
+    setFailed(false);
+    try {
+      const ctx = await resumeAudio();
+      const first = ctx.currentTime + 0.3;
+      const offset = contextToPerformanceOffset(ctx);
+      const at = (i: number) => first * 1000 + i * INTERVAL + offset;
+
+      taps.current = [];
+      expected.current = Array.from({ length: SILENT }, (_, i) => at(HEARD + i));
+      setMarks([]);
+      setResult(null);
+      setBeat(0);
+      setPhase("listen");
+
+      scheduler.current ??= new LookaheadScheduler();
+      scheduler.current.start(
+        Array.from({ length: HEARD }, (_, i) => ({
+          time: first + (i * INTERVAL) / 1000,
+          play: (t: number) => playClick(t, { accent: i === 0, sound: "click", volume: 0.6 }),
+        })),
+      );
+
+      const later = (when: number, fn: () => void) =>
+        timers.current.push(window.setTimeout(fn, Math.max(0, when - performance.now())));
+      for (let i = 0; i < HEARD; i++) later(at(i), () => setBeat(i + 1));
+      later(at(HEARD) - INTERVAL / 2, () => setPhase("tap"));
+      later(at(HEARD + SILENT - 1) + INTERVAL * 0.6, () => {
+        setResult(
+          analyzeTempo(
+            expected.current.map((time) => ({ time, segment: 0 })),
+            taps.current.map((time) => ({ time, segment: 0 })),
+            INTERVAL,
+          ),
+        );
+        setPhase("done");
+      });
+    } catch {
+      clear();
+      setPhase("idle");
+      setFailed(true);
+    }
+  };
+
+  const tap = (time: number) => {
+    const nearest = expected.current.reduce((a, b) => (Math.abs(b - time) < Math.abs(a - time) ? b : a));
+    if (Math.abs(time - nearest) > INTERVAL / 2) return;
+    taps.current.push(time);
+    setMarks((m) => [...m, time - nearest]);
+  };
+
+  const running = phase === "listen" || phase === "tap";
+  useKeyPress((code, e) => {
+    if (code !== "Space") return;
+    e.preventDefault();
+    if (!e.repeat) tap(e.timeStamp || performance.now());
+  }, running);
+
+  const heardEnough = result != null && result.hits.length >= SILENT / 2;
+  const lean = result ? Math.round(result.meanSignedDeviation) : 0;
+
+  return (
+    <section
+      aria-label="Timing test"
+      className="skill-tempo relative flex min-h-[min(calc(100svh-4rem),46rem)] flex-col overflow-hidden border-b border-line"
+    >
+      <div className={phase === "idle" ? "contents" : "sr-only"}>
+        {phase === "idle" && (
+          <div className="relative h-56 shrink-0 sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-1/2">
+            <LaneBackdrop className="bottom-10 lg:bottom-16" />
+            <div className="absolute inset-x-4 bottom-4 grid grid-cols-3 text-xs text-muted lg:inset-x-8 lg:bottom-8" aria-hidden>
+              <span>Early</span>
+              <span className="text-center">On the beat</span>
+              <span className="text-right">Late</span>
+            </div>
+          </div>
+        )}
+        <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-6 pb-10 sm:px-6 lg:py-16">
+          <div className="lg:w-1/2 lg:pr-10">
+            {children}
+            {phase === "idle" && (
+              <>
+                <p className="mt-5 max-w-lg text-lg text-muted">
+                  RIFFONY trains the reflexes behind good playing. Try one now: four clicks at {BPM} BPM, then silence.
+                  Tap the next eight beats yourself.
+                </p>
+                <Button variant="primary" size="lg" className="mt-7 max-sm:w-full" onClick={() => void start()}>
+                  <Play />
+                  Start the click
+                </Button>
+                <p className="mt-3 min-h-5 text-sm text-muted" role={failed ? "alert" : undefined}>
+                  {failed
+                    ? "Your browser wouldn’t play sound. Check it isn’t blocked, then try again."
+                    : "Turn your sound on."}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {phase !== "idle" && (
+        <div className="flex flex-1 flex-col gap-5 p-4 sm:p-6">
+          {running && (
+            <button
+              type="button"
+              aria-label="Tap the beat"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                tap(performance.now());
+              }}
+              className={cn(
+                "flex w-full flex-1 touch-manipulation flex-col items-center justify-center rounded-2xl select-none",
+                phase === "listen" ? "bg-surface ring-1 ring-line ring-inset" : "bg-skill text-bg active:opacity-85",
+              )}
+            >
+              <span className="font-display text-6xl font-bold tabular sm:text-[8rem] sm:leading-none">
+                {phase === "listen" ? beat || "Listen" : "Tap"}
+              </span>
+              <span className="mt-4 px-4 text-lg">
+                {phase === "listen" ? "Feel the beat" : "Keep it going, here or with the space bar"}
+              </span>
+            </button>
+          )}
+
+          {phase === "done" && result && (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <div role="status" className="score-in">
+                {heardEnough ? (
+                  <>
+                    <p className="font-display text-6xl font-bold tabular sm:text-[8rem] sm:leading-none">
+                      {Math.round(result.meanAbsDeviation)} ms
+                    </p>
+                    <p className="mx-auto mt-5 max-w-md text-lg">
+                      That’s how far you were from the beat on average.{" "}
+                      {Math.abs(lean) <= 5
+                        ? "You split evenly around it."
+                        : lean < 0
+                          ? "You lean early, so you rush a little."
+                          : "You lean late, so you drag a little."}
+                    </p>
+                  </>
+                ) : (
+                  <p className="max-w-md text-lg">
+                    Only {result.hits.length} of {SILENT} beats had a tap close to them. Try once more, and keep tapping
+                    after the clicks stop.
+                  </p>
+                )}
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  <Button size="lg" onClick={() => void start()}>
+                    <RotateCcw />
+                    Try again
+                  </Button>
+                  {heardEnough && (
+                    <ButtonLink href={BILLING.earlyAccess.href} variant="primary" size="lg">
+                      Train this for free
+                    </ButtonLink>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <TimingLane marks={marks} span={150} tolerance={25} />
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/training/page-header";
+import { Caps } from "@/components/training/caps";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Kbd, Select, Skeleton, Slider, Switch } from "@/components/ui/controls";
 import { Segmented } from "@/components/ui/segmented";
@@ -18,6 +20,7 @@ import { TUNINGS } from "@/features/fretboard/engine/tuning";
 import { DEFAULT_FRETBOARD, DEFAULT_KEY_MAPPING, DEFAULT_SETTINGS, SESSION_LENGTHS } from "@/lib/store/defaults";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
+import { progressSync } from "@/lib/store/progress-sync";
 import { keyLabel } from "@/lib/utils";
 import type {
   AccidentalPreference,
@@ -41,6 +44,25 @@ export function SettingsPage() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [listeningFor, setListeningFor] = useState<FingerId | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const router = useRouter();
+
+  const signOut = async () => {
+    setSigningOut(true);
+    try {
+      const { synced } = await progressSync.signOut(async () => {
+        const { ok } = await signOutAction();
+        if (!ok) throw new Error("Sign-out failed");
+      });
+      if (!synced) {
+        toast("Signed out. Some progress hasn’t synced, so it stays in this browser until you sign in again.");
+      }
+      router.push("/");
+    } catch {
+      toast("Couldn’t sign you out. Check your connection and try again.");
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     void authClient.getSession().then(({ data }) => {
@@ -78,41 +100,36 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        eyebrow="Preferences"
-        title="Settings"
-        description="Account, audio, difficulty defaults, keyboard mapping, and appearance."
-      />
+      <PageHeader title="Settings" />
 
       <div className="space-y-4">
         <Card>
           <CardHeader
-            title="Account"
+            title={<Caps>Account</Caps>}
             description={
               accountEmail
-                ? "Signed in — progress syncs to Neon Postgres."
-                : "Sign in to sync XP, sessions, and puzzle history across devices."
+                ? "Your progress is saved to your account and follows you to any device."
+                : "Sign in to keep your progress on every device."
             }
           />
           <CardBody className="space-y-4 pt-0">
             <Field label="Display name">
               <input
-                className="h-9 w-56 rounded-[10px] border border-line bg-bg px-3 text-[13px] text-fg outline-none focus-visible:border-accent"
+                className="h-11 w-56 rounded-lg border border-line-strong bg-bg px-3 text-sm text-fg hover:border-subtle"
+                aria-label="Display name"
                 value={settings.displayName}
-                placeholder="Musician"
+                placeholder="Your name"
                 onChange={(e) => updateSettings({ displayName: e.target.value.slice(0, 40) })}
               />
             </Field>
             {accountEmail ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-[13px] text-muted">
+                <div className="text-sm text-muted">
                   Signed in as <span className="text-fg">{accountEmail}</span>
                 </div>
-                <form action={signOutAction}>
-                  <Button type="submit" variant="secondary" size="sm">
-                    Sign out
-                  </Button>
-                </form>
+                <Button variant="secondary" size="sm" disabled={signingOut} onClick={() => void signOut()}>
+                  {signingOut ? "Signing out…" : "Sign out"}
+                </Button>
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -128,9 +145,9 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Sound" />
+          <CardHeader title={<Caps>Sound</Caps>} />
           <CardBody className="divide-y divide-line pt-0">
-            <Field label="Master volume" description="Applies to metronome, tones, and feedback.">
+            <Field label="Master volume" description="For everything you hear.">
               <Slider
                 className="w-48"
                 label="Master volume"
@@ -183,7 +200,7 @@ export function SettingsPage() {
                 </Button>
               </div>
             </Field>
-            <Field label="Feedback sounds" description="Short cues for correct / incorrect responses.">
+            <Field label="Feedback sounds" description="A short sound when you get one right or wrong.">
               <div className="flex items-center gap-2">
                 <Switch
                   label="Feedback sounds"
@@ -206,9 +223,9 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Training defaults" />
+          <CardHeader title={<Caps>Training defaults</Caps>} />
           <CardBody className="divide-y divide-line pt-0">
-            <Field label="Session length" description="Controls how many beats / trials each exercise runs.">
+            <Field label="Session length" description="How long each exercise runs.">
               <Segmented
                 label="Session length"
                 size="sm"
@@ -241,7 +258,7 @@ export function SettingsPage() {
                 step={5}
                 value={settings.dailyGoalMinutes}
                 onChange={(v) => updateSettings({ dailyGoalMinutes: v })}
-                format={(v) => `${v}m`}
+                format={(v) => `${v} min`}
               />
             </Field>
           </CardBody>
@@ -249,11 +266,11 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader
-            title="Keyboard mapping"
-            description="Keys use physical positions (KeyboardEvent.code). Click a finger, then press a key."
+            title={<Caps>Finger keys</Caps>}
+            description="Choose a finger, then press the key you want for it."
             action={
               <Button size="sm" variant="ghost" onClick={() => updateSettings({ keyMapping: DEFAULT_KEY_MAPPING })}>
-                Reset map
+                Reset keys
               </Button>
             }
           />
@@ -261,13 +278,13 @@ export function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               {(["left", "right"] as const).map((hand) => (
                 <div key={hand} className="space-y-2">
-                  <div className="text-[13px] font-medium">{hand === "left" ? "Left hand" : "Right hand"}</div>
+                  <div className="text-sm font-medium">{hand === "left" ? "Left hand" : "Right hand"}</div>
                   {ALL_FINGERS.filter((f) => f.startsWith(hand)).map((id) => (
                     <button
                       key={id}
                       type="button"
                       onClick={() => setListeningFor(id)}
-                      className="flex w-full items-center justify-between rounded-[10px] border border-line bg-bg px-3 py-2 text-left text-[13px] hover:border-line-strong"
+                      className="flex w-full items-center justify-between min-h-11 rounded-lg bg-bg px-3 text-left text-sm ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
                     >
                       <span className="text-muted">{fingerDisplay(id).fingerLabel}</span>
                       {listeningFor === id ? (
@@ -280,14 +297,14 @@ export function SettingsPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[12px] text-subtle">
-              Both thumbs may share Space. The training screen tells you which thumb is intended.
+            <p className="mt-3 text-sm text-muted">
+              Both thumbs can share the space bar.
             </p>
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Audio input" description="Used by Note Recognition. Requested only when you open that module." />
+          <CardHeader title={<Caps>Audio input</Caps>} description="For notes, voice and playing along on the fretboard." />
           <CardBody className="divide-y divide-line pt-0">
             <Field label="Instrument profile">
               <Select
@@ -327,7 +344,7 @@ export function SettingsPage() {
                 ))}
               </Select>
             </Field>
-            <Field label="Noise gate" description="RMS below this is treated as silence. Prefer calibrating in Note Recognition.">
+            <Field label="Noise gate" description="Sounds quieter than this are ignored. Notes can set it for you.">
               <Slider
                 className="w-48"
                 label="Noise gate"
@@ -339,7 +356,7 @@ export function SettingsPage() {
                 format={(v) => v.toFixed(3)}
               />
             </Field>
-            <Field label="Latency offset (ms)" description="Added to tap timestamps if your output feels late.">
+            <Field label="Latency offset (ms)" description="Change this if your taps read as late when they feel right.">
               <Slider
                 className="w-48"
                 label="Latency offset"
@@ -348,7 +365,7 @@ export function SettingsPage() {
                 step={1}
                 value={settings.latencyOffsetMs}
                 onChange={(v) => updateSettings({ latencyOffsetMs: v })}
-                format={(v) => `${v}ms`}
+                format={(v) => `${v} ms`}
               />
             </Field>
           </CardBody>
@@ -356,8 +373,8 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader
-            title="Learn Fretboard"
-            description="Tuning and display for the guitar note-mastery module. Changing tuning recalculates every position."
+            title={<Caps>Fretboard</Caps>}
+            description="Changing the tuning updates every position."
             action={
               <Button size="sm" variant="ghost" onClick={() => updateFretboardSettings({ ...DEFAULT_FRETBOARD })}>
                 Reset
@@ -372,10 +389,10 @@ export function SettingsPage() {
               >
                 {(Object.keys(TUNINGS) as Exclude<TuningId, "custom">[]).map((id) => (
                   <option key={id} value={id}>
-                    {TUNINGS[id].label} · {TUNINGS[id].description}
+                    {TUNINGS[id].label} ({TUNINGS[id].description})
                   </option>
                 ))}
-                <option value="custom">Custom (uses saved MIDI opens)</option>
+                <option value="custom">Custom</option>
               </Select>
             </Field>
             <Field label="Fret count">
@@ -416,9 +433,9 @@ export function SettingsPage() {
                 ]}
               />
             </Field>
-            <Field label="Show octave info in labels">
+            <Field label="Show octave numbers">
               <Switch
-                label="Show octaves"
+                label="Show octave numbers"
                 checked={settings.fretboard.showOctaves}
                 onChange={(v) => updateFretboardSettings({ showOctaves: v })}
               />
@@ -428,8 +445,8 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader
-            title="Finger training assistance"
-            description="Defaults follow difficulty. These switches override display without changing scoring or key mapping."
+            title={<Caps>Finger training help</Caps>}
+            description="Harder levels hide this help. Change it here without affecting your score."
           />
           <CardBody className="divide-y divide-line pt-0">
             <Field label="Show hand illustrations" description="When off, only PIMA labels and prompts remain.">
@@ -440,11 +457,11 @@ export function SettingsPage() {
               />
             </Field>
             <Field
-              label="Show anatomical names"
-              description="Adds thumb/index/… labels alongside PIMA (P, I, M, A, C for pinky)."
+              label="Show finger names"
+              description="Adds thumb, index and so on beside the letters P, I, M, A and C."
             >
               <Switch
-                label="Show anatomical names"
+                label="Show finger names"
                 checked={settings.showFingerAnatomicalNames}
                 onChange={(v) => updateSettings({ showFingerAnatomicalNames: v })}
               />
@@ -453,9 +470,9 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Visual feedback" />
+          <CardHeader title={<Caps>Visual feedback</Caps>} />
           <CardBody className="divide-y divide-line pt-0">
-            <Field label="Beat flash" description="Pulse the Maintain Tempo pad on each metronome click.">
+            <Field label="Beat flash" description="Light up the tempo pad on each click.">
               <Switch
                 label="Beat flash"
                 checked={settings.showBeatFlash}
@@ -493,13 +510,14 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Data" description="Everything is stored locally in this browser." />
+          <CardHeader title={<Caps>Data</Caps>} description="Both can be undone right after." />
           <CardBody className="flex flex-wrap gap-2 pt-0">
             <Button
               variant="secondary"
               onClick={() => {
+                const previous = settings;
                 updateSettings({ ...DEFAULT_SETTINGS, displayName: settings.displayName });
-                toast("Settings restored to defaults");
+                toast("Settings restored to defaults", { label: "Undo", onClick: () => updateSettings(previous) });
               }}
             >
               Reset settings

@@ -5,16 +5,16 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   tempo: "Tempo",
   fingers: "Finger Training",
   notes: "Note Recognition",
-  fretboard: "Learn Fretboard",
+  fretboard: "Fretboard",
   voice: "Voice Training",
 };
 
 export const EXERCISE_LABEL: Record<ExerciseId, string> = {
   "tempo-maintain": "Maintain the Tempo",
   "tempo-guess": "Guess the Tempo",
-  fingers: "PIMA Finger Training",
+  fingers: "Finger Training",
   notes: "Note Recognition",
-  fretboard: "Learn Fretboard",
+  fretboard: "Fretboard",
   "voice-match": "Pitch Matching",
   "voice-range": "Vocal Range",
   "voice-intervals": "Interval Training",
@@ -164,7 +164,7 @@ export function recommendNext(sessions: SessionRecord[]): { exercise: ExerciseId
   if (untried) {
     return {
       exercise: untried,
-      reason: sessions.length === 0 ? "A quick, keyboard-only session to set your baseline." : "You haven't tried this exercise yet. Set a baseline.",
+      reason: sessions.length === 0 ? "A quick session that only needs your keyboard. It gives you a first score to beat." : "You haven’t tried this one yet. Get a first score on the board.",
     };
   }
   const ranked = order
@@ -181,6 +181,6 @@ export function recommendNext(sessions: SessionRecord[]): { exercise: ExerciseId
   const pick = ranked[0];
   return {
     exercise: pick.exercise,
-    reason: `Your weakest area right now: recent average ${Math.round(pick.avg)}. Focused practice here gives the biggest gain.`,
+    reason: `Your lowest recent average, at ${Math.round(pick.avg)}. Practice here moves you forward fastest.`,
   };
 }

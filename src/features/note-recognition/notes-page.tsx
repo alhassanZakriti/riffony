@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { OnboardingCard } from "@/components/training/onboarding";
-import { TrainingAtmosphere } from "@/components/training/training-atmosphere";
 import { Skeleton } from "@/components/ui/controls";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
@@ -31,18 +30,15 @@ export function NotesPage() {
     return (
       <div className="mx-auto max-w-3xl py-6">
         <OnboardingCard
-          title="Note Recognition"
+          skill="notes"
+          title="Notes"
           steps={[
-            "The app plays or shows a target note. Play that same pitch on your instrument.",
-            "Microphone access is used only for local pitch detection — audio never leaves your device.",
-            "Calibrate the noise floor in a quiet moment so soft notes aren’t ignored and room noise isn’t counted.",
-            "Start with natural notes in one octave. Higher tiers add chromatic notes, wider range, and ear-only prompts.",
+            "You see or hear a note. Play the same pitch on your instrument.",
+            "The microphone is only used to detect pitch. Your audio never leaves this device.",
+            "First you’ll set the mic level in a quiet moment, so soft notes count and room noise doesn’t.",
+            "You start with natural notes in one octave. Harder levels add sharps and flats, more range and ear-only notes.",
           ]}
           onContinue={() => {
-            setOnboarded("notes", true);
-            setShowIntro(false);
-          }}
-          onSkip={() => {
             setOnboarded("notes", true);
             setShowIntro(false);
           }}
@@ -52,8 +48,8 @@ export function NotesPage() {
   }
 
   return (
-    <TrainingAtmosphere tone="cyan">
+    <div className="skill-notes">
       <NoteSession />
-    </TrainingAtmosphere>
+    </div>
   );
 }

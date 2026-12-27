@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Square, Volume2 } from "lucide-react";
+import { Play, Volume2 } from "lucide-react";
 import { MicMeter } from "@/components/audio/mic-meter";
 import { SessionResults } from "@/components/training/session-results";
+import { SessionStage } from "@/components/training/session-stage";
+import { SkillLight, SkillVisual } from "@/components/training/skill-visual";
 import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/controls";
 import { resumeAudio } from "@/lib/audio/context";
 import { LookaheadScheduler } from "@/lib/audio/scheduler";
 import { playFeedback, playTone } from "@/lib/audio/sounds";
@@ -13,7 +14,7 @@ import { midiToNote } from "@/lib/music/notes";
 import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { TIER_NAMES } from "@/features/gamification/tiers";
-import { cn, formatPercent, mean, pick, round } from "@/lib/utils";
+import { cn, mean, pick } from "@/lib/utils";
 import type { Tier } from "@/types";
 import { PitchMeter } from "../components/pitch-meter";
 import { recordVoiceSession } from "../progression";
@@ -28,7 +29,7 @@ import {
   pickRoot,
   scalesForTier,
 } from "../theory";
-import { VOICE_EXERCISE, VOICE_MODE_LABEL, voiceHintsForTier, type VoiceMode } from "../types";
+import { VOICE_EXERCISE, VOICE_MODE_BLURB, VOICE_MODE_LABEL, voiceHintsForTier, type VoiceMode } from "../types";
 import { useVoiceEngine } from "../use-voice-engine";
 
 type Phase = "ready" | "running" | "results";
@@ -76,7 +77,6 @@ export function GuidedVoiceSession({
   const [message, setMessage] = useState<string | null>(null);
   const [live, setLive] = useState({ correct: 0, errors: 0 });
   const [outcome, setOutcome] = useState<RecordOutcome | null>(null);
-  const [stabilitySamples, setStabilitySamples] = useState<number[]>([]);
   const [rangeHits, setRangeHits] = useState<number[]>([]);
 
   const trials = useRef<VoiceTrial[]>([]);
@@ -207,7 +207,6 @@ export function GuidedVoiceSession({
     if (mode === "stability" && targetRef.current != null) {
       const mf = engine.frame.midi + (engine.frame.cents ?? 0) / 100;
       samplesRef.current.push(mf);
-      setStabilitySamples([...samplesRef.current]);
       setLiveCents((mf - targetRef.current) * 100);
     } else if (targetRef.current != null && engine.frame.cents != null) {
       setLiveCents((engine.frame.midi - targetRef.current) * 100 + engine.frame.cents);
@@ -352,7 +351,6 @@ export function GuidedVoiceSession({
         targetRef.current = root;
         setTarget(root);
         samplesRef.current = [];
-        setStabilitySamples([]);
         setPrompt(`Sing and gently hold ${midiLabel(root)} for ~4 seconds. Soft vibrato is OK.`);
         void playMidi(root, 0.7);
         window.setTimeout(() => {
@@ -459,24 +457,33 @@ export function GuidedVoiceSession({
 
   if (phase === "ready") {
     return (
-      <div className="space-y-4">
-        <p className="text-[14px] text-muted">
-          {VOICE_MODE_LABEL[mode]} · {TIER_NAMES[tier]}. Practice gently. Leave any note that feels uncomfortable.
-        </p>
-        {mode === "range" && (
-          <p className="text-[13px] text-subtle">
-            Range exploration is an estimate of comfortable pitches only — not a voice-type diagnosis.
+      <div className="relative mx-auto max-w-xl overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8">
+        <SkillLight />
+        <div className="relative space-y-5">
+          <SkillVisual skill="voice" className="max-w-44" />
+          <h1 className="heading-caps text-2xl sm:text-3xl">{VOICE_MODE_LABEL[mode]}</h1>
+          <p className="text-base text-muted">
+            {VOICE_MODE_BLURB[mode]} You’re on {TIER_NAMES[tier]}. Stop if a note feels strained.
           </p>
-        )}
-        {engine.error && <p className="text-[13px] text-error">{engine.error}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" size="lg" onClick={() => void begin()}>
-            <Play className="size-4" />
-            Start
-          </Button>
-          <Button variant="ghost" onClick={onExit}>
-            Back
-          </Button>
+          {mode === "range" && (
+            <p className="text-sm text-muted">
+              This estimates the notes you sing comfortably. It doesn’t tell you your voice type.
+            </p>
+          )}
+          {engine.error && (
+            <p role="alert" className="rounded-lg bg-error/12 px-4 py-3 ring-1 ring-inset ring-error/30 text-sm text-error">
+              {engine.error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" size="lg" onClick={() => void begin()}>
+              <Play />
+              Start
+            </Button>
+            <Button variant="ghost" size="lg" onClick={onExit}>
+              Back to voice
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -484,70 +491,50 @@ export function GuidedVoiceSession({
 
   const totalSteps =
     mode === "warmup" ? WARMUPS.length : mode === "stability" ? 1 : mode === "range" ? 10 : totalRef.current;
+  const end = () => {
+    if (mode === "stability") finish({ sampleCount: samplesRef.current.length });
+    else finish();
+  };
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-xl flex-col items-center justify-center gap-5 px-2 py-6">
-      <div className="flex w-full items-center justify-between text-[13px] text-muted">
-        <span>{VOICE_MODE_LABEL[mode]}</span>
-        <span className="tabular">
-          {live.correct} matched · {formatPercent(live.correct + live.errors ? live.correct / (live.correct + live.errors) : 0)}
-        </span>
+    <SessionStage
+      label={VOICE_MODE_LABEL[mode]}
+      progress={(step + (listening ? 0.4 : 0)) / totalSteps}
+      tally={`${live.correct} matched`}
+      onEnd={end}
+      footer={
+        target != null &&
+        hints.allowReplay &&
+        mode !== "melody" && (
+          <Button onClick={() => void playMidi(target)}>
+            <Volume2 />
+            Hear it again
+          </Button>
+        )
+      }
+    >
+      <div className="text-center">
+        <p className="mx-auto max-w-md text-lg">{prompt}</p>
+        {target != null && hints.showTargetName && mode !== "melody" && (
+          <p className="mt-2 font-display text-6xl font-semibold tabular">{midiLabel(target)}</p>
+        )}
       </div>
-      <ProgressBar value={(step + (listening ? 0.4 : 0)) / totalSteps} className="w-full" label="Progress" />
-
-      <p className="max-w-md text-center text-[15px] text-fg">{prompt}</p>
-
-      {target != null && hints.showTargetName && mode !== "melody" && (
-        <div className="tabular text-[36px] font-semibold">{midiLabel(target)}</div>
-      )}
-
-      <PitchMeter signedCents={liveCents} toleranceCents={hints.matchCents} active={listening} />
-
-      {mode === "stability" && (
-        <p className="text-[12px] text-subtle">Samples captured: {stabilitySamples.length}</p>
-      )}
-
+      <PitchMeter className="max-w-md" signedCents={liveCents} toleranceCents={hints.matchCents} active={listening} />
+      <p
+        role="status"
+        className={cn("min-h-7 text-center text-lg font-semibold", message === "Matched." ? "text-success" : "text-muted")}
+      >
+        {message}
+      </p>
       <div className="w-full max-w-sm space-y-2">
         <MicMeter level={engine.level} peak={engine.level} gate={engine.gate} />
-        <p className="text-center text-[12px] text-muted">
-          Hearing:{" "}
-          <span className="tabular text-fg">
-            {engine.frame?.midi != null ? midiToNote(engine.frame.midi).name : "—"}
+        <p className="text-center text-sm text-muted">
+          Hearing{" "}
+          <span className="font-semibold text-fg tabular">
+            {engine.frame?.midi != null ? midiToNote(engine.frame.midi).name : "nothing yet"}
           </span>
-          {liveCents != null && (
-            <span className="ml-2 tabular text-subtle">
-              {liveCents > 0 ? "+" : ""}
-              {round(liveCents)}¢
-            </span>
-          )}
         </p>
       </div>
-
-      {message && <p className={cn("text-[14px] font-medium", message === "Matched." ? "text-success" : "text-muted")}>{message}</p>}
-
-      <div className="flex flex-wrap gap-2">
-        {target != null && hints.allowReplay && mode !== "melody" && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              if (target != null) void playMidi(target);
-            }}
-          >
-            <Volume2 className="size-4" /> Replay
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            if (mode === "stability") finish({ sampleCount: samplesRef.current.length });
-            else finish();
-          }}
-        >
-          <Square className="size-4" /> End
-        </Button>
-      </div>
-    </div>
+    </SessionStage>
   );
 }

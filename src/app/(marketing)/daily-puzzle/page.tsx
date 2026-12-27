@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function DailyPuzzlePage() {
   return (
-    <Suspense fallback={<div className="mx-auto h-64 max-w-3xl animate-pulse rounded-[18px] bg-elevated/40" />}>
+    <Suspense fallback={<div className="mx-auto h-64 max-w-3xl animate-pulse rounded-2xl bg-elevated/40" />}>
       <PuzzlePlayer />
     </Suspense>
   );

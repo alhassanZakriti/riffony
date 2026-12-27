@@ -44,8 +44,8 @@ export function HandSvg({
           <path
             key={finger}
             d={FINGER_PATHS[finger]}
-            fill={isActive ? "color-mix(in srgb, var(--accent) 35%, var(--elevated))" : "var(--elevated)"}
-            stroke={isActive ? "var(--accent)" : "var(--line-strong)"}
+            fill={isActive ? "var(--fingers)" : "var(--elevated)"}
+            stroke={isActive ? "var(--fingers)" : "var(--line-strong)"}
             strokeWidth={isActive ? 2.75 : 2}
             strokeLinejoin="round"
             className={cn(isActive && "origin-center")}
@@ -66,11 +66,11 @@ export function DualHands({ target, className }: { target: FingerId | null; clas
     <div className={cn("flex items-end justify-center gap-6 sm:gap-10", className)}>
       <div className="flex flex-col items-center gap-2">
         <HandSvg hand="left" active={parsed?.hand === "left" ? parsed.finger : null} />
-        <span className="text-[12px] font-medium text-muted">Left</span>
+        <span className="text-xs font-medium text-muted">Left</span>
       </div>
       <div className="flex flex-col items-center gap-2">
         <HandSvg hand="right" active={parsed?.hand === "right" ? parsed.finger : null} />
-        <span className="text-[12px] font-medium text-muted">Right</span>
+        <span className="text-xs font-medium text-muted">Right</span>
       </div>
     </div>
   );

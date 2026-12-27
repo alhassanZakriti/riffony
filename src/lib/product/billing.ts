@@ -33,9 +33,8 @@ export const BILLING = {
     /** Null = open-ended local access while billing is disabled. */
     days: null as number | null,
     requiresPaymentMethod: false,
-    accessSummary: "Full training library on this device — tempo, fingers, notes, voice, and fretboard.",
-    afterTrial:
-      "When paid plans launch, your local progress stays on this device. You’ll choose a plan only if you want cloud sync or premium tiers.",
+    accessSummary: "Tempo, fingers, notes, fretboard and voice, at every level.",
+    afterTrial: "If paid plans arrive later, joining one will be your choice.",
   },
   plans: [] as SubscriptionPlan[],
   /**
@@ -45,14 +44,14 @@ export const BILLING = {
   earlyAccess: {
     title: "Free while in early access",
     description:
-      "RIFFONY currently runs fully in your browser. Create a local profile to save progress, streaks, and daily puzzle results on this device.",
-    ctaLabel: "Start Free Training",
+      "Everything is open while we build. Make an account and your progress follows you to any device.",
+    ctaLabel: "Start free",
     href: "/register",
     bullets: [
-      "All core training modules",
-      "Daily musical puzzle",
-      "XP, levels, and achievements",
-      "No payment required today",
+      "All five skills",
+      "A new puzzle every day",
+      "Scores, streaks and full history",
+      "No card needed",
     ],
   },
 } as const;

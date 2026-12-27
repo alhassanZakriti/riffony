@@ -206,7 +206,7 @@ export function lessonFor(
     focusStr = focus;
     const fret = fretsForString(map[focus]!, 0);
     stageLabel = fret <= 5 ? "Individual string" : "Expanded range";
-    stageDetail = `${STRING_LABELS[focus]} · frets 0–${fret}`;
+    stageDetail = `${STRING_LABELS[focus]} string, frets 0 to ${fret}`;
     naturalsOnly = true;
     showName = true;
     playReference = true;
@@ -220,7 +220,7 @@ export function lessonFor(
     stageDetail =
       strings.length === 1
         ? `${STRING_LABELS[strings[0]]}`
-        : `${strings.map((s) => STRING_LABELS[s]).join(" · ")}`;
+        : `${strings.map((s) => STRING_LABELS[s]).join(", ")}`;
     naturalsOnly = true;
     showName = true;
     playReference = true;
@@ -231,7 +231,7 @@ export function lessonFor(
     if (mastered.length >= 4) strings = unlocked;
     focusStr = null;
     stageLabel = strings.length >= 5 ? "Fretboard mix" : "Multi-string";
-    stageDetail = `${strings.length} strings · frets expand with mastery`;
+    stageDetail = `${strings.length} strings. More frets open as you learn them.`;
     naturalsOnly = false;
     showName = true;
     playReference = false;
@@ -242,7 +242,7 @@ export function lessonFor(
     if (unlocked.length >= 6) strings = ALL_STRINGS;
     focusStr = null;
     stageLabel = "Advanced recognition";
-    stageDetail = "All unlocked strings · wider frets · fewer hints";
+    stageDetail = "Every string you’ve opened, more frets and fewer hints.";
     naturalsOnly = false;
     showName = false;
     playReference = true;

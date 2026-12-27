@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/training/page-header";
 import { OnboardingCard } from "@/components/training/onboarding";
-import { TrainingAtmosphere } from "@/components/training/training-atmosphere";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/controls";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -44,18 +43,15 @@ export function TempoPage() {
     return (
       <div className="mx-auto max-w-3xl py-6">
         <OnboardingCard
-          title="Tempo Training"
+          skill="tempo"
+          title="Tempo"
           steps={[
-            "Maintain the Tempo: lock onto a click track and tap every beat as precisely as you can.",
-            "Guess the Tempo: listen to a short synthesised groove and estimate its BPM.",
-            "Higher tiers unlock after consistent high scores — not just time spent.",
-            "Use Space, mouse, touch, or a MIDI keyboard for tapping.",
+            "Maintain the Tempo: a click counts you in, then goes silent. Keep tapping every beat.",
+            "Guess the Tempo: listen to a short groove and say how fast it is.",
+            "Harder levels open once you score well twice at the current one.",
+            "Tap with the space bar, your mouse, a finger or a MIDI keyboard.",
           ]}
           onContinue={() => {
-            setOnboarded("tempo", true);
-            setShowIntro(false);
-          }}
-          onSkip={() => {
             setOnboarded("tempo", true);
             setShowIntro(false);
           }}
@@ -66,9 +62,8 @@ export function TempoPage() {
 
   const header = (
     <PageHeader
-      eyebrow="Tempo · Rhythm"
-      title="Tempo Training"
-      description="Perceive, reproduce, and estimate tempo with immediate timing feedback."
+      title="Tempo"
+      description="Build a pulse you can trust when nobody is keeping time for you."
       action={
         <Segmented
           label="Exercise"
@@ -84,12 +79,12 @@ export function TempoPage() {
   );
 
   return (
-    <TrainingAtmosphere tone="orange">
+    <div className="skill-tempo">
       {exercise === "maintain" ? (
         <MaintainTempoSession header={header} />
       ) : (
         <GuessTempoSession header={header} />
       )}
-    </TrainingAtmosphere>
+    </div>
   );
 }

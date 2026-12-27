@@ -1,35 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Manrope, Syne } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { AppProviders } from "@/components/providers/app-providers";
 import { BRAND } from "@/lib/product/brand";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/** One family, two widths: normal for text, wide for headings and scores. */
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const syne = Syne({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
   title: {
     default: BRAND.name,
-    template: `%s · ${BRAND.name}`,
+    template: `%s | ${BRAND.name}`,
   },
   description: `${BRAND.description} Plus a free daily musical puzzle.`,
   applicationName: BRAND.name,
@@ -54,8 +39,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090D",
-  colorScheme: "dark",
+  themeColor: "#08080a",
+  colorScheme: "dark light",
 };
 
 const themeBoot = `(function(){try{var k='riffony';var raw=localStorage.getItem(k)||localStorage.getItem('musical-reflex');var theme='dark';var reduced=false;if(raw){var p=JSON.parse(raw);var s=(p.state&&p.state.settings)||p.settings;if(s){theme=s.theme||'dark';reduced=!!s.reducedMotion;}}if(theme==='system'){theme=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=theme;document.documentElement.dataset.reducedMotion=reduced?'true':'false';}catch(e){document.documentElement.dataset.theme='dark';}})();`;
@@ -64,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${manrope.variable} ${syne.variable} h-full antialiased`}
+      className={`${archivo.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

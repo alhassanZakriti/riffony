@@ -40,7 +40,7 @@ export function fingerDisplay(id: FingerId) {
     handShort: hand === "left" ? "LEFT" : "RIGHT",
     fingerLabel: FINGER_LABEL[finger],
     pima: PIMA_LABEL[finger],
-    title: `${hand === "left" ? "Left" : "Right"} · ${FINGER_LABEL[finger]} (${PIMA_LABEL[finger]})`,
+    title: `${hand === "left" ? "Left" : "Right"} ${FINGER_LABEL[finger]} (${PIMA_LABEL[finger]})`,
   };
 }
 

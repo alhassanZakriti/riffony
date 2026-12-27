@@ -12,6 +12,15 @@ function safeCallback(raw: FormDataEntryValue | null) {
   return value;
 }
 
+/** The profile row is recreated on the next sync, so a database hiccup must not block signing in. */
+async function saveProfile(input: { userId: string; email: string; displayName: string }) {
+  try {
+    await ensureUserProfile(input);
+  } catch (error) {
+    console.error("[auth] Could not save the user profile", error instanceof Error ? error.message : error);
+  }
+}
+
 export async function signUpWithEmail(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -37,7 +46,7 @@ export async function signUpWithEmail(_prev: AuthFormState, formData: FormData):
 
   const userId = data?.user?.id;
   if (userId) {
-    await ensureUserProfile({
+    await saveProfile({
       userId,
       email,
       displayName: name,
@@ -61,7 +70,7 @@ export async function signInWithEmail(_prev: AuthFormState, formData: FormData):
 
   const user = data?.user;
   if (user?.id) {
-    await ensureUserProfile({
+    await saveProfile({
       userId: user.id,
       email: user.email,
       displayName: user.name || "",
@@ -71,7 +80,8 @@ export async function signInWithEmail(_prev: AuthFormState, formData: FormData):
   redirect(callbackUrl);
 }
 
-export async function signOutAction() {
-  await auth.signOut();
-  redirect("/");
+/** Ends the session only; the caller clears local progress and navigates. */
+export async function signOutAction(): Promise<{ ok: boolean }> {
+  const { error } = await auth.signOut();
+  return { ok: !error };
 }

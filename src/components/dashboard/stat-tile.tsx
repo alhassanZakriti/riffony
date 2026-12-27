@@ -6,27 +6,26 @@ export function StatTile({
   value,
   hint,
   className,
-  tone = "neutral",
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   className?: string;
-  tone?: "neutral" | "violet" | "cyan" | "orange" | "lime";
 }) {
-  const accents = {
-    neutral: "bg-[linear-gradient(145deg,color-mix(in_srgb,var(--elevated)_55%,transparent),transparent)]",
-    violet: "bg-[linear-gradient(145deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent)]",
-    cyan: "bg-[linear-gradient(145deg,color-mix(in_srgb,var(--cyan)_14%,transparent),transparent)]",
-    orange: "bg-[linear-gradient(145deg,color-mix(in_srgb,var(--orange)_14%,transparent),transparent)]",
-    lime: "bg-[linear-gradient(145deg,color-mix(in_srgb,var(--lime)_14%,transparent),transparent)]",
-  };
-
   return (
-    <div className={cn("rounded-[16px] border border-line/80 bg-surface/70 px-4 py-4", accents[tone], className)}>
-      <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted">{label}</div>
-      <div className="mt-2 tabular font-display text-[26px] font-semibold tracking-tight text-fg">{value}</div>
-      {hint && <div className="mt-1.5 text-[12px] text-subtle">{hint}</div>}
+    <div className={cn("min-w-0 bg-surface p-4 sm:p-5", className)}>
+      <div className="text-sm text-muted">{label}</div>
+      <div className="mt-1 font-display text-xl font-bold tabular sm:text-2xl">{value}</div>
+      {hint && <div className="mt-1 text-xs text-subtle">{hint}</div>}
+    </div>
+  );
+}
+
+/** One panel split by hairlines, so related numbers read as a set. */
+export function StatRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line lg:grid-cols-4">
+      {children}
     </div>
   );
 }

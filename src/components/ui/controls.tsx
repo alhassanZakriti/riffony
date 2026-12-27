@@ -22,15 +22,16 @@ export function Switch({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors",
-        checked ? "border-accent bg-accent" : "border-line-strong bg-elevated",
+        // The pseudo-element widens the touch target to 44px.
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors after:absolute after:-inset-2",
+        checked ? "border-brand bg-brand" : "border-line-strong bg-elevated",
         className,
       )}
     >
       <span
         className={cn(
-          "inline-block size-4 rounded-full transition-transform",
-          checked ? "translate-x-[19px] bg-accent-fg" : "translate-x-[3px] bg-muted",
+          "inline-block size-5 rounded-full transition-transform",
+          checked ? "translate-x-[23px] bg-brand-fg" : "translate-x-[3px] bg-muted",
         )}
       />
     </button>
@@ -70,7 +71,7 @@ export function Slider({
         onChange={(e) => onChange(Number(e.target.value))}
         style={{ ["--fill" as string]: `${fill}%` }}
       />
-      {format && <span className="tabular w-16 shrink-0 text-right text-[13px] text-muted">{format(value)}</span>}
+      {format && <span className="tabular w-16 shrink-0 text-right text-sm text-muted">{format(value)}</span>}
     </div>
   );
 }
@@ -79,7 +80,7 @@ export function Select({ className, children, ...props }: ComponentProps<"select
   return (
     <select
       className={cn(
-        "h-9 rounded-[10px] border border-line bg-bg px-3 text-[13px] text-fg outline-none hover:border-line-strong focus-visible:border-accent",
+        "h-11 rounded-lg border border-line-strong bg-bg px-3 text-sm text-fg hover:border-subtle",
         className,
       )}
       {...props}
@@ -93,9 +94,9 @@ export function Kbd({ children, className, size = "md" }: { children: ReactNode;
   return (
     <kbd
       className={cn(
-        "inline-flex items-center justify-center rounded-[6px] border border-line-strong bg-elevated font-mono font-medium text-fg shadow-[0_1px_0_var(--line-strong)]",
-        size === "sm" && "h-5 min-w-5 px-1 text-[11px]",
-        size === "md" && "h-7 min-w-7 px-2 text-[12px]",
+        "inline-flex items-center justify-center rounded-md border border-b-2 border-line-strong bg-elevated font-medium text-fg",
+        size === "sm" && "h-5 min-w-5 px-1 text-xs",
+        size === "md" && "h-7 min-w-7 px-2 text-xs",
         size === "lg" && "h-12 min-w-12 px-4 text-lg",
         className,
       )}
@@ -115,21 +116,21 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    neutral: "border-line text-muted",
-    accent: "border-accent/30 bg-accent/10 text-accent",
-    success: "border-success/30 bg-success/10 text-success",
-    error: "border-error/30 bg-error/10 text-error",
-    warning: "border-warning/30 bg-warning/10 text-warning",
+    neutral: "bg-elevated text-muted",
+    accent: "bg-accent/14 text-accent",
+    success: "bg-success/14 text-success",
+    error: "bg-error/14 text-error",
+    warning: "bg-warning/14 text-warning",
   };
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium", tones[tone], className)}>
+    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium", tones[tone], className)}>
       {children}
     </span>
   );
 }
 
-export function ProgressBar({ value, className, tone = "accent", label }: { value: number; className?: string; tone?: "accent" | "success" | "fg"; label: string }) {
-  const tones = { accent: "bg-accent", success: "bg-success", fg: "bg-fg" };
+export function ProgressBar({ value, className, tone = "accent", label }: { value: number; className?: string; tone?: "accent" | "success" | "fg" | "skill"; label: string }) {
+  const tones = { accent: "bg-accent", success: "bg-success", fg: "bg-fg", skill: "bg-skill" };
   return (
     <div
       role="progressbar"
@@ -137,7 +138,7 @@ export function ProgressBar({ value, className, tone = "accent", label }: { valu
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
-      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-elevated", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-elevated", className)}
     >
       <div className={cn("h-full rounded-full transition-[width] duration-300", tones[tone])} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
     </div>
@@ -171,15 +172,15 @@ export function ProgressRing({ value, size = 56, stroke = 5, children, label }: 
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-[10px] bg-elevated", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-elevated motion-reduce:animate-none in-data-[reduced-motion=true]:animate-none", className)} />;
 }
 
 export function Field({ label, description, children, className }: { label: string; description?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8", className)}>
       <div className="min-w-0">
-        <div className="text-[14px] text-fg">{label}</div>
-        {description && <div className="mt-0.5 text-[13px] text-muted">{description}</div>}
+        <div className="text-base text-fg">{label}</div>
+        {description && <div className="mt-0.5 text-sm text-muted">{description}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

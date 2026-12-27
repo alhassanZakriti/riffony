@@ -1,108 +1,78 @@
 "use client";
 
+import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { FormError } from "@/features/auth/auth-fields";
 
-type Props = {
+/** Rendered only when Google sign-in is switched on, together with its divider. */
+export function SocialButtons({
+  callbackUrl = "/app",
+  failed = false,
+}: {
   callbackUrl?: string;
-  googleEnabled?: boolean;
-};
+  /** Google sent the user back without signing them in. */
+  failed?: boolean;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(
+    failed ? "Google sign-in didn’t finish. Try again, or use your email below." : undefined,
+  );
 
-export function SocialButtons({ callbackUrl = "/app", googleEnabled = false }: Props) {
-  const startGoogle = async () => {
-    if (!googleEnabled) return;
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: callbackUrl,
-    });
+  const signIn = async () => {
+    setPending(true);
+    setError(undefined);
+    try {
+      const { error } = await authClient.signIn.social({ provider: "google", callbackURL: callbackUrl });
+      // On success the browser is already leaving for Google, so the button stays busy.
+      if (!error) return;
+    } catch {
+      // Network failure: same message as a refused request.
+    }
+    setError("Google sign-in didn’t start. Try again, or use your email below.");
+    setPending(false);
   };
 
   return (
-    <div className="space-y-2.5">
-      <SocialButton
-        label="Continue with Google"
-        enabled={googleEnabled}
-        onClick={() => void startGoogle()}
-        icon={<GoogleIcon />}
-      />
-      <SocialButton label="Continue with Facebook" enabled={false} icon={<FacebookIcon />} />
-      <SocialButton label="Continue with X" enabled={false} icon={<XIcon />} />
+    <div className="space-y-6">
+      <Button
+        variant="provider"
+        size="lg"
+        className="relative w-full"
+        disabled={pending}
+        onClick={() => void signIn()}
+      >
+        <GoogleIcon />
+        {pending ? "Opening Google…" : "Continue with Google"}
+      </Button>
+      <FormError>{error}</FormError>
+      <div className="flex items-center gap-3 text-sm text-muted">
+        <div className="h-px flex-1 bg-line" />
+        or use your email
+        <div className="h-px flex-1 bg-line" />
+      </div>
     </div>
-  );
-}
-
-function SocialButton({
-  label,
-  enabled,
-  onClick,
-  icon,
-}: {
-  label: string;
-  enabled: boolean;
-  onClick?: () => void;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      className={cn("relative w-full justify-center", !enabled && "opacity-70")}
-      disabled={!enabled}
-      onClick={onClick}
-      title={enabled ? label : "Coming soon"}
-    >
-      <span className="absolute left-4">{icon}</span>
-      <span>{label}</span>
-      {!enabled && (
-        <span className="absolute right-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-subtle">
-          Soon
-        </span>
-      )}
-    </Button>
   );
 }
 
 function GoogleIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+    <svg viewBox="0 0 48 48" className="absolute left-4" aria-hidden>
       <path
         fill="#EA4335"
-        d="M12 10.2v3.6h5.1c-.2 1.2-.9 2.3-1.9 3l3.1 2.4c1.8-1.7 2.9-4.1 2.9-7 0-.7-.1-1.3-.2-1.9H12z"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
       />
       <path
-        fill="#34A853"
-        d="M6.6 14.3l-.8.6-2.3 1.8C5.1 19.2 8.3 21 12 21c2.7 0 5-.9 6.7-2.4l-3.1-2.4c-.9.6-2 1-3.6 1-2.8 0-5.1-1.9-6-4.4z"
-      />
-      <path
-        fill="#4A90E2"
-        d="M3.5 7.3C2.7 8.9 2.2 10.4 2.2 12s.5 3.1 1.3 4.7l3.1-2.4c-.3-.8-.4-1.5-.4-2.3s.2-1.6.5-2.3L3.5 7.3z"
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
       />
       <path
         fill="#FBBC05"
-        d="M12 5.8c1.5 0 2.8.5 3.8 1.5l2.8-2.8C16.9 2.8 14.7 2 12 2 8.3 2 5.1 3.8 3.5 7.3l3.1 2.4C7 8 9.2 5.8 12 5.8z"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
       />
-    </svg>
-  );
-}
-
-function FacebookIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
       <path
-        fill="#1877F2"
-        d="M24 12.1C24 5.4 18.6 0 12 0S0 5.4 0 12.1C0 18.1 4.4 23.1 10.1 24v-8.4H7.1v-3.5h3V9.4c0-3 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.5 0-1.9.9-1.9 1.9v2.3h3.3l-.5 3.5h-2.8V24C19.6 23.1 24 18.1 24 12.1z"
-      />
-    </svg>
-  );
-}
-
-function XIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
-      <path
-        fill="currentColor"
-        d="M18.2 2H21l-6.6 7.5L22 22h-6.8l-4.3-5.6L5.7 22H3l7.1-8.1L2 2h7l3.9 5.2L18.2 2zm-1.2 18h1.9L7.1 4H5.1l11.9 16z"
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
       />
     </svg>
   );

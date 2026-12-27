@@ -46,16 +46,17 @@ export function BrandLockup({
   /** Render height in px; width follows the wordmark aspect ratio. */
   height?: number;
 }) {
-  const width = Math.round(height * WORDMARK_RATIO);
   return (
-    <Image
-      src={BRAND.wordmarkSrc}
-      alt={BRAND.name}
-      width={width}
-      height={height}
-      className={cn("h-auto w-auto shrink-0 object-contain", className)}
-      style={{ height, width }}
-      priority
+    <span
+      role="img"
+      aria-label={BRAND.name}
+      className={cn("inline-block max-w-full shrink-0 bg-current text-fg", className)}
+      style={{
+        height,
+        width: Math.round(height * WORDMARK_RATIO),
+        // The asset is white, so it is used as a mask to stay visible in both themes.
+        mask: `url(${BRAND.wordmarkSrc}) left center / contain no-repeat`,
+      }}
     />
   );
 }
@@ -67,7 +68,7 @@ export function BrandWordmark({ collapsed }: { collapsed?: boolean }) {
 
   return (
     <div className="flex min-w-0 items-center">
-      <BrandLockup height={18} className="max-w-full" />
+      <BrandLockup height={16} className="max-w-full" />
     </div>
   );
 }

@@ -1,147 +1,138 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
+import type { ReactNode } from "react";
+import { RotateCcw, Trophy } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Badge, ProgressBar } from "@/components/ui/controls";
-import { Card, CardBody } from "@/components/ui/card";
+import { ProgressBar } from "@/components/ui/controls";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EXERCISE_LABEL } from "@/features/gamification/stats";
 import { TIER_NAMES } from "@/features/gamification/tiers";
-import type { Achievement } from "@/features/gamification/achievements";
+import { SKILL_BY_ID } from "@/lib/product/skills";
 import type { RecordOutcome } from "@/lib/store";
 import { cn, formatMs, formatPercent, round } from "@/lib/utils";
+import { Caps } from "./caps";
+import { SkillLight } from "./skill-visual";
+
+function comparison(score: number, previousBest: number | null | undefined) {
+  if (previousBest == null) return "Your first score at this exercise. This is the one to beat.";
+  const delta = round(score - previousBest, 1);
+  if (delta > 0) return `New personal best, ${delta} above your last.`;
+  if (delta === 0) return "Level with your personal best.";
+  return `${Math.abs(delta)} below your best of ${previousBest}.`;
+}
 
 export function SessionResults({
   outcome,
   onRetry,
-  dashboardHref = "/",
+  dashboardHref = "/app",
+  children,
 }: {
   outcome: RecordOutcome;
   onRetry: () => void;
   dashboardHref?: string;
+  /** Exercise-specific detail, shown under the breakdown. */
+  children?: ReactNode;
 }) {
   const { record, newAchievements, levelBefore, levelAfter } = outcome;
-  const leveledUp = levelAfter > levelBefore;
-  const beatRecord = record.previousBest != null && record.score > record.previousBest;
-  const delta = record.previousBest != null ? round(record.score - record.previousBest, 1) : null;
+  const isTempo = record.category === "tempo";
+  const metrics = [
+    { label: "Accuracy", value: formatPercent(record.accuracy) },
+    { label: isTempo ? "Average offset" : "Average reaction", value: formatMs(record.avgReactionMs), ms: record.avgReactionMs },
+    { label: isTempo ? "Closest hit" : "Fastest reaction", value: formatMs(record.bestReactionMs), ms: record.bestReactionMs },
+    { label: "Errors", value: String(record.errors) },
+  ].filter((m) => m.ms !== null);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mx-auto flex min-h-[70dvh] max-w-2xl flex-col justify-center gap-6 px-4 py-10"
-    >
-      <div className="text-center">
-        <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted">Session complete</p>
-        <h1 className="mt-2 text-[40px] font-semibold tracking-tight tabular text-fg">{record.score}</h1>
-        <p className="mt-1 text-[15px] text-muted">
-          {EXERCISE_LABEL[record.exercise]} · {TIER_NAMES[record.tier]}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          {record.perfect && <Badge tone="success">Perfect</Badge>}
-          {beatRecord && <Badge tone="accent">Personal record</Badge>}
-          {leveledUp && <Badge tone="warning">Level {levelAfter}</Badge>}
-          {delta != null && (
-            <Badge tone={delta >= 0 ? "success" : "error"}>
-              {delta >= 0 ? "+" : ""}
-              {delta} vs best
-            </Badge>
-          )}
+    <div className={cn(SKILL_BY_ID[record.category].className, "mx-auto max-w-2xl space-y-4 py-4 sm:py-8")}>
+      <header className="relative overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8">
+        <SkillLight />
+        <div className="relative">
+          <h1 className="text-lg font-semibold">
+            {EXERCISE_LABEL[record.exercise]}, {TIER_NAMES[record.tier]}
+          </h1>
+          <p className="mt-4 flex items-baseline gap-3">
+            <span className="score-in font-display text-6xl font-bold text-skill tabular">{record.score}</span>
+            <span className="text-lg text-muted">out of 100</span>
+          </p>
+          <p className="mt-2 text-lg text-muted" role="status">
+            {record.perfect && "Perfect run. "}
+            {comparison(record.score, record.previousBest)}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button variant="primary" size="lg" onClick={onRetry}>
+              <RotateCcw />
+              Go again
+            </Button>
+            <ButtonLink href="/app" variant="secondary" size="lg">
+              Done
+            </ButtonLink>
+          </div>
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Metric label="Accuracy" value={formatPercent(record.accuracy)} />
-        <Metric label="Avg reaction" value={formatMs(record.avgReactionMs)} />
-        <Metric label="Best reaction" value={formatMs(record.bestReactionMs)} />
-        <Metric label="Errors" value={String(record.errors)} />
-      </div>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
+        {metrics.map((m) => (
+          <div key={m.label} className="bg-surface p-4 max-sm:last:odd:col-span-2">
+            <dt className="text-sm text-muted">{m.label}</dt>
+            <dd className="mt-0.5 font-display text-xl font-bold tabular">{m.value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <Card>
-        <CardBody className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-medium">Score breakdown</h2>
-            <span className="text-[12px] text-muted">{record.configLabel}</span>
-          </div>
+        <CardHeader title={<Caps>How your score adds up</Caps>} />
+        <CardBody className="space-y-5">
           {record.breakdown.map((c) => (
-            <div key={c.id} className="space-y-1.5">
-              <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                <span className="text-fg">
-                  {c.label}
-                  <span className="ml-1.5 text-subtle">×{c.weight}</span>
-                </span>
-                <span className="tabular text-muted">{Math.round(c.value * 100)}</span>
+            <div key={c.id}>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                <span className="font-medium">{c.label}</span>
+                <span className="tabular font-semibold">{Math.round(c.value * 100)}</span>
               </div>
-              <ProgressBar value={c.value} label={c.label} tone="fg" />
-              <p className="text-[12px] leading-relaxed text-subtle">{c.detail}</p>
+              <ProgressBar value={c.value} label={c.label} tone="skill" />
+              <p className="mt-1.5 text-sm text-muted">{c.detail}</p>
             </div>
           ))}
         </CardBody>
       </Card>
 
+      {children}
+
       <Card>
-        <CardBody className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-medium">XP earned</h2>
-            <span className="tabular text-lg font-semibold text-accent">+{record.xp}</span>
-          </div>
-          <ul className="space-y-1.5">
+        <CardHeader
+          title={<Caps>XP earned</Caps>}
+          action={<span className="text-lg font-semibold text-accent tabular">+{record.xp}</span>}
+        />
+        <CardBody className="space-y-4">
+          <ul className="space-y-1.5 text-sm text-muted">
             {record.xpBreakdown.map((x) => (
-              <li key={x.label} className="flex justify-between text-[13px] text-muted">
+              <li key={x.label} className="flex justify-between">
                 <span>{x.label}</span>
                 <span className="tabular">+{x.amount}</span>
               </li>
             ))}
           </ul>
-          {leveledUp && (
-            <p className="flex items-center gap-2 rounded-[10px] border border-warning/30 bg-warning/10 px-3 py-2 text-[13px] text-warning">
-              <Trophy className="size-4" />
+          {levelAfter > levelBefore && (
+            <p className="flex items-center gap-2 text-base font-semibold">
+              <Trophy className="size-5 text-warning" aria-hidden />
               You reached level {levelAfter}.
             </p>
           )}
+          {newAchievements.map((a) => (
+            <div key={a.id} className="flex items-start gap-3">
+              <Trophy className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-semibold">{a.title}</p>
+                <p className="text-muted">{a.description}</p>
+              </div>
+              <span className="text-sm text-accent tabular">+{a.xp}</span>
+            </div>
+          ))}
         </CardBody>
       </Card>
 
-      {newAchievements.length > 0 && <AchievementsList items={newAchievements} />}
-
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button variant="primary" size="lg" onClick={onRetry}>
-          <RotateCcw className="size-4" />
-          Retry
-        </Button>
-        <ButtonLink href={dashboardHref} variant="secondary" size="lg">
-          <ArrowLeft className="size-4" />
-          Overview
-        </ButtonLink>
-      </div>
-    </motion.div>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-(--radius-card) border border-line bg-surface px-3 py-3 text-center">
-      <div className="tabular text-[18px] font-semibold tracking-tight">{value}</div>
-      <div className="mt-0.5 text-[11px] text-muted">{label}</div>
+      <ButtonLink href={dashboardHref} variant="ghost" className="-ml-4">
+        Try a different exercise
+      </ButtonLink>
     </div>
-  );
-}
-
-function AchievementsList({ items }: { items: Achievement[] }) {
-  return (
-    <Card>
-      <CardBody className="space-y-3">
-        <h2 className="text-[14px] font-medium">Achievements unlocked</h2>
-        {items.map((a) => (
-          <div key={a.id} className={cn("rounded-[10px] border border-accent/25 bg-accent/5 px-3 py-2.5")}>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[14px] font-medium text-fg">{a.title}</span>
-              <span className="tabular text-[12px] text-accent">+{a.xp} XP</span>
-            </div>
-            <p className="mt-0.5 text-[12px] text-muted">{a.description}</p>
-          </div>
-        ))}
-      </CardBody>
-    </Card>
   );
 }

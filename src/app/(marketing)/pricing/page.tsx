@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <div className="pb-10 pt-6">
-      <PricingSection id="plans" />
+    <div className="pt-10 sm:pt-16">
+      <PricingSection id="plans" as="h1" />
     </div>
   );
 }

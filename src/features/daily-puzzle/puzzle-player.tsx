@@ -1,16 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Share2, Volume2 } from "lucide-react";
+import { Check, ChevronRight, Share2, Volume2 } from "lucide-react";
 import { GuitarFretboard } from "@/features/fretboard/components/guitar-fretboard";
 import { TUNINGS } from "@/features/fretboard/engine/tuning";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/controls";
+import { SkillIcon } from "@/components/ui/skill-icon";
+import { SkillLight, SkillVisual } from "@/components/training/skill-visual";
+import { toast } from "@/components/ui/toast";
 import { resumeAudio } from "@/lib/audio/context";
 import { LookaheadScheduler } from "@/lib/audio/scheduler";
 import { playClick, playFeedback, playTone } from "@/lib/audio/sounds";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
 import { BILLING } from "@/lib/product/billing";
+import { SKILL_BY_ID } from "@/lib/product/skills";
+import type { Category } from "@/types";
 import { cn } from "@/lib/utils";
 import {
   formatCountdown,
@@ -27,6 +34,16 @@ import {
   type PuzzleResult,
   type PublicPuzzle,
 } from "./types";
+
+/** Which skill's color a puzzle wears. */
+const PUZZLE_SKILL: Record<PublicPuzzle["kind"], Category> = {
+  "tempo-challenge": "tempo",
+  "rhythm-recognition": "tempo",
+  "fretboard-challenge": "fretboard",
+  "note-recognition": "notes",
+  "ear-training": "notes",
+  "musical-memory": "notes",
+};
 
 type Phase = "loading" | "intro" | "playing" | "result" | "error";
 
@@ -48,6 +65,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
     { date: string; kind: PublicPuzzle["kind"]; difficulty: PublicPuzzle["difficulty"]; title: string }[]
   >([]);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const scheduler = useRef(new LookaheadScheduler());
   const startedAt = useRef(0);
 
@@ -164,7 +182,9 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
   };
 
   const submit = async (answer: PuzzleAnswer) => {
-    if (!puzzle || !date || stored) return;
+    if (!puzzle || !date || stored || submitting) return;
+    setSubmitting(true);
+    setError(null);
     try {
       const res = await fetch("/api/daily-puzzle/submit", {
         method: "POST",
@@ -189,17 +209,20 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
       setPhase("result");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Submit failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const share = async () => {
     if (!result) return;
-    const text = `RIFFONY Daily Puzzle · ${result.date}\n${PUZZLE_KIND_LABEL[result.kind]} · ${result.score}/100 (${result.rating})\nPlay today’s challenge on RIFFONY`;
+    const text = `RIFFONY daily puzzle, ${formatPuzzleDate(result.date)}\n${PUZZLE_KIND_LABEL[result.kind]}: ${result.score}/100`;
     try {
       if (navigator.share) {
         await navigator.share({ title: "RIFFONY Daily Puzzle", text });
       } else {
         await navigator.clipboard.writeText(text);
+        toast("Result copied");
       }
     } catch {
       /* user cancelled */
@@ -221,208 +244,161 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
     }
   }, [puzzle]);
 
+  const isToday = date != null && date === today;
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto max-w-3xl px-4 pt-8 pb-20 sm:px-6 sm:pt-12">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-accent">Daily Puzzle</p>
-          <h1 className="mt-2 font-display text-[32px] font-semibold tracking-tight sm:text-[40px]">
-            {!date || !today ? "Daily Challenge" : date === today ? "Today’s Challenge" : formatPuzzleDate(date)}
+          <h1 className={!date || !today || isToday ? "heading-caps text-3xl sm:text-4xl" : "font-display text-2xl font-bold sm:text-3xl"}>
+            {!date || !today || isToday ? "Today’s puzzle" : formatPuzzleDate(date)}
           </h1>
-          <p className="mt-1 text-[13px] text-muted">
-            Resets 00:00 UTC · Next in {countdown}
-            {streak > 0 ? ` · ${streak}-day streak` : ""}
+          <p className="mt-2 text-base text-muted">
+            {streak > 1 && `You’re on a ${streak}-day streak. `}The next one arrives in{" "}
+            <span className="tabular">{countdown}</span>.
           </p>
         </div>
-        {date && today && date !== today && (
-          <Button variant="ghost" size="sm" onClick={() => setDate(today)}>
-            Back to today
-          </Button>
-        )}
+        {date && today && !isToday && <Button onClick={() => setDate(today)}>Back to today</Button>}
       </div>
 
-      {(phase === "loading" || !date) && phase !== "error" && (
-        <div className="mt-8 h-64 animate-pulse rounded-[18px] border border-line bg-elevated/40" />
-      )}
+      {(phase === "loading" || !date) && phase !== "error" && <Skeleton className="h-72 rounded-2xl" />}
+
       {phase === "error" && (
-        <div className="mt-8 rounded-[18px] border border-error/30 bg-error/10 p-6 text-[14px] text-error">
-          {error ?? "Something went wrong."}
-          <div className="mt-3">
-            <Button
-              onClick={() => {
-                if (date) void load(date);
-              }}
-            >
-              Retry
-            </Button>
-          </div>
+        <div className="rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8" role="alert">
+          <p className="text-lg font-semibold">The puzzle didn’t load</p>
+          <p className="mt-1 text-base text-muted">Check your connection and try again.</p>
+          <Button className="mt-5" onClick={() => date && void load(date)}>
+            Try again
+          </Button>
         </div>
       )}
 
       {puzzle && (phase === "intro" || phase === "playing") && (
-        <div className="mt-8 rounded-[20px] border border-line bg-surface/80 p-6 sm:p-8">
-          <div className="flex flex-wrap gap-2 text-[12px]">
-            <span className="rounded-full border border-line px-2.5 py-1 text-muted">{PUZZLE_KIND_LABEL[puzzle.kind]}</span>
-            <span className="rounded-full border border-line px-2.5 py-1 text-muted">{DIFFICULTY_LABEL[puzzle.difficulty]}</span>
-            <span className="rounded-full border border-line px-2.5 py-1 text-muted">~{puzzle.estimatedSeconds}s</span>
-          </div>
-          <h2 className="mt-4 font-display text-[24px] font-semibold">{puzzle.title}</h2>
-          <p className="mt-2 text-[14px] text-muted">{puzzle.description}</p>
-
-          {phase === "intro" && (
-            <div className="mt-6 space-y-4">
-              <p className="text-[14px] text-fg">{puzzle.prompt}</p>
-              <p className="text-[13px] text-subtle">
-                Submit once — refreshing won’t grant a new puzzle or extra XP for this UTC day.
+        <div
+          className={cn(
+            SKILL_BY_ID[PUZZLE_SKILL[puzzle.kind]].className,
+            "relative overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8",
+          )}
+        >
+          {phase === "intro" && <SkillLight />}
+          {phase === "intro" ? (
+            <div className="relative">
+              <SkillVisual skill={PUZZLE_SKILL[puzzle.kind]} className="mb-6 max-w-52" />
+              <h2 className="font-display text-2xl font-semibold">{puzzle.title}</h2>
+              <p className="mt-2 text-lg">{puzzle.description}</p>
+              <p className="mt-2 text-base text-muted">
+                {DIFFICULTY_LABEL[puzzle.difficulty]}, about {puzzle.estimatedSeconds} seconds. You get one try.
               </p>
-              <Button variant="primary" size="lg" onClick={begin}>
+              <Button variant="primary" size="lg" className="mt-6" onClick={begin}>
                 Start
               </Button>
             </div>
-          )}
-
-          {phase === "playing" && (
-            <div className="mt-6 space-y-6">
-              <p className="text-[15px] font-medium">{puzzle.prompt}</p>
-              <PuzzleBody
-                puzzle={puzzle}
-                memoryRevealed={memoryRevealed}
-                onPlay={() => void playStimulus()}
-                onAnswer={(a) => void submit(a)}
-              />
+          ) : (
+            <div className="space-y-6">
+              <h2 className="font-display text-2xl font-semibold text-balance">{puzzle.prompt}</h2>
+              <fieldset disabled={submitting} className="min-w-0">
+                <legend className="sr-only">Your answer</legend>
+                <PuzzleBody
+                  puzzle={puzzle}
+                  memoryRevealed={memoryRevealed}
+                  onPlay={() => void playStimulus()}
+                  onAnswer={(a) => void submit(a)}
+                />
+              </fieldset>
+              {error && (
+                <p role="alert" className="rounded-lg bg-error/12 px-4 py-3 ring-1 ring-inset ring-error/30 text-sm text-error">
+                  Your answer wasn’t sent. Check your connection and choose it again.
+                </p>
+              )}
             </div>
           )}
         </div>
       )}
 
       {phase === "result" && result && (
-        <div className="mt-8 space-y-5">
-          <div className="rounded-[20px] border border-line bg-surface p-6 sm:p-8">
-            <div className="flex items-center gap-2 text-success">
-              <Check className="size-5" />
-              <span className="text-[13px] font-medium uppercase tracking-[0.12em]">Challenge completed</span>
-            </div>
-            <h2 className="mt-3 font-display text-[28px] font-semibold tracking-tight">
-              {result.correct ? "Nice work." : "Good attempt."}
+        <div
+          className={cn(
+            SKILL_BY_ID[PUZZLE_SKILL[result.kind]].className,
+            "relative overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8",
+          )}
+        >
+          <SkillLight />
+          <div role="status" className="relative">
+            <div className="score-in font-display text-6xl font-bold text-skill tabular">{result.score}</div>
+            <p className="mt-1 text-base text-muted">out of 100</p>
+            <h2 className="mt-5 font-display text-2xl font-semibold">
+              {result.correct ? "You got it" : `It was ${result.correctLabel}`}
             </h2>
-            <p className="mt-2 text-[15px] text-muted">{result.explanation}</p>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Score" value={`${result.score}/100`} />
-              <Stat label="Rating" value={result.rating} />
-              <Stat label="Your answer" value={result.submittedLabel} />
-              <Stat label="Correct" value={result.correctLabel} />
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => void share()}>
-                <Share2 className="size-4" />
-                Share Result
-              </Button>
-              <ButtonLink href={relatedHref} variant="primary">
-                Related training
-              </ButtonLink>
-              {!hasProfile && (
-                <ButtonLink href={BILLING.earlyAccess.href} variant="ghost">
-                  Save progress free
-                </ButtonLink>
-              )}
-            </div>
-            {!hasProfile && (
-              <p className="mt-4 text-[13px] text-subtle">
-                Create a free local profile to keep streaks and results on this device.
-              </p>
-            )}
+            <p className="mt-2 text-base text-muted">
+              {!result.correct && `You answered ${result.submittedLabel}. `}
+              {result.explanation}
+            </p>
           </div>
+          <div className="relative mt-6 flex flex-wrap gap-2">
+            <ButtonLink href={relatedHref} variant="primary">
+              Train this skill
+            </ButtonLink>
+            <Button onClick={() => void share()}>
+              <Share2 />
+              Share result
+            </Button>
+          </div>
+          {!hasProfile && (
+            <p className="relative mt-5 text-sm text-muted">
+              <Link href={BILLING.earlyAccess.href} className="font-medium text-accent underline-offset-4 hover:underline">
+                Create a free account
+              </Link>{" "}
+              to keep your streak.
+            </p>
+          )}
         </div>
       )}
 
-      {/* Archive */}
       {today && (
-        <section className="mt-14">
-          <h2 className="font-display text-[20px] font-semibold">Previous puzzles</h2>
-          <p className="mt-1 text-[13px] text-muted">Replay earlier days for practice. Only today’s first clear awards XP.</p>
-          <ul className="mt-4 divide-y divide-line rounded-[16px] border border-line">
-            <ArchiveRow
-              date={today}
-              title={puzzle?.title ?? "Today"}
-              kind={puzzle?.kind}
-              difficulty={puzzle?.difficulty}
-              done={Boolean(attempts[today])}
-              active={date === today}
-              onSelect={() => setDate(today)}
-            />
+        <section className="mt-12" aria-labelledby="earlier">
+          <h2 id="earlier" className="heading-caps text-lg">
+            Earlier puzzles
+          </h2>
+          <p className="mt-1 text-sm text-muted">Good for practice. Only today’s earns XP.</p>
+          <ul className="mt-4 overflow-hidden rounded-xl bg-surface ring-1 ring-line">
             {(archive.length
               ? archive
-              : recentPuzzleDates(7, today).map((d) => ({
-                  date: d,
-                  title: d,
-                  kind: undefined as PublicPuzzle["kind"] | undefined,
-                  difficulty: undefined as PublicPuzzle["difficulty"] | undefined,
-                }))
-            ).map((row) => (
-              <ArchiveRow
-                key={row.date}
-                date={row.date}
-                title={row.title}
-                kind={row.kind}
-                difficulty={row.difficulty}
-                done={Boolean(attempts[row.date])}
-                active={date === row.date}
-                onSelect={() => setDate(row.date)}
-              />
-            ))}
+              : recentPuzzleDates(7, today).map((d) => ({ date: d, title: "Daily puzzle", kind: undefined }))
+            )
+              .filter((row) => row.date !== today)
+              .map((row) => (
+                <li key={row.date} className="border-b border-line last:border-0">
+                  <button
+                    type="button"
+                    aria-current={date === row.date || undefined}
+                    onClick={() => {
+                      setDate(row.date);
+                      window.scrollTo({ top: 0 });
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-elevated focus-visible:-outline-offset-2! sm:px-6",
+                      date === row.date && "bg-elevated",
+                    )}
+                  >
+                    {row.kind && <SkillIcon skill={SKILL_BY_ID[PUZZLE_SKILL[row.kind]]} size="sm" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-semibold">{row.title}</span>
+                      <span className="block text-sm text-muted">{formatPuzzleDate(row.date)}</span>
+                    </span>
+                    {attempts[row.date] ? (
+                      <span className="flex items-center gap-1.5 text-sm text-success">
+                        <Check className="size-4" aria-hidden />
+                        Done
+                      </span>
+                    ) : (
+                      <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
+                    )}
+                  </button>
+                </li>
+              ))}
           </ul>
         </section>
       )}
-    </div>
-  );
-}
-
-function ArchiveRow({
-  date,
-  title,
-  kind,
-  difficulty,
-  done,
-  active,
-  onSelect,
-}: {
-  date: string;
-  title: string;
-  kind?: PublicPuzzle["kind"];
-  difficulty?: PublicPuzzle["difficulty"];
-  done: boolean;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onSelect}
-        className={cn(
-          "flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13px] transition-colors hover:bg-elevated/50",
-          active && "bg-accent/10",
-        )}
-      >
-        <div className="min-w-0">
-          <div className="truncate font-medium text-fg">{title}</div>
-          <div className="text-subtle">
-            {formatPuzzleDate(date)}
-            {kind ? ` · ${PUZZLE_KIND_LABEL[kind]}` : ""}
-            {difficulty ? ` · ${DIFFICULTY_LABEL[difficulty]}` : ""}
-          </div>
-        </div>
-        <span className={done ? "text-success" : "text-subtle"}>{done ? "Done" : "Open"}</span>
-      </button>
-    </li>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[12px] border border-line bg-bg/60 px-3 py-2.5">
-      <div className="text-[11px] text-subtle">{label}</div>
-      <div className="mt-0.5 truncate text-[14px] font-medium">{value}</div>
     </div>
   );
 }
@@ -443,22 +419,10 @@ function PuzzleBody({
   if (c.kind === "note-recognition") {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          {c.revealMode === "staff" ? (
-            <div className="rounded-[14px] border border-line bg-bg px-6 py-8 text-center">
-              <div className="text-[11px] uppercase tracking-[0.14em] text-subtle">Pitch</div>
-              <div className="mt-2 font-display text-[48px] font-semibold text-accent">♪</div>
-              <div className="mt-1 text-[12px] text-muted">Listen, then choose the pitch class</div>
-            </div>
-          ) : (
-            <div className="rounded-[14px] border border-line bg-bg px-6 py-6 text-[13px] text-muted">
-              Audio-only trial — no written pitch.
-            </div>
-          )}
-          <Button variant="secondary" onClick={onPlay}>
-            <Volume2 className="size-4" /> Play note
-          </Button>
-        </div>
+        <Button variant="primary" size="lg" onClick={onPlay}>
+          <Volume2 />
+          Play the note
+        </Button>
         <ChoiceGrid
           choices={c.choices}
           onPick={(choice) => onAnswer({ kind: "note-recognition", choice })}
@@ -470,8 +434,8 @@ function PuzzleBody({
   if (c.kind === "rhythm-recognition") {
     return (
       <div className="space-y-4">
-        <Button variant="secondary" onClick={onPlay}>
-          <Volume2 className="size-4" /> Play rhythm
+        <Button variant="primary" size="lg" onClick={onPlay}>
+          <Volume2 /> Play the rhythm
         </Button>
         <ChoiceGrid
           choices={c.choices.map((x) => x.label)}
@@ -487,10 +451,10 @@ function PuzzleBody({
   if (c.kind === "tempo-challenge") {
     return (
       <div className="space-y-4">
-        <Button variant="secondary" onClick={onPlay}>
-          <Volume2 className="size-4" /> Play metronome
+        <Button variant="primary" size="lg" onClick={onPlay}>
+          <Volume2 /> Play the clicks
         </Button>
-        <p className="text-[12px] text-subtle">Playback stops automatically — estimate from memory.</p>
+        <p className="text-sm text-muted">The clicks stop by themselves.</p>
         <ChoiceGrid
           choices={c.bpmChoices.map((n) => `${n} BPM`)}
           onPick={(label) => onAnswer({ kind: "tempo-challenge", bpm: Number(label.replace(" BPM", "")) })}
@@ -522,13 +486,13 @@ function PuzzleBody({
   if (c.kind === "musical-memory") {
     return (
       <div className="space-y-4">
-        <div className="rounded-[14px] border border-line bg-bg px-4 py-6 text-center">
+        <div className="flex min-h-24 items-center justify-center rounded-lg bg-bg px-4 py-6 text-center ring-1 ring-inset ring-line">
           {memoryRevealed ? (
-            <div className="font-display text-[28px] font-semibold tracking-wide">
-              {c.sequenceLabels.join(" · ")}
+            <div className="font-display text-3xl font-semibold whitespace-pre-wrap">
+              {c.sequenceLabels.join("  ")}
             </div>
           ) : (
-            <div className="text-[14px] text-muted">Sequence hidden — pick the matching option.</div>
+            <div className="text-base text-muted">Now pick the one you saw.</div>
           )}
         </div>
         <div className="grid gap-2">
@@ -536,11 +500,12 @@ function PuzzleBody({
             <Button
               key={seq.join("-")}
               variant="secondary"
-              className="justify-center"
+              size="lg"
+              className="whitespace-pre ring-1 ring-inset ring-line"
               disabled={memoryRevealed}
               onClick={() => onAnswer({ kind: "musical-memory", choiceIndex: i })}
             >
-              {seq.join(" · ")}
+              {seq.join("  ")}
             </Button>
           ))}
         </div>
@@ -551,8 +516,8 @@ function PuzzleBody({
   // ear-training
   return (
     <div className="space-y-4">
-      <Button variant="secondary" onClick={onPlay}>
-        <Volume2 className="size-4" /> Play both notes
+      <Button variant="primary" size="lg" onClick={onPlay}>
+        <Volume2 /> Play both notes
       </Button>
       <ChoiceGrid
         choices={[...c.choices]}
@@ -564,9 +529,9 @@ function PuzzleBody({
 
 function ChoiceGrid({ choices, onPick }: { choices: string[]; onPick: (c: string) => void }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid gap-2 grid-cols-2">
       {choices.map((c) => (
-        <Button key={c} variant="secondary" size="lg" className="justify-center" onClick={() => onPick(c)}>
+        <Button key={c} variant="secondary" size="lg" className="h-auto min-h-14 whitespace-normal py-3 ring-1 ring-inset ring-line" onClick={() => onPick(c)}>
           {c}
         </Button>
       ))}

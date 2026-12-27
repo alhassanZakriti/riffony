@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pause, Play, Square } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { SessionResults } from "@/components/training/session-results";
+import { SessionStage, SetupField } from "@/components/training/session-stage";
+import { TimingLane } from "@/components/training/timing-lane";
 import { TierSelector } from "@/components/training/tier-selector";
 import { Button } from "@/components/ui/button";
-import { Badge, ProgressBar } from "@/components/ui/controls";
 import { Segmented } from "@/components/ui/segmented";
-import { Card, CardBody } from "@/components/ui/card";
+import { Caps } from "@/components/training/caps";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { contextToPerformanceOffset, resumeAudio } from "@/lib/audio/context";
 import { LookaheadScheduler } from "@/lib/audio/scheduler";
 import { playClick, playFeedback } from "@/lib/audio/sounds";
@@ -25,7 +27,7 @@ import {
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { useKeyPress } from "@/hooks/keyboard/use-key-press";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
-import { cn, formatClock, formatPercent } from "@/lib/utils";
+import { cn, formatClock } from "@/lib/utils";
 import type { Tier } from "@/types";
 import {
   SUBDIVISION_LABEL,
@@ -44,6 +46,8 @@ const GRADE_TONE: Record<HitGrade, string> = {
   good: "text-warning",
   off: "text-error",
 };
+
+const GRADE_LABEL: Record<HitGrade, string> = { perfect: "Perfect", great: "Great", good: "Good", off: "Off the beat" };
 
 export function MaintainTempoSession({ header }: { header?: ReactNode }) {
   const settings = useAppStore((s) => s.settings);
@@ -67,8 +71,10 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
     accuracy: 0,
     lastGrade: null as HitGrade | null,
     lastDeviation: null as number | null,
+    offsets: [] as number[],
   });
   const [elapsed, setElapsed] = useState(0);
+  const [progress, setProgress] = useState(0);
   const [outcome, setOutcome] = useState<RecordOutcome | null>(null);
   const [lastAnalysis, setLastAnalysis] = useState<TempoAnalysis | null>(null);
 
@@ -143,6 +149,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
       accuracy: scoredBeats ? a.hits.length / Math.max(scoredBeats, 1) : 0,
       lastGrade: last?.grade ?? null,
       lastDeviation: last?.deviation ?? null,
+      offsets: a.hits.map((h) => h.deviation),
     });
   };
 
@@ -172,15 +179,18 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
               expectedRef.current.push({ time: perf, segment: segmentRef.current });
             }
             beatCursorRef.current = i + 1;
-            if (i === countInRef.current) setRunPhase("independent");
-            if (i < countInRef.current) setRunPhase("guided");
 
+            // This runs when the beat is queued, up to a lookahead early. Wait for the moment it is heard.
             const allowFlash = settings.showBeatFlash && (isCountIn || !TEMPO_TIERS[tier].hideVisualGuide);
-            if (allowFlash) {
+            const heardIn = perf - settings.latencyOffsetMs - performance.now();
+            setTimeout(() => {
+              if (!runningRef.current) return;
+              setRunPhase(isCountIn ? "guided" : "independent");
+              if (!allowFlash) return;
               setFlash((f) => f + 1);
               if (flashTimer.current) clearTimeout(flashTimer.current);
               flashTimer.current = setTimeout(() => setFlash(0), 90);
-            }
+            }, Math.max(0, heardIn));
             if (i + 1 >= total) {
               setTimeout(() => {
                 if (runningRef.current) finish();
@@ -192,7 +202,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
       }
       scheduler.current.start(events);
     },
-    [finish, settings.masterVolume, settings.metronomeSound, settings.metronomeVolume, settings.showBeatFlash, subdivision, tier],
+    [finish, settings.latencyOffsetMs, settings.masterVolume, settings.metronomeSound, settings.metronomeVolume, settings.showBeatFlash, subdivision, tier],
   );
 
   const start = async () => {
@@ -210,10 +220,11 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
     startedAtIso.current = new Date().toISOString();
     startPerfRef.current = performance.now();
     configLabelRef.current = `${bpm} BPM · ${SUBDIVISION_LABEL[subdivision]} · ${TIER_NAMES[tier]}`;
-    setLive({ hit: 0, missed: 0, accuracy: 0, lastGrade: null, lastDeviation: null });
+    setLive({ hit: 0, missed: 0, accuracy: 0, lastGrade: null, lastDeviation: null, offsets: [] });
     setElapsed(0);
     setOutcome(null);
     setLastAnalysis(null);
+    setProgress(0);
     setRunPhase("guided");
     setPhase("running");
     runningRef.current = true;
@@ -296,6 +307,8 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
     if (phase !== "running") return;
     const id = setInterval(() => {
       setElapsed(performance.now() - startPerfRef.current - pausedAccumRef.current);
+      const played = beatCursorRef.current - countInRef.current;
+      setProgress(Math.min(1, Math.max(0, played / (scoringBeatsRef.current || 1))));
     }, 200);
     return () => clearInterval(id);
   }, [phase]);
@@ -304,45 +317,34 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
 
   if (phase === "results" && outcome) {
     return (
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
-        <SessionResults outcome={outcome} onRetry={() => setPhase("setup")} dashboardHref="/tempo" />
+      <SessionResults outcome={outcome} onRetry={() => setPhase("setup")} dashboardHref="/tempo">
         {lastAnalysis && (
           <Card>
-            <CardBody className="space-y-3">
-              <h2 className="text-[14px] font-medium">Timing consistency</h2>
+            <CardHeader title={<Caps>Where each tap landed</Caps>} />
+            <CardBody>
               <TimingDeviationChart analysis={lastAnalysis} />
             </CardBody>
           </Card>
         )}
-      </div>
+      </SessionResults>
     );
   }
 
   const cfg = TEMPO_TIERS[tier];
-  const progress = scoringBeatsRef.current
-    ? Math.min(1, Math.max(0, (beatCursorRef.current - countInRef.current) / scoringBeatsRef.current))
-    : 0;
-  const hideGuide =
-    (cfg.hideVisualGuide && runPhase === "independent") ||
-    (runPhase === "independent" && !settings.showBeatFlash);
   const cue = settings.showTimingOffsets ? timingCue(live.lastDeviation) : null;
 
-  return (
-    <div className={cn(phase === "running" || phase === "paused" ? "min-h-dvh bg-bg px-4 py-6" : "mx-auto max-w-3xl")}>
-      {phase === "setup" && header}
-      {phase === "setup" && (
-        <Card className="mb-6">
-          <CardBody className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[16px] font-medium">Maintain the Tempo</h2>
-                <p className="mt-1 text-[13px] text-muted">
-                  Count-in with metronome, then keep tapping in silence. Space, click, tap, or MIDI.
-                </p>
-              </div>
-              <Badge tone="accent">{TIER_NAMES[tier]}</Badge>
-            </div>
-
+  if (phase === "setup") {
+    return (
+      <div className="mx-auto max-w-3xl">
+        {header}
+        <Card>
+          <CardHeader
+            title={<Caps>Maintain the Tempo</Caps>}
+            description={`A click counts you in, then stops. Keep tapping on the beat until the session ends.${
+              cfg.hideVisualGuide ? " At this level the beat light goes dark too." : ""
+            }`}
+          />
+          <CardBody className="space-y-6">
             <TierSelector
               value={tier}
               unlocked={unlocked}
@@ -350,113 +352,87 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
               bestByTier={bestByTier}
               progress={progressInfo}
             />
-
-            <div className="space-y-2">
-              <label className="text-[12px] text-muted">Target BPM</label>
+            <SetupField label="Beats per minute">
               <Segmented
-                label="BPM"
+                label="Beats per minute"
                 value={bpm}
                 onChange={setBpm}
                 options={cfg.bpms.map((b) => ({ value: b, label: String(b) }))}
               />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[12px] text-muted">Subdivision</label>
-              <Segmented
-                label="Subdivision"
-                value={subdivision}
-                onChange={setSubdivision}
-                options={cfg.subdivisions.map((s) => ({ value: s, label: SUBDIVISION_LABEL[s] }))}
-              />
-            </div>
-
-            <p className="rounded-[10px] border border-line bg-elevated/40 px-3 py-2 text-[13px] text-muted">
-              After the audible count-in, the click track stops. The timing engine keeps running — rely on your internal pulse.
-              {cfg.hideVisualGuide ? " Visual beat flash also hides after count-in at this tier." : ""}
-            </p>
-
+            </SetupField>
+            {cfg.subdivisions.length > 1 && (
+              <SetupField label="Tap on every">
+                <Segmented
+                  label="Tap on every"
+                  value={subdivision}
+                  onChange={setSubdivision}
+                  options={cfg.subdivisions.map((s) => ({ value: s, label: SUBDIVISION_LABEL[s] }))}
+                />
+              </SetupField>
+            )}
             <Button variant="primary" size="lg" onClick={() => void start()}>
-              <Play className="size-4" />
-              Start · {SESSION_LENGTHS[settings.sessionLength].tempoBeats} beats
+              <Play />
+              Start {SESSION_LENGTHS[settings.sessionLength].tempoBeats} beats
             </Button>
           </CardBody>
         </Card>
-      )}
+      </div>
+    );
+  }
 
-      {(phase === "running" || phase === "paused") && (
-        <div className="mx-auto flex min-h-[80dvh] max-w-xl flex-col items-center justify-center gap-8">
-          <div className="flex w-full items-center justify-between text-[13px] text-muted">
-            <span className="tabular">{bpm} BPM · {SUBDIVISION_LABEL[subdivision]}</span>
-            <Badge tone={runPhase === "guided" ? "accent" : "warning"}>
-              {runPhase === "guided" ? "Count-in" : "Independent · silent"}
-            </Badge>
-            <span className="tabular">{formatClock(elapsed)}</span>
-          </div>
+  const guided = runPhase === "guided";
+  return (
+    <SessionStage
+      label={`${bpm} BPM, ${SUBDIVISION_LABEL[subdivision].toLowerCase()}`}
+      progress={progress}
+      tally={formatClock(elapsed)}
+      onEnd={stop}
+      footer={
+        phase === "running" ? (
+          <Button onClick={pause}>
+            <Pause />
+            Pause
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={() => void resume()}>
+            <Play />
+            Resume
+          </Button>
+        )
+      }
+    >
+      <p className="text-center text-lg font-semibold">
+        {phase === "paused" ? "Paused" : guided ? "Listen to the count-in" : "Now keep the beat yourself"}
+      </p>
 
-          <button
-            type="button"
-            aria-label="Tap the beat"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              registerTap(performance.now());
-            }}
-            className="relative flex size-48 items-center justify-center rounded-full border border-orange/30 bg-elevated shadow-[0_0_60px_-24px_var(--glow-orange)] outline-none sm:size-56"
-          >
-            <span
-              className={cn(
-                "absolute inset-3 rounded-full border-2 transition-opacity",
-                hideGuide ? "opacity-20 border-line" : "border-orange/45",
-                flash > 0 && !hideGuide && "opacity-100 border-orange bg-orange/20",
-              )}
-            />
-            <span className="relative z-10 text-center">
-              <span className="block tabular font-display text-[44px] font-semibold tracking-tight">{bpm}</span>
-              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-orange/80">BPM</span>
+      <button
+        type="button"
+        aria-label="Tap the beat"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          registerTap(performance.now());
+        }}
+        className={cn(
+          "flex size-56 touch-manipulation flex-col items-center justify-center rounded-full transition-[background-color,color,scale] duration-75 select-none active:scale-[0.96] sm:size-64",
+          flash > 0 ? "bg-skill text-bg" : "bg-surface text-fg ring-1 ring-inset ring-line-strong",
+        )}
+      >
+        <span className="font-display text-5xl font-semibold tabular">{bpm}</span>
+        <span className="text-sm">{guided ? "beats per minute" : "tap here or press space"}</span>
+      </button>
+
+      <div className="w-full max-w-md space-y-4">
+        {settings.showTimingOffsets && <TimingLane marks={live.offsets} />}
+        <p className={cn("min-h-7 text-center text-lg font-semibold", cue?.tone ?? (live.lastGrade ? GRADE_TONE[live.lastGrade] : "text-muted"))}>
+          {cue?.label ?? (live.lastGrade ? GRADE_LABEL[live.lastGrade] : "")}
+          {settings.showTimingOffsets && live.lastDeviation != null && (
+            <span className="ml-2 font-normal text-muted tabular">
+              {live.lastDeviation > 0 ? "+" : ""}
+              {Math.round(live.lastDeviation)} ms
             </span>
-          </button>
-
-          <div className="w-full max-w-sm space-y-3">
-            <ProgressBar value={progress} label="Session progress" />
-            <div className="flex justify-between text-[13px]">
-              <span className="text-muted">
-                Hits <span className="tabular text-fg">{live.hit}</span>
-              </span>
-              <span className={cn("font-medium", cue?.tone ?? (live.lastGrade ? GRADE_TONE[live.lastGrade] : "text-muted"))}>
-                {cue?.label ?? (live.lastGrade ? live.lastGrade : runPhase === "guided" ? "Listen…" : "Keep going")}
-                {settings.showTimingOffsets && live.lastDeviation != null && (
-                  <span className="ml-1 tabular text-subtle">
-                    ({live.lastDeviation > 0 ? "+" : ""}
-                    {Math.round(live.lastDeviation)} ms)
-                  </span>
-                )}
-              </span>
-              <span className="text-muted">
-                Acc <span className="tabular text-fg">{formatPercent(live.accuracy)}</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            {phase === "running" ? (
-              <Button onClick={pause}>
-                <Pause className="size-4" />
-                Pause
-              </Button>
-            ) : (
-              <Button variant="primary" onClick={() => void resume()}>
-                <Play className="size-4" />
-                Resume
-              </Button>
-            )}
-            <Button variant="ghost" onClick={stop}>
-              <Square className="size-4" />
-              End
-            </Button>
-          </div>
-          <p className="text-center text-[12px] text-subtle">Space / Enter / click / tap / MIDI</p>
-        </div>
-      )}
-    </div>
+          )}
+        </p>
+      </div>
+    </SessionStage>
   );
 }

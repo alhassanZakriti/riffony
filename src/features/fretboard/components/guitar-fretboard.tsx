@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { AccidentalPreference } from "@/types";
 import { cn } from "@/lib/utils";
 import type { FretPosition, GuitarString } from "../types";
@@ -90,20 +90,58 @@ export function GuitarFretboard({
     return xs;
   }, [fretCount]);
 
-  const boardWidth = fretXs[fretXs.length - 1] + 36;
+  // One tab stop for the whole neck; arrow keys move between positions as they appear on screen.
+  const [cursor, setCursor] = useState({ row: 0, fret: 0 });
+  const cells = useRef(new Map<string, SVGCircleElement>());
+  const activeFret = Math.min(cursor.fret, fretCount);
+  const move = (e: KeyboardEvent, row: number, fret: number) => {
+    const toward = handedness === "left" ? -1 : 1;
+    const step = {
+      ArrowRight: [0, toward],
+      ArrowLeft: [0, -toward],
+      ArrowDown: [1, 0],
+      ArrowUp: [-1, 0],
+    }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = {
+      row: Math.min(stringOrder.length - 1, Math.max(0, row + step[0])),
+      fret: Math.min(fretCount, Math.max(0, fret + step[1])),
+    };
+    setCursor(next);
+    cells.current.get(`${next.row}-${next.fret}`)?.focus();
+  };
+
+  const boardWidth = fretXs[fretXs.length - 1] + 10;
   const boardHeight = 168;
   const nutX = 36;
   const stringYs = stringOrder.map((_, i) => 22 + i * ((boardHeight - 36) / (stringOrder.length - 1)));
+  const stringGap = stringYs[1] - stringYs[0];
+  const midY = (stringYs[0] + stringYs[stringYs.length - 1]) / 2;
   const mirror = handedness === "left";
   const showPitchText = showNoteNames || revealAnswerLabels;
 
+  // On small screens the neck scrolls, so bring the fret being asked about into view.
+  const scroller = useRef<HTMLDivElement>(null);
+  const askedKey = Object.keys(highlights).find((k) => highlights[k] === "prompt" || highlights[k] === "reference");
+  const askedFret = askedKey ? Number(askedKey.split("-")[1]) : null;
+  const viewWidth = boardWidth + nutX + 8;
+  const askedX =
+    askedFret == null ? null : askedFret === 0 ? nutX - 14 : nutX + (fretXs[askedFret - 1] + fretXs[askedFret]) / 2;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || askedX == null || el.scrollWidth <= el.clientWidth) return;
+    const x = ((mirror ? viewWidth - askedX : askedX) / viewWidth) * el.scrollWidth;
+    el.scrollTo({ left: x - el.clientWidth / 2 });
+  }, [askedKey, askedX, mirror, viewWidth]);
+
   return (
-    <div className={cn("w-full overflow-x-auto", className)}>
+    <div ref={scroller} className={cn("w-full overflow-x-auto", className)}>
       <svg
         viewBox={`0 0 ${boardWidth + nutX + 8} ${boardHeight + 28}`}
         className="mx-auto h-auto w-full min-w-[640px] max-w-5xl"
-        role="img"
-        aria-label={`Guitar fretboard, ${fretCount} frets, low E at top`}
+        role={interactive ? "group" : "img"}
+        aria-label={`Guitar fretboard, ${fretCount} frets, low E at top${interactive ? ". Use arrow keys to move." : ""}`}
       >
         <g transform={mirror ? `translate(${boardWidth + nutX + 8},0) scale(-1,1)` : undefined}>
           <rect x={nutX} y={10} width={boardWidth} height={boardHeight - 12} rx={4} fill="var(--elevated)" stroke="var(--line-strong)" />
@@ -126,12 +164,12 @@ export function GuitarFretboard({
             if (DOUBLE_MARKER_FRETS.has(f)) {
               return (
                 <g key={`m-${f}`}>
-                  <circle cx={mid} cy={boardHeight / 2 - 22} r={4} fill="var(--subtle)" opacity={0.55} />
-                  <circle cx={mid} cy={boardHeight / 2 + 18} r={4} fill="var(--subtle)" opacity={0.55} />
+                  <circle cx={mid} cy={midY - stringGap} r={4} fill="var(--subtle)" opacity={0.55} />
+                  <circle cx={mid} cy={midY + stringGap} r={4} fill="var(--subtle)" opacity={0.55} />
                 </g>
               );
             }
-            return <circle key={`m-${f}`} cx={mid} cy={boardHeight / 2 - 2} r={4.5} fill="var(--subtle)" opacity={0.5} />;
+            return <circle key={`m-${f}`} cx={mid} cy={midY} r={4.5} fill="var(--subtle)" opacity={0.5} />;
           })}
 
           {stringOrder.map((string, i) => (
@@ -142,7 +180,7 @@ export function GuitarFretboard({
               x2={nutX + boardWidth}
               y2={stringYs[i]}
               stroke="var(--muted)"
-              strokeWidth={1.2 + (6 - string) * 0.35}
+              strokeWidth={1 + (string - 1) * 0.4}
               opacity={0.85}
             />
           ))}
@@ -166,16 +204,23 @@ export function GuitarFretboard({
                       cy={cy}
                       r={11}
                       fill="transparent"
-                      className="cursor-pointer"
-                      onClick={() => onSelect?.(pos)}
+                      ref={(el) => {
+                        if (el) cells.current.set(`${si}-${fret}`, el);
+                        else cells.current.delete(`${si}-${fret}`);
+                      }}
+                      className="cursor-pointer outline-none hover:fill-fg/12 focus-visible:stroke-accent focus-visible:stroke-2"
+                      onClick={() => {
+                        setCursor({ row: si, fret });
+                        onSelect?.(pos);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           onSelect?.(pos);
-                        }
+                        } else move(e, si, fret);
                       }}
                       role="button"
-                      tabIndex={0}
+                      tabIndex={cursor.row === si && activeFret === fret ? 0 : -1}
                       aria-label={showPitchText ? fullLabel : safeLabel}
                     >
                       <title>{showPitchText ? fullLabel : safeLabel}</title>
@@ -189,20 +234,23 @@ export function GuitarFretboard({
                       fill={HIGHLIGHT_FILL[hl] === "transparent" ? "var(--elevated)" : HIGHLIGHT_FILL[hl]}
                       stroke={hl === "idle" ? "var(--line-strong)" : "color-mix(in srgb, var(--fg) 35%, transparent)"}
                       strokeWidth={1}
-                      className={cn(interactive && "pointer-events-none", hl === "prompt" && "animate-pulse")}
+                      className={cn(interactive && "pointer-events-none", hl === "prompt" && "animate-pulse motion-reduce:animate-none in-data-[reduced-motion=true]:animate-none")}
                     />
                   )}
                   {showDot && (
                     <text
                       x={cx}
                       y={cy + 3.5}
+                      transform={mirror ? `translate(${2 * cx},0) scale(-1,1)` : undefined}
                       textAnchor="middle"
                       className="pointer-events-none select-none"
                       style={{
                         fill:
                           hl === "selected" || hl === "prompt" || hl === "reference"
                             ? "var(--accent-fg)"
-                            : "var(--fg)",
+                            : hl === "correct" || hl === "incorrect" || hl === "hint"
+                              ? "var(--bg)"
+                              : "var(--fg)",
                         fontSize: 8,
                         fontWeight: 600,
                       }}
@@ -225,7 +273,7 @@ export function GuitarFretboard({
             fontSize={8}
             fontWeight={600}
           >
-            {string}·{string === 6 || string === 1 ? "E" : STRING_LABELS[string].charAt(0)}
+            {string === 6 || string === 1 ? "E" : STRING_LABELS[string].charAt(0)}
           </text>
         ))}
 

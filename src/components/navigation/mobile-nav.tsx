@@ -1,64 +1,122 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Dumbbell, Settings, X, type LucideIcon } from "lucide-react";
 import { BrandLockup } from "@/components/brand/logo";
+import { SkillIcon } from "@/components/ui/skill-icon";
 import { BRAND } from "@/lib/product/brand";
+import { SKILLS_META } from "@/lib/product/skills";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
-
-const MOBILE_TABS = NAV_ITEMS.filter((i) =>
-  ["/app", "/tempo", "/fingers", "/notes", "/voice"].includes(i.href),
-);
+import { HOME_ITEM, PUZZLE_ITEM, SKILL_ITEMS, STATS_ITEM, type NavItem } from "./nav-items";
 
 export function MobileTopBar() {
   return (
-    <header className="flex md:hidden items-center justify-between border-b border-line/80 bg-surface/80 px-4 py-3 backdrop-blur-xl">
-      <Link href="/app" className="flex items-center" aria-label={`${BRAND.name} overview`}>
-        <BrandLockup height={18} className="max-w-[10rem]" />
+    <header className="flex items-center justify-between px-4 pt-3 md:hidden">
+      <Link href="/app" className="flex h-11 items-center" aria-label={`${BRAND.name} home`}>
+        <BrandLockup height={14} />
       </Link>
       <Link
         href="/settings"
-        className="rounded-[10px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-fg"
+        aria-label="Settings"
+        className="-mr-2 flex size-11 items-center justify-center rounded-lg text-muted hover:text-fg"
       >
-        Settings
+        <Settings className="size-5" />
       </Link>
     </header>
   );
 }
 
+const tabClass = (active: boolean) =>
+  cn(
+    "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
+    active ? "text-fg" : "text-muted hover:text-fg",
+  );
+
+function TabIcon({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
+  return (
+    <span className={cn("flex h-7 w-12 items-center justify-center rounded-lg", active && "bg-elevated text-accent")}>
+      <Icon className="size-5" />
+    </span>
+  );
+}
+
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const training = SKILL_ITEMS.some((i) => i.match(pathname));
+
+  const tab = (item: NavItem, label = item.label) => {
+    const active = item.match(pathname);
+    return (
+      <Link href={item.href} className={tabClass(active)} aria-current={active ? "page" : undefined}>
+        <TabIcon icon={item.icon} active={active} />
+        {label}
+      </Link>
+    );
+  };
+
   return (
-    <nav
-      aria-label="Mobile"
-      className="fixed inset-x-0 bottom-0 z-40 flex md:hidden border-t border-line/80 bg-surface/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
-    >
-      {MOBILE_TABS.map((item) => {
-        const active = item.match(pathname);
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              "flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition-colors",
-              active ? "text-fg" : "text-muted",
-            )}
-            aria-current={active ? "page" : undefined}
-          >
-            <span
-              className={cn(
-                "flex size-8 items-center justify-center rounded-[10px] transition-colors",
-                active && "bg-accent/15",
-              )}
+    <>
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {tab(HOME_ITEM)}
+        <button
+          type="button"
+          className={tabClass(training)}
+          aria-haspopup="dialog"
+          onClick={() => sheet.current?.showModal()}
+        >
+          <TabIcon icon={Dumbbell} active={training} />
+          Train
+        </button>
+        {tab(PUZZLE_ITEM, "Puzzle")}
+        {tab(STATS_ITEM, "Stats")}
+      </nav>
+
+      <dialog
+        ref={sheet}
+        className="sheet"
+        aria-labelledby="train-sheet-title"
+        // A click on the backdrop targets the dialog itself.
+        onClick={(e) => e.target === e.currentTarget && sheet.current?.close()}
+      >
+        <div className="px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between">
+            <h2 id="train-sheet-title" className="text-lg font-semibold">
+              What do you want to train?
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => sheet.current?.close()}
+              className="flex size-11 items-center justify-center rounded-lg text-muted hover:text-fg"
             >
-              <Icon className={cn("size-4", active && "text-accent")} />
-            </span>
-            <span>{item.label.split(" ")[0]}</span>
-          </Link>
-        );
-      })}
-    </nav>
+              <X className="size-5" />
+            </button>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {SKILLS_META.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={s.href}
+                  onClick={() => sheet.current?.close()}
+                  className="flex items-center gap-4 rounded-xl bg-bg p-3 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
+                >
+                  <SkillIcon skill={s} />
+                  <span className="min-w-0">
+                    <span className="block text-base font-semibold">{s.name}</span>
+                    <span className="block text-sm text-muted">{s.blurb}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </dialog>
+    </>
   );
 }

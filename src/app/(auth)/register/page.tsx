@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { RegisterForm } from "@/features/auth/register-form";
 import { Skeleton } from "@/components/ui/controls";
-import { auth } from "@/lib/auth/server";
+import { isSignedIn } from "@/lib/auth/is-signed-in";
+import { googleAuthEnabled } from "@/lib/env";
 
 export default function RegisterPage({
   searchParams,
@@ -24,25 +25,24 @@ async function RegisterGate({
 }: {
   searchParams: Promise<{ callbackUrl?: string }>;
 }) {
-  const { data: session } = await auth.getSession();
+  const signedIn = await isSignedIn();
   const params = await searchParams;
   const callbackUrl =
     params.callbackUrl && params.callbackUrl.startsWith("/") && !params.callbackUrl.startsWith("//")
       ? params.callbackUrl
       : "/app";
 
-  if (session?.user) redirect(callbackUrl);
+  if (signedIn) redirect(callbackUrl);
 
-  const googleEnabled = process.env.ENABLE_GOOGLE_AUTH === "true";
-  return <RegisterForm callbackUrl={callbackUrl} googleEnabled={googleEnabled} />;
+  return <RegisterForm callbackUrl={callbackUrl} googleEnabled={googleAuthEnabled()} />;
 }
 
 function AuthFormSkeleton() {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
+    <div className="space-y-5">
+      <Skeleton className="mx-auto h-16 w-60" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-12 w-full" />
       <Skeleton className="h-12 w-full" />
     </div>
   );

@@ -2,6 +2,7 @@ import type { SessionRecord, Tier } from "@/types";
 import {
   emptyVoiceProgress,
   VOICE_EXERCISE,
+  VOICE_MODE_LABEL,
   VOICE_MODES,
   type VoiceMode,
   type VoiceModeStats,
@@ -45,7 +46,7 @@ export function unlockedModes(progress: VoiceProgress): VoiceMode[] {
 export function unlockHint(mode: VoiceMode): string {
   const rule = UNLOCK.find((u) => u.mode === mode);
   if (!rule || !rule.requires) return "Always available.";
-  return `Complete ${rule.minSessions} ${rule.requires} session${rule.minSessions === 1 ? "" : "s"} with best score ≥${rule.minScore}.`;
+  return `Opens after ${rule.minSessions} ${VOICE_MODE_LABEL[rule.requires]} session${rule.minSessions === 1 ? "" : "s"} with a best score of ${rule.minScore} or more.`;
 }
 
 export function recordVoiceSession(
@@ -112,7 +113,7 @@ export function recommendVoiceMode(progress: VoiceProgress): { mode: VoiceMode; 
   for (const mode of unlocked) {
     const s = modeStats(progress, mode);
     if (s.sessions === 0) {
-      return { mode, reason: `You haven’t tried ${mode} yet — a strong next step.` };
+      return { mode, reason: "You haven’t tried this one yet." };
     }
   }
   let weakest: VoiceMode = "match";
@@ -126,7 +127,7 @@ export function recommendVoiceMode(progress: VoiceProgress): { mode: VoiceMode; 
   }
   return {
     mode: weakest,
-    reason: `Your weakest unlocked voice area is currently around score ${Math.round(worst)}.`,
+    reason: `Your lowest voice average, at ${Math.round(worst)}.`,
   };
 }
 

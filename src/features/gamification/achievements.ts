@@ -39,14 +39,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "hundred-correct",
     title: "100 Correct Responses",
-    description: "Accumulate 100 correct responses across all modules.",
+    description: "Get 100 answers right, in any skill.",
     xp: 30,
     check: ({ sessions }) => overview(sessions).totalCorrect >= 100,
   },
   {
     id: "thousand-correct",
     title: "1,000 Correct Responses",
-    description: "Accumulate 1,000 correct responses across all modules.",
+    description: "Get 1,000 answers right, in any skill.",
     xp: 80,
     check: ({ sessions }) => overview(sessions).totalCorrect >= 1000,
   },
@@ -85,7 +85,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: "perfect-pitch-round",
     title: "Perfect Pitch Round",
     description:
-      "Exercise achievement: identify every note in an Ear-only Note Recognition session at Intermediate or higher. Not a claim of absolute pitch.",
+      "Get every note right in an ear-only session at Intermediate or higher.",
     xp: 80,
     check: ({ latest }) =>
       latest.exercise === "notes" && latest.tier >= 1 && latest.stats.earOnly === 1 && latest.accuracy === 1,
@@ -93,7 +93,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "open-string-explorer",
     title: "Open String Explorer",
-    description: "Correctly identify open strings 12 times in Learn Fretboard.",
+    description: "Correctly identify open strings 12 times in Fretboard.",
     xp: 25,
     check: ({ sessions }) => openStringCorrect(sessions) >= 12,
   },
@@ -116,7 +116,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "first-50-notes",
     title: "First 50 Notes",
-    description: "Accumulate 50 correct fretboard answers.",
+    description: "Get 50 fretboard answers right.",
     xp: 35,
     check: ({ sessions }) =>
       sessions.filter((s) => s.exercise === "fretboard").reduce((n, s) => n + s.correct, 0) >= 50,
@@ -173,7 +173,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "hour",
     title: "Dedicated Hour",
-    description: "Accumulate one hour of total training time.",
+    description: "Train for one hour in total.",
     xp: 40,
     check: ({ sessions }) => overview(sessions).totalMs >= 3_600_000,
   },

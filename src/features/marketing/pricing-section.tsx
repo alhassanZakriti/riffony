@@ -1,98 +1,71 @@
-"use client";
-
 import { Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BILLING, formatMoney } from "@/lib/product/billing";
+import { cn } from "@/lib/utils";
 
-export function PricingSection({ id = "pricing" }: { id?: string }) {
-  return (
-    <section id={id} className="scroll-mt-24 py-20 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-accent">Pricing</p>
-          <h2 className="mt-3 font-display text-[32px] font-semibold tracking-tight sm:text-[40px]">
-            Start free. Upgrade when billing launches.
-          </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted">
-            {BILLING.enabled
-              ? "Choose a plan that fits your practice rhythm."
-              : BILLING.earlyAccess.description}
-          </p>
-        </div>
-
-        {!BILLING.enabled || BILLING.plans.length === 0 ? (
-          <div className="mx-auto mt-10 max-w-lg rounded-[24px] border border-accent/35 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent)] p-6 sm:p-8 glow-ring">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-accent">Free trial</div>
-            <h3 className="mt-2 font-display text-[28px] font-semibold">{BILLING.earlyAccess.title}</h3>
-            <p className="mt-2 text-[14px] text-muted">{BILLING.trial.accessSummary}</p>
-            <ul className="mt-5 space-y-2.5">
+export function PricingSection({ id = "pricing", as: Heading = "h2" }: { id?: string; as?: "h1" | "h2" }) {
+  if (!BILLING.enabled || BILLING.plans.length === 0) {
+    return (
+      <section id={id} className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-20 sm:px-6 sm:pb-28">
+        <div className="grid gap-8 rounded-2xl bg-brand p-6 text-brand-fg sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
+          <div>
+            <Heading className="heading-caps text-3xl sm:text-4xl">
+              {BILLING.earlyAccess.title}
+            </Heading>
+            <p className="mt-4 max-w-lg text-lg">{BILLING.earlyAccess.description}</p>
+            <ButtonLink href={BILLING.earlyAccess.href} variant="inverse" size="lg" className="mt-6">
+              {BILLING.earlyAccess.ctaLabel}
+            </ButtonLink>
+          </div>
+          <div>
+            <ul className="space-y-3">
               {BILLING.earlyAccess.bullets.map((b) => (
-                <li key={b} className="flex items-start gap-2 text-[14px] text-fg">
-                  <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                <li key={b} className="flex items-start gap-3 text-base">
+                  <Check className="mt-0.5 size-5 shrink-0" aria-hidden />
                   {b}
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[13px] text-muted">
-              Payment method required: {BILLING.trial.requiresPaymentMethod ? "Yes" : "No"}.
-              {BILLING.trial.days == null
-                ? " Trial length: open-ended while early access lasts."
-                : ` Trial length: ${BILLING.trial.days} days.`}
+            <p className="mt-5 text-sm">{BILLING.trial.afterTrial}</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section id={id} className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-20 sm:px-6 sm:pb-28">
+      <Heading className="heading-caps text-3xl sm:text-4xl">Pricing</Heading>
+      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        {BILLING.plans.map((plan) => (
+          <div
+            key={plan.id}
+            className={cn("flex flex-col rounded-2xl p-6",
+              plan.highlighted ? "bg-brand text-brand-fg" : "bg-surface ring-1 ring-line ring-inset",
+            )}
+          >
+            <h3 className="font-display text-xl font-semibold">{plan.name}</h3>
+            <p className="mt-1 text-sm">{plan.description}</p>
+            <p className="mt-4 font-display text-3xl font-semibold tabular">
+              {plan.monthlyPriceCents == null ? "Custom" : formatMoney(plan.monthlyPriceCents, plan.currency)}
+              {plan.monthlyPriceCents != null && <span className="ml-1 text-sm font-normal">a month</span>}
             </p>
-            <p className="mt-2 text-[13px] text-subtle">{BILLING.trial.afterTrial}</p>
-            <ButtonLink href={BILLING.earlyAccess.href} variant="primary" size="lg" className="mt-6 w-full sm:w-auto">
-              {BILLING.earlyAccess.ctaLabel}
+            {plan.yearlyPriceCents != null && (
+              <p className="text-sm">or {formatMoney(plan.yearlyPriceCents, plan.currency)} a year</p>
+            )}
+            <ul className="mt-5 mb-6 space-y-2">
+              {plan.features.map((f) => (
+                <li key={f.label} className="flex gap-2 text-sm">
+                  <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {f.label}
+                </li>
+              ))}
+            </ul>
+            <ButtonLink href={plan.href} variant={plan.highlighted ? "inverse" : "secondary"} className="mt-auto w-full">
+              {plan.ctaLabel}
             </ButtonLink>
           </div>
-        ) : (
-          <div className="mt-10 grid gap-4 lg:grid-cols-3">
-            {BILLING.plans.map((plan) => (
-              <div
-                key={plan.id}
-                className={
-                  plan.highlighted
-                    ? "rounded-[20px] border border-accent/50 bg-accent/10 p-6"
-                    : "rounded-[20px] border border-line bg-surface p-6"
-                }
-              >
-                <h3 className="font-display text-[22px] font-semibold">{plan.name}</h3>
-                <p className="mt-1 text-[13px] text-muted">{plan.description}</p>
-                <div className="mt-4">
-                  {plan.monthlyPriceCents == null ? (
-                    <div className="text-[28px] font-semibold">Custom</div>
-                  ) : (
-                    <>
-                      <div className="text-[28px] font-semibold">
-                        {formatMoney(plan.monthlyPriceCents, plan.currency)}
-                        <span className="text-[14px] font-normal text-muted"> / month</span>
-                      </div>
-                      {plan.yearlyPriceCents != null && (
-                        <div className="text-[13px] text-muted">
-                          or {formatMoney(plan.yearlyPriceCents, plan.currency)} / year
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-                <ul className="mt-5 space-y-2">
-                  {plan.features.map((f) => (
-                    <li key={f.label} className="flex gap-2 text-[13px] text-muted">
-                      <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                      {f.label}
-                    </li>
-                  ))}
-                </ul>
-                <ButtonLink
-                  href={plan.href}
-                  variant={plan.highlighted ? "primary" : "secondary"}
-                  className="mt-6 w-full"
-                >
-                  {plan.ctaLabel}
-                </ButtonLink>
-              </div>
-            ))}
-          </div>
-        )}
+        ))}
       </div>
     </section>
   );

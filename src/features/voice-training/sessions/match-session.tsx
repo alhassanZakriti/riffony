@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Square, Volume2 } from "lucide-react";
+import { Mic2, Play, Volume2 } from "lucide-react";
 import { MicMeter } from "@/components/audio/mic-meter";
 import { SessionResults } from "@/components/training/session-results";
+import { SessionStage } from "@/components/training/session-stage";
+import { SkillLight, SkillVisual } from "@/components/training/skill-visual";
 import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/controls";
 import { resumeAudio } from "@/lib/audio/context";
 import { playFeedback, playTone } from "@/lib/audio/sounds";
 import { midiToNote } from "@/lib/music/notes";
@@ -13,13 +14,13 @@ import { SESSION_LENGTHS } from "@/lib/store/defaults";
 import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { TIER_NAMES } from "@/features/gamification/tiers";
-import { formatMs, formatPercent, mean, pick, round } from "@/lib/utils";
+import { formatMs, mean, pick } from "@/lib/utils";
 import type { Tier } from "@/types";
 import { PitchMeter } from "../components/pitch-meter";
 import { recordVoiceSession } from "../progression";
 import { evaluateSungPitch, feedbackForCents, scoreVoiceMatch, type VoiceTrial } from "../scoring";
 import { midiLabel, poolMatchMidis } from "../theory";
-import { voiceHintsForTier } from "../types";
+import { VOICE_MODE_BLURB, VOICE_MODE_LABEL, voiceHintsForTier } from "../types";
 import { useVoiceEngine } from "../use-voice-engine";
 
 type Phase = "ready" | "running" | "results";
@@ -206,20 +207,28 @@ export function MatchSession({ tier, onExit }: { tier: Tier; onExit: () => void 
 
   if (phase === "ready") {
     return (
-      <div className="space-y-4">
-        <p className="text-[14px] text-muted">
-          Hear a clean reference tone, then sing the same pitch. Exact octave is required. Stop if anything feels
-          strained — this is musical practice, not a range contest.
-        </p>
-        {engine.error && <p className="text-[13px] text-error">{engine.error}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" size="lg" onClick={() => void begin()}>
-            <Play className="size-4" />
-            Start · {total} notes
-          </Button>
-          <Button variant="ghost" onClick={onExit}>
-            Back
-          </Button>
+      <div className="relative mx-auto max-w-xl overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8">
+        <SkillLight />
+        <div className="relative space-y-5">
+          <SkillVisual skill="voice" className="max-w-44" />
+          <h1 className="heading-caps text-2xl sm:text-3xl">{VOICE_MODE_LABEL.match}</h1>
+          <p className="text-base text-muted">
+            {VOICE_MODE_BLURB.match} You’re on {TIER_NAMES[tier]}. Stop if a note feels strained.
+          </p>
+          {engine.error && (
+            <p role="alert" className="rounded-lg bg-error/12 px-4 py-3 ring-1 ring-inset ring-error/30 text-sm text-error">
+              {engine.error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" size="lg" onClick={() => void begin()}>
+              <Play />
+              Start {total} notes
+            </Button>
+            <Button variant="ghost" size="lg" onClick={onExit}>
+              Back to voice
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -229,58 +238,42 @@ export function MatchSession({ tier, onExit }: { tier: Tier; onExit: () => void 
   const name = target != null ? midiLabel(target) : "…";
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-xl flex-col items-center justify-center gap-5 px-2 py-6">
-      <div className="flex w-full items-center justify-between text-[13px] text-muted">
-        <span>
-          Note <span className="tabular text-fg">{Math.min(index + 1, total)}</span> / {total}
-        </span>
-        <span className="tabular">
-          {live.correct} correct · {formatPercent(index ? live.correct / Math.max(index, 1) : 0)}
-        </span>
-      </div>
-      <ProgressBar value={progress} className="w-full" label="Progress" />
-
-      <div className="flex size-40 flex-col items-center justify-center rounded-full border border-line-strong bg-elevated">
-        <span className="text-[11px] uppercase tracking-[0.14em] text-muted">Sing</span>
-        <span className="mt-1 tabular text-[40px] font-semibold">{hints.showTargetName ? name : "♪"}</span>
-        {target != null && hints.showTargetName && (
-          <span className="mt-1 text-[11px] text-subtle">{round(midiToNote(target).frequency, 1)} Hz</span>
-        )}
-      </div>
-
-      <PitchMeter signedCents={liveCents} toleranceCents={hints.matchCents} active={listening} />
-
-      <div className="w-full max-w-sm space-y-2">
-        <MicMeter level={engine.level} peak={engine.level} gate={engine.gate} />
-        <p className="text-center text-[12px] text-muted">
-          Hearing:{" "}
-          <span className="tabular text-fg">
-            {engine.frame?.midi != null ? midiToNote(engine.frame.midi).name : "—"}
-          </span>
-          {liveCents != null && (
-            <span className="ml-2 tabular text-subtle">
-              {liveCents > 0 ? "+" : ""}
-              {round(liveCents)}¢
-            </span>
-          )}
+    <SessionStage
+      label={`Note ${Math.min(index + 1, total)} of ${total}`}
+      progress={progress}
+      tally={`${live.correct} correct`}
+      onEnd={finish}
+      footer={
+        hints.allowReplay && (
+          <Button onClick={() => void replay()}>
+            <Volume2 />
+            Hear it again
+          </Button>
+        )
+      }
+    >
+      <div className="text-center">
+        <p className="text-lg text-muted">{hints.showTargetName ? "Sing" : "Sing the note you hear"}</p>
+        <p className="mt-2 font-display text-6xl font-semibold tabular">
+          {hints.showTargetName ? name : <Mic2 className="mx-auto size-20 text-skill" aria-hidden />}
         </p>
       </div>
-
-      {flash && <p className="text-center text-[14px] font-medium text-fg">{flash}</p>}
-      {live.lastRt != null && flash?.startsWith("Excellent") && (
-        <p className="text-[12px] text-success">{formatMs(live.lastRt)}</p>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {hints.allowReplay && (
-          <Button variant="secondary" size="sm" onClick={() => void replay()}>
-            <Volume2 className="size-4" /> Replay tone
-          </Button>
+      <PitchMeter className="max-w-md" signedCents={liveCents} toleranceCents={hints.matchCents} active={listening} />
+      <p className="min-h-7 text-center text-lg font-semibold" role="status">
+        {flash}
+        {live.lastRt != null && flash?.startsWith("Excellent") && (
+          <span className="ml-2 font-normal text-muted tabular">{formatMs(live.lastRt)}</span>
         )}
-        <Button variant="ghost" size="sm" onClick={finish}>
-          <Square className="size-4" /> End
-        </Button>
+      </p>
+      <div className="w-full max-w-sm space-y-2">
+        <MicMeter level={engine.level} peak={engine.level} gate={engine.gate} />
+        <p className="text-center text-sm text-muted">
+          Hearing{" "}
+          <span className="font-semibold text-fg tabular">
+            {engine.frame?.midi != null ? midiToNote(engine.frame.midi).name : "nothing yet"}
+          </span>
+        </p>
       </div>
-    </div>
+    </SessionStage>
   );
 }

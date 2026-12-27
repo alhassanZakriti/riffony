@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { LoginForm } from "@/features/auth/login-form";
 import { Skeleton } from "@/components/ui/controls";
-import { auth } from "@/lib/auth/server";
+import { isSignedIn } from "@/lib/auth/is-signed-in";
+import { googleAuthEnabled } from "@/lib/env";
 
-export default function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ callbackUrl?: string }>;
-}) {
+/** `error` is added by the auth service when a Google sign-in fails on the way back. */
+type LoginParams = Promise<{ callbackUrl?: string; error?: string }>;
+
+export default function LoginPage({ searchParams }: { searchParams: LoginParams }) {
   return (
     <AuthShell>
       <Suspense fallback={<AuthFormSkeleton />}>
@@ -19,26 +19,27 @@ export default function LoginPage({
   );
 }
 
-async function LoginGate({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {
-  const { data: session } = await auth.getSession();
+async function LoginGate({ searchParams }: { searchParams: LoginParams }) {
+  const signedIn = await isSignedIn();
   const params = await searchParams;
   const callbackUrl =
     params.callbackUrl && params.callbackUrl.startsWith("/") && !params.callbackUrl.startsWith("//")
       ? params.callbackUrl
       : "/app";
 
-  if (session?.user) redirect(callbackUrl);
+  if (signedIn) redirect(callbackUrl);
 
-  const googleEnabled = process.env.ENABLE_GOOGLE_AUTH === "true";
-  return <LoginForm callbackUrl={callbackUrl} googleEnabled={googleEnabled} />;
+  return (
+    <LoginForm callbackUrl={callbackUrl} googleEnabled={googleAuthEnabled()} googleFailed={Boolean(params.error)} />
+  );
 }
 
 function AuthFormSkeleton() {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
+    <div className="space-y-5">
+      <Skeleton className="mx-auto h-16 w-60" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-12 w-full" />
       <Skeleton className="h-12 w-full" />
     </div>
   );

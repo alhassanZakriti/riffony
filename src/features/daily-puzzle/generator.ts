@@ -81,7 +81,7 @@ function buildNoteRecognition(date: string, rng: () => number, difficulty: Puzzl
       kind: "note-recognition",
       difficulty,
       title: "Name that note",
-      description: "Hear or see a note, then choose its pitch class.",
+      description: "Listen to a note, then choose its name.",
       estimatedSeconds: 45,
       prompt: "What is the name of this note?",
       content: {
@@ -116,7 +116,7 @@ function buildRhythm(date: string, rng: () => number, difficulty: PuzzleDifficul
       kind: "rhythm-recognition",
       difficulty,
       title: "Catch the rhythm",
-      description: "Listen to a short pattern and pick the matching description.",
+      description: "Listen to a short pattern, then pick what you heard.",
       estimatedSeconds: 50,
       prompt: "Which rhythmic pattern did you hear?",
       content: {
@@ -156,7 +156,7 @@ function buildTempo(date: string, rng: () => number, difficulty: PuzzleDifficult
       kind: "tempo-challenge",
       difficulty,
       title: "Guess the tempo",
-      description: "Internalize a short click track, then estimate the BPM.",
+      description: "Hear a few clicks, then say how fast they were.",
       estimatedSeconds: 60,
       prompt: "What tempo (BPM) was that?",
       content: {
@@ -192,7 +192,7 @@ function buildFretboard(date: string, rng: () => number, difficulty: PuzzleDiffi
       kind: "fretboard-challenge",
       difficulty,
       title: "Fretboard note",
-      description: "Identify the highlighted guitar note — conventional neck, low E on top.",
+      description: "Name the note marked on the neck. The low E string is on top.",
       estimatedSeconds: 55,
       prompt: `What note is on string ${string}, fret ${fret}?`,
       content: {
@@ -232,7 +232,7 @@ function buildMemory(date: string, rng: () => number, difficulty: PuzzleDifficul
       kind: "musical-memory",
       difficulty,
       title: "Remember the sequence",
-      description: "Watch a short note sequence, then pick it from the options.",
+      description: "A few notes appear, then vanish. Pick the ones you saw.",
       estimatedSeconds: 50,
       prompt: "Which sequence did you just see?",
       content: {
@@ -263,7 +263,7 @@ function buildEar(date: string, rng: () => number, difficulty: PuzzleDifficulty)
       kind: "ear-training",
       difficulty,
       title: "Same or different?",
-      description: "Listen carefully — are the two pitches identical?",
+      description: "Hear two notes and say if they match.",
       estimatedSeconds: 40,
       prompt: "Are these two notes the same pitch or different?",
       content: {

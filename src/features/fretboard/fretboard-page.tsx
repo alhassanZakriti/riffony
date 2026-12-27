@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { OnboardingCard } from "@/components/training/onboarding";
-import { TrainingAtmosphere } from "@/components/training/training-atmosphere";
 import { Skeleton } from "@/components/ui/controls";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
@@ -31,18 +30,15 @@ export function FretboardPage() {
     return (
       <div className="mx-auto max-w-3xl py-6">
         <OnboardingCard
-          title="Learn Fretboard"
+          skill="fretboard"
+          title="Fretboard"
           steps={[
-            "Active recall first: identify or find notes before answers are revealed.",
-            "Spaced repetition tracks every string/fret so weak spots return more often.",
-            "Stages unlock from mastery — not from completing a fixed number of sessions.",
-            "Octave shapes are a helper, not a substitute for knowing each note by name.",
+            "Each question asks you to name a note or find it on the neck. You answer first, then see it.",
+            "Positions you miss come back more often.",
+            "The next stage opens when you know the current one, however many sessions that takes.",
+            "Octave shapes help you get around, but aim to know each note by name.",
           ]}
           onContinue={() => {
-            setOnboarded("fretboard", true);
-            setShowIntro(false);
-          }}
-          onSkip={() => {
             setOnboarded("fretboard", true);
             setShowIntro(false);
           }}
@@ -52,8 +48,8 @@ export function FretboardPage() {
   }
 
   return (
-    <TrainingAtmosphere tone="violet">
+    <div className="skill-fretboard">
       <FretboardSession />
-    </TrainingAtmosphere>
+    </div>
   );
 }
