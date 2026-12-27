@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dumbbell, Gamepad2, Settings, X, type LucideIcon } from "lucide-react";
 import { BrandLockup } from "@/components/brand/logo";
+import { Glider } from "@/components/motion/glider";
 import { SkillIcon } from "@/components/ui/skill-icon";
 import { BRAND } from "@/lib/product/brand";
 import { SKILLS_META } from "@/lib/product/skills";
@@ -41,7 +42,10 @@ const tabClass = (active: boolean) =>
 
 function TabIcon({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
   return (
-    <span className={cn("flex h-7 w-12 items-center justify-center rounded-lg", active && "bg-elevated text-accent")}>
+    <span
+      data-current={active}
+      className={cn("flex h-7 w-12 items-center justify-center rounded-lg transition-colors", active && "text-accent")}
+    >
       <Icon className="size-5" />
     </span>
   );
@@ -143,8 +147,9 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="hold-still fixed inset-x-0 bottom-0 isolate z-40 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
     >
+      <Glider watch={pathname} className="rounded-lg bg-elevated" />
       {tab(HOME_ITEM)}
       <SheetTab
         label="Train"

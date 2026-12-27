@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Glider } from "@/components/motion/glider";
 import { cn } from "@/lib/utils";
 
 export interface SegmentOption<T extends string | number> {
@@ -46,8 +47,9 @@ export function Segmented<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("inline-flex flex-wrap gap-1 rounded-lg bg-bg p-1 ring-1 ring-inset ring-line", className)}
+      className={cn("relative isolate inline-flex flex-wrap gap-1 rounded-lg bg-bg p-1 ring-1 ring-inset ring-line", className)}
     >
+      <Glider watch={value} className="rounded-md bg-elevated shadow-[inset_0_0_0_1.5px_var(--accent)]" />
       {options.map((o, i) => {
         const selected = o.value === value;
         const unavailable = o.disabled || o.locked;
@@ -60,6 +62,7 @@ export function Segmented<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={selected}
+            data-current={selected}
             aria-disabled={unavailable || undefined}
             title={o.hint}
             tabIndex={selected ? 0 : -1}
@@ -68,7 +71,7 @@ export function Segmented<T extends string | number>({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md font-medium transition-colors",
               size === "sm" ? "h-9 px-2.5 text-xs" : "h-10 px-3.5 text-sm",
-              selected ? "bg-elevated text-fg shadow-[inset_0_0_0_1.5px_var(--accent)]" : "text-muted hover:text-fg",
+              selected ? "text-fg" : "text-muted hover:text-fg",
               unavailable && "cursor-not-allowed text-subtle hover:text-subtle",
             )}
           >

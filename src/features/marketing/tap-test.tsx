@@ -126,11 +126,11 @@ export function TapTest({ children }: { children: ReactNode }) {
             {children}
             {phase === "idle" && (
               <>
-                <p className="mt-5 max-w-lg text-lg text-muted">
+                <p className="rise mt-5 max-w-lg text-lg text-muted" style={{ ["--i" as string]: 8 }}>
                   RIFFONY trains the reflexes behind good playing. Try one now: four clicks at {BPM} BPM, then silence.
                   Tap the next eight beats yourself.
                 </p>
-                <Button variant="primary" size="lg" className="mt-7 max-sm:w-full" onClick={() => void start()}>
+                <Button variant="primary" size="lg" className="rise mt-7 max-sm:w-full" style={{ ["--i" as string]: 12 }} onClick={() => void start()}>
                   <Play />
                   Start the click
                 </Button>

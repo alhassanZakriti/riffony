@@ -4,13 +4,13 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[color,background-color,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-45 select-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 select-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         /** Raised: the darker lower edge collapses when pressed. */
         primary:
-          "bg-brand text-brand-fg shadow-[inset_0_-3px_0_var(--brand-edge)] hover:bg-brand-hover active:translate-y-px active:shadow-none",
+          "sheen bg-brand text-brand-fg shadow-[inset_0_-3px_0_var(--brand-edge)] hover:bg-brand-hover active:translate-y-px active:shadow-none",
         /** For use on a solid brand panel. */
         inverse: "bg-brand-fg text-brand hover:opacity-90 focus-visible:outline-brand-fg",
         secondary: "bg-elevated text-fg hover:bg-line",

@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { RotateCcw, Trophy } from "lucide-react";
+import { CountUp } from "@/components/motion/count-up";
+import { Strings } from "@/components/motion/strings";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/controls";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -42,16 +44,24 @@ export function SessionResults({
     { label: "Errors", value: String(record.errors) },
   ].filter((m) => m.ms !== null);
 
+  const best = record.previousBest != null && record.score > record.previousBest;
+
   return (
     <div className={cn(SKILL_BY_ID[record.category].className, "mx-auto max-w-2xl space-y-4 py-4 sm:py-8")}>
       <header className="relative overflow-hidden rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8">
         <SkillLight />
+        {/* The better the score, the harder the strings ring. */}
+        <Strings
+          strength={best ? 1 : record.score / 130}
+          delay={350}
+          className="absolute inset-x-0 bottom-0 text-skill [mask-image:linear-gradient(to_right,transparent_35%,black)]"
+        />
         <div className="relative">
           <h1 className="text-lg font-semibold">
             {EXERCISE_LABEL[record.exercise]}, {TIER_NAMES[record.tier]}
           </h1>
           <p className="mt-4 flex items-baseline gap-3">
-            <span className="score-in font-display text-6xl font-bold text-skill tabular">{record.score}</span>
+            <span className="score-in font-display text-6xl font-bold text-skill tabular"><CountUp value={record.score} /></span>
             <span className="text-lg text-muted">out of 100</span>
           </p>
           <p className="mt-2 text-lg text-muted" role="status">
@@ -70,7 +80,7 @@ export function SessionResults({
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
+      <dl className="rise grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
         {metrics.map((m) => (
           <div key={m.label} className="bg-surface p-4 max-sm:last:odd:col-span-2">
             <dt className="text-sm text-muted">{m.label}</dt>
@@ -82,8 +92,8 @@ export function SessionResults({
       <Card>
         <CardHeader title={<Caps>How your score adds up</Caps>} />
         <CardBody className="space-y-5">
-          {record.breakdown.map((c) => (
-            <div key={c.id}>
+          {record.breakdown.map((c, i) => (
+            <div key={c.id} style={{ ["--i" as string]: i }}>
               <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                 <span className="font-medium">{c.label}</span>
                 <span className="tabular font-semibold">{Math.round(c.value * 100)}</span>

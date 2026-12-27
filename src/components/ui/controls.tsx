@@ -30,7 +30,7 @@ export function Switch({
     >
       <span
         className={cn(
-          "inline-block size-5 rounded-full transition-transform",
+          "inline-block size-5 rounded-full transition-transform duration-300 ease-[var(--settle)]",
           checked ? "translate-x-[23px] bg-brand-fg" : "translate-x-[3px] bg-muted",
         )}
       />
@@ -140,7 +140,7 @@ export function ProgressBar({ value, className, tone = "accent", label }: { valu
       aria-valuenow={Math.round(value * 100)}
       className={cn("h-2 w-full overflow-hidden rounded-full bg-elevated", className)}
     >
-      <div className={cn("h-full rounded-full transition-[width] duration-300", tones[tone])} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+      <div className={cn("bar-fill h-full rounded-full transition-[width] duration-300", tones[tone])} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
     </div>
   );
 }
@@ -172,7 +172,7 @@ export function ProgressRing({ value, size = 56, stroke = 5, children, label }: 
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-xl bg-elevated motion-reduce:animate-none in-data-[reduced-motion=true]:animate-none", className)} />;
+  return <div className={cn("shimmer rounded-xl", className)} />;
 }
 
 export function Field({ label, description, children, className }: { label: string; description?: ReactNode; children: ReactNode; className?: string }) {

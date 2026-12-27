@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { BrandWordmark } from "@/components/brand/logo";
+import { Glider } from "@/components/motion/glider";
 import { ProgressBar } from "@/components/ui/controls";
 import { levelFromXp } from "@/features/gamification/xp";
 import { totalXp, useAppStore } from "@/lib/store";
@@ -40,7 +41,8 @@ export function Sidebar() {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-2" aria-label="Main">
+      <nav className="relative isolate flex-1 space-y-6 overflow-y-auto px-3 py-2" aria-label="Main">
+        <Glider watch={`${pathname} ${collapsed}`} className="mt-0! rounded-lg bg-elevated ring-1 ring-inset ring-line" />
         {NAV_GROUPS.map((group) => (
           <div key={group.id}>
             {group.label && !collapsed && <div className="mb-1 px-3 text-xs text-subtle">{group.label}</div>}
@@ -57,10 +59,11 @@ export function Sidebar() {
                       className={cn(
                         "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
                         collapsed && "justify-center",
-                        active ? "bg-elevated text-fg ring-1 ring-inset ring-line" : "text-muted hover:bg-surface hover:text-fg",
+                        active ? "text-fg" : "text-muted hover:bg-surface hover:text-fg",
                         item.skillClass,
                       )}
                       aria-current={active ? "page" : undefined}
+                      data-current={active}
                     >
                       <Icon className={cn("size-5 shrink-0", active && "text-skill")} />
                       {!collapsed && item.label}

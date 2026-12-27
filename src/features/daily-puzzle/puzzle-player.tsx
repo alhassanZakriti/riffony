@@ -8,6 +8,7 @@ import { TUNINGS } from "@/features/fretboard/engine/tuning";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { SkillIcon } from "@/components/ui/skill-icon";
+import { CountUp } from "@/components/motion/count-up";
 import { SkillLight, SkillVisual } from "@/components/training/skill-visual";
 import { toast } from "@/components/ui/toast";
 import { resumeAudio } from "@/lib/audio/context";
@@ -324,7 +325,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
         >
           <SkillLight />
           <div role="status" className="relative">
-            <div className="score-in font-display text-6xl font-bold text-skill tabular">{result.score}</div>
+            <div className="score-in font-display text-6xl font-bold text-skill tabular"><CountUp value={result.score} /></div>
             <p className="mt-1 text-base text-muted">out of 100</p>
             <h2 className="mt-5 font-display text-2xl font-semibold">
               {result.correct ? "You got it" : `It was ${result.correctLabel}`}

@@ -44,7 +44,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-line bg-bg">
+      <header className="hold-still sticky top-0 z-40 border-b border-line bg-bg">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 md:gap-8 px-4 sm:px-6">
           <Link href="/" onClick={close} aria-label={`${BRAND.name} home`} className="flex h-11 items-center">
             <BrandLockup height={16} />
@@ -106,13 +106,14 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             aria-label="Main"
             className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col bg-bg px-4 pt-4 pb-8 md:hidden"
           >
-            {LINKS.map((l) => (
+            {LINKS.map((l, i) => (
               <Link
                 key={l.href}
                 href={l.href}
                 onClick={close}
+                style={{ ["--i" as string]: i }}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className="flex min-h-14 items-center border-b border-line font-display text-xl font-semibold text-muted aria-[current=page]:text-fg"
+                className="rise flex min-h-14 items-center border-b border-line font-display text-xl font-semibold text-muted aria-[current=page]:text-fg"
               >
                 {l.label}
               </Link>

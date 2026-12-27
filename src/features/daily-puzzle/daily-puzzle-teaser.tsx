@@ -39,7 +39,7 @@ export function DailyPuzzleTeaser() {
   }, [today]);
 
   return (
-    <div className="grid gap-8 rounded-2xl border border-line bg-surface p-5 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-16">
+    <div className="reveal grid gap-8 rounded-2xl border border-line bg-surface p-5 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-16">
       <div>
         <h2 className="heading-caps text-3xl sm:text-4xl">Daily puzzle</h2>
         <p className="mt-4 max-w-lg text-lg text-muted">

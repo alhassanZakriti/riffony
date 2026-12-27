@@ -8,7 +8,7 @@ export function SkillLight({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 bg-[radial-gradient(90%_130%_at_100%_0%,color-mix(in_srgb,var(--skill)_34%,transparent),transparent_70%)]",
+        "skill-light pointer-events-none absolute inset-0 bg-[radial-gradient(90%_130%_at_100%_0%,color-mix(in_srgb,var(--skill)_34%,transparent),transparent_70%)]",
         className,
       )}
     />
@@ -132,7 +132,7 @@ const VISUALS: Record<Category, () => ReactNode> = {
 export function SkillVisual({ skill, className }: { skill: Category; className?: string }) {
   const Drawing = VISUALS[skill];
   return (
-    <svg viewBox="0 0 240 160" aria-hidden className={cn("h-auto w-full", className)}>
+    <svg viewBox="0 0 240 160" aria-hidden className={cn("skill-visual h-auto w-full", className)}>
       <Drawing />
     </svg>
   );

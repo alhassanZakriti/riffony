@@ -1,5 +1,7 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import { LitLink } from "@/components/motion/lit-link";
+import { RiseWords } from "@/components/motion/rise-words";
+import { Strings } from "@/components/motion/strings";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { DailyPuzzleTeaser } from "@/features/daily-puzzle/daily-puzzle-teaser";
@@ -33,15 +35,17 @@ export function LandingPage() {
     <>
       <TapTest>
         <h1 className="font-display text-4xl leading-[1.02] font-semibold sm:text-5xl xl:text-6xl">
-          Can you keep time when the click stops?
+          <RiseWords>Can you keep time when the click stops?</RiseWords>
         </h1>
       </TapTest>
 
-      <section id="features" className={`${section} pt-20 sm:pt-28`}>
+      <Strings className="mt-10 text-brand sm:mt-14" />
+
+      <section id="features" className={`${section} pt-12 sm:pt-16`}>
         <h2 className={heading}>Five skills</h2>
         <p className="mt-3 text-lg text-muted">Pick one and train it for a few minutes a day.</p>
         {/* Phones scroll sideways, with the next tile cut off at the edge. */}
-        <ul className="-mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
+        <ul className="reveal -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
           {SKILLS_META.map((s, i) => (
             <li
               key={s.id}
@@ -51,9 +55,9 @@ export function LandingPage() {
                 i < 2 ? "lg:col-span-3" : "lg:col-span-2",
               )}
             >
-              <Link
+              <LitLink
                 href={s.href}
-                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-skill"
+                className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface hover:border-skill"
               >
                 <div
                   className="flex h-48 items-center justify-center p-5 lg:h-60"
@@ -68,14 +72,14 @@ export function LandingPage() {
                   <h3 className="heading-caps text-xl">{s.name}</h3>
                   <p className="mt-1.5 text-base text-muted">{s.blurb}</p>
                 </div>
-              </Link>
+              </LitLink>
             </li>
           ))}
         </ul>
       </section>
 
       <section id="neck-run" className={section}>
-        <div className="grid overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[1.3fr_1fr] lg:items-center">
+        <div className="reveal grid overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[1.3fr_1fr] lg:items-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- a small, already optimised still */}
           <img
             src="/models/neck-run/poster.webp"
@@ -108,7 +112,7 @@ export function LandingPage() {
         <h2 className={heading}>How it works</h2>
         <div className="mt-8 grid gap-3 md:grid-cols-3 lg:gap-4">
           {HOW.map((s) => (
-            <div key={s.title} className="rounded-2xl border border-line bg-surface p-6">
+            <div key={s.title} className="reveal rounded-2xl border border-line bg-surface p-6">
               <h3 className="text-xl font-semibold text-balance">{s.title}</h3>
               <p className="mt-2 text-base text-muted">{s.blurb}</p>
             </div>

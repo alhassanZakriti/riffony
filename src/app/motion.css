@@ -1,0 +1,290 @@
+/*
+ * Motion for the whole app. One curve that starts fast and settles slowly, and a few named moves.
+ * Every base style is the finished state, so with motion off nothing is hidden or missing.
+ * Timed exercises stay still while they run.
+ */
+:root {
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes rise-word {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fill {
+  from {
+    width: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.62;
+    transform: scale(1.12);
+  }
+}
+
+/* Arrives once. --i sets its place in the order. */
+.rise {
+  animation: rise 620ms var(--settle) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.rise-word {
+  display: inline-block;
+  overflow: clip;
+  /* Room for descenders, without changing the line height. */
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+  vertical-align: top;
+}
+.rise-word > span {
+  display: inline-block;
+  animation: rise-word 900ms var(--settle) backwards;
+  animation-delay: calc(80ms + var(--i) * 60ms);
+}
+
+/* A bar fills to its value when it first appears. */
+.bar-fill {
+  animation: fill 900ms var(--settle) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+}
+
+/* Loading placeholders. */
+.shimmer {
+  background: linear-gradient(100deg, transparent 40%, var(--line) 50%, transparent 60%) 0 0 / 200% 100% var(--elevated);
+  animation: shimmer 1.8s linear infinite;
+}
+
+.skill-light {
+  transform-origin: 100% 0;
+  animation: breathe 9s ease-in-out infinite;
+}
+
+/* translate, not transform: some of these shapes carry a transform of their own. */
+.skill-visual > * {
+  animation: skill-visual 700ms var(--settle) backwards;
+}
+@keyframes skill-visual {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+.skill-visual > :nth-child(2) { animation-delay: 60ms; }
+.skill-visual > :nth-child(3) { animation-delay: 120ms; }
+.skill-visual > :nth-child(4) { animation-delay: 180ms; }
+.skill-visual > :nth-child(5) { animation-delay: 240ms; }
+.skill-visual > :nth-child(n + 6) { animation-delay: 300ms; }
+
+/* The highlight that slides between choices. */
+.glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition:
+    transform 420ms var(--settle),
+    width 420ms var(--settle),
+    height 420ms var(--settle);
+}
+
+/* Cards that catch the light. */
+.lit {
+  transition:
+    transform 500ms var(--settle),
+    background-color 200ms,
+    border-color 200ms;
+}
+.lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    20rem circle at var(--lx, 50%) var(--ly, 0%),
+    color-mix(in oklab, var(--skill, var(--accent)) 20%, transparent),
+    transparent 70%
+  );
+  transition: opacity 350ms;
+}
+@media (hover: hover) {
+  .lit:hover {
+    transform: translateY(-3px);
+  }
+  .lit:hover::after {
+    opacity: 1;
+  }
+}
+.lit:active {
+  transform: scale(0.985);
+}
+
+/* The main button: a band of light crosses it as you reach for it. */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.42) 50%, transparent 62%);
+  transform: translateX(-100%);
+}
+@media (hover: hover) {
+  .sheen:hover::before {
+    transform: translateX(100%);
+    transition: transform 750ms var(--settle);
+  }
+}
+
+/* Sections come in with the scroll. Browsers without scroll timelines just show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-reduced-motion="true"]) .reveal {
+      animation: reveal linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 22rem);
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.97);
+  }
+}
+
+/* Sheets slide away as well as in. */
+dialog.sheet {
+  transform: translateY(100%);
+  transition:
+    transform 380ms var(--settle),
+    overlay 380ms allow-discrete,
+    display 380ms allow-discrete;
+}
+dialog.sheet[open] {
+  transform: none;
+}
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.7);
+  opacity: 0;
+  transition:
+    opacity 300ms,
+    overlay 380ms allow-discrete,
+    display 380ms allow-discrete;
+}
+dialog.sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.sheet[open] {
+    transform: translateY(100%);
+  }
+  dialog.sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Moving between pages. Menus are held still, above the page. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.page) {
+  animation: fade 110ms ease-in both reverse;
+}
+::view-transition-new(.page) {
+  animation: rise 420ms var(--settle) 70ms both;
+}
+::view-transition-group(.page) {
+  animation: none;
+}
+.hold-still {
+  view-transition-name: menu;
+}
+::view-transition-group(menu) {
+  z-index: 10;
+  animation: none;
+}
+::view-transition-old(menu) {
+  display: none;
+}
+::view-transition-new(menu) {
+  animation: none;
+}
+
+[data-reduced-motion="true"] :is(.rise, .rise-word > span, .bar-fill, .shimmer, .skill-light, .skill-visual > *) {
+  animation: none !important;
+}
+[data-reduced-motion="true"] :is(.lit, .glider, .sheen::before),
+[data-reduced-motion="true"] .sheen::before {
+  transition: none !important;
+}
+[data-reduced-motion="true"] .lit {
+  transform: none;
+}
+[data-reduced-motion="true"] .sheen::before {
+  display: none;
+}
+[data-reduced-motion="true"]::view-transition-old(*),
+[data-reduced-motion="true"]::view-transition-new(*),
+[data-reduced-motion="true"]::view-transition-group(*) {
+  animation: none !important;
+}
+[data-reduced-motion="true"]::view-transition-old(*) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .rise-word > span,
+  .bar-fill,
+  .shimmer,
+  .skill-light,
+  .skill-visual > * {
+    animation: none !important;
+  }
+  .lit {
+    transform: none !important;
+  }
+  .sheen::before {
+    display: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+}

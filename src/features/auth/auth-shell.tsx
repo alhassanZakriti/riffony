@@ -11,7 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div className="fixed inset-0 -z-10 hidden opacity-45 blur-[6px] sm:block" aria-hidden>
         <LaneBackdrop mode="once" />
       </div>
-      <div className="w-full max-w-[464px] px-5 pt-6 pb-10 sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-10">
+      <div className="rise w-full max-w-[464px] px-5 pt-6 pb-10 sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-10">
         <Link
           href="/"
           aria-label={`${BRAND.name} home`}

@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { ChevronRight, Flame, Play } from "lucide-react";
 import { ScoreChart } from "@/components/dashboard/score-chart";
+import { CountUp } from "@/components/motion/count-up";
+import { LitLink } from "@/components/motion/lit-link";
 import { Caps } from "@/components/training/caps";
 import { SkillLight, SkillVisual } from "@/components/training/skill-visual";
 import { ButtonLink } from "@/components/ui/button";
@@ -52,14 +53,15 @@ export function DashboardView() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <h1 className="font-display pb-2 text-2xl font-bold sm:text-3xl">
+      <h1 className="rise font-display pb-2 text-2xl font-bold sm:text-3xl">
         {isNew ? "Welcome" : "Welcome back"}
         {name && `, ${name}`}
       </h1>
 
       <section
         aria-labelledby="next-heading"
-        className={cn(skill.className, "@container relative overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-line")}
+        style={{ ["--i" as string]: 1 }}
+        className={cn(skill.className, "rise @container relative overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-line")}
       >
         <SkillLight />
         <div className="relative grid gap-6 p-6 sm:p-8 @2xl:grid-cols-[1fr_18rem] @2xl:items-center @2xl:gap-10">
@@ -84,7 +86,7 @@ export function DashboardView() {
         puzzle={puzzleDone ? `Done, ${Math.round(puzzleDone.score)} out of 100` : "Ready to play"}
       />
 
-      <section aria-labelledby="skills-heading" className="py-4">
+      <section aria-labelledby="skills-heading" className="rise py-4" style={{ ["--i" as string]: 3 }}>
         <h2 id="skills-heading" className="heading-caps mb-3 text-lg">
           Your skills
         </h2>
@@ -95,9 +97,9 @@ export function DashboardView() {
         </ul>
       </section>
 
-      <Link
+      <LitLink
         href="/neck-run"
-        className="flex items-center gap-4 overflow-hidden rounded-xl bg-surface pr-5 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
+        className="group flex items-center gap-4 overflow-hidden rounded-xl bg-surface pr-5 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a small, already optimised still */}
         <img
@@ -106,17 +108,17 @@ export function DashboardView() {
           width={1280}
           height={560}
           loading="lazy"
-          className="h-28 w-32 shrink-0 object-cover sm:w-64"
+          className="h-28 w-32 shrink-0 object-cover transition-transform duration-700 ease-[var(--settle)] group-hover:scale-105 motion-reduce:transform-none sm:w-64"
         />
         <span className="min-w-0 flex-1 py-4">
           <span className="heading-caps block text-base">Neck Run</span>
           <span className="mt-1 block text-sm text-muted">Fly the fretboard in 3D and find each note in time.</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
-      </Link>
+      </LitLink>
 
       {!isNew && (
-        <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <div className="reveal grid gap-4 xl:grid-cols-[1.4fr_1fr]">
           <Card className="min-w-0">
             <CardHeader title={<Caps>Last 30 days</Caps>} description="Average score on each day you trained." />
             <CardBody>
@@ -168,7 +170,7 @@ function Today({ sessions, goal, puzzle }: { sessions: SessionRecord[]; goal: nu
   const week = dailySeries(sessions, 7);
 
   return (
-    <section aria-label="Today" className="@container">
+    <section aria-label="Today" className="rise @container" style={{ ["--i" as string]: 2 }}>
       <div className="grid gap-3 @2xl:grid-cols-3">
         <Card className="p-5">
           <div className="flex items-baseline justify-between gap-3">
@@ -204,7 +206,7 @@ function Today({ sessions, goal, puzzle }: { sessions: SessionRecord[]; goal: nu
           </ol>
         </Card>
 
-        <Link
+        <LitLink
           href="/daily-puzzle"
           className="flex items-center gap-3 rounded-xl bg-surface p-5 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
         >
@@ -213,7 +215,7 @@ function Today({ sessions, goal, puzzle }: { sessions: SessionRecord[]; goal: nu
             <span className="mt-1 block text-sm text-muted">{puzzle}</span>
           </span>
           <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
-        </Link>
+        </LitLink>
       </div>
     </section>
   );
@@ -232,13 +234,13 @@ function SkillTile({ id, sessions }: { id: Category; sessions: SessionRecord[] }
         "max-sm:last:col-span-2 sm:col-span-2 sm:nth-[-n+2]:col-span-3 xl:col-span-1 xl:nth-[-n+2]:col-span-1",
       )}
     >
-      <Link
+      <LitLink
         href={skill.href}
         className="flex h-full flex-col rounded-xl bg-surface p-4 ring-1 ring-inset ring-line transition-colors hover:bg-elevated sm:p-5"
       >
         <span className="flex items-start justify-between gap-2">
           <SkillIcon skill={skill} />
-          {average != null && <span className="font-display text-2xl font-bold tabular">{average}</span>}
+          {average != null && <span className="font-display text-2xl font-bold tabular"><CountUp value={average} /></span>}
         </span>
         <span className="mt-4 block text-base font-semibold">{skill.name}</span>
         <span className="mt-1 hidden text-sm text-muted sm:block">{skill.blurb}</span>
@@ -251,7 +253,7 @@ function SkillTile({ id, sessions }: { id: Category; sessions: SessionRecord[] }
         ) : (
           <ProgressBar value={average / 100} label={`${skill.name} recent average`} tone="skill" className="mt-2" />
         )}
-      </Link>
+      </LitLink>
     </li>
   );
 }

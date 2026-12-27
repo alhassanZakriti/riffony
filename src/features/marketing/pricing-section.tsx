@@ -7,7 +7,7 @@ export function PricingSection({ id = "pricing", as: Heading = "h2" }: { id?: st
   if (!BILLING.enabled || BILLING.plans.length === 0) {
     return (
       <section id={id} className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-20 sm:px-6 sm:pb-28">
-        <div className="grid gap-8 rounded-2xl bg-brand p-6 text-brand-fg sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
+        <div className="reveal grid gap-8 rounded-2xl bg-brand p-6 text-brand-fg sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
           <div>
             <Heading className="heading-caps text-3xl sm:text-4xl">
               {BILLING.earlyAccess.title}

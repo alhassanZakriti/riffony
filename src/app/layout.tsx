@@ -3,6 +3,7 @@ import { Archivo } from "next/font/google";
 import { AppProviders } from "@/components/providers/app-providers";
 import { BRAND } from "@/lib/product/brand";
 import "./globals.css";
+import "./motion.css";
 
 /** One family, two widths: normal for text, wide for headings and scores. */
 const archivo = Archivo({
