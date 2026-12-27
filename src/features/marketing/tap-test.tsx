@@ -20,6 +20,8 @@ const BPM = 100;
 const INTERVAL = 60_000 / BPM;
 const HEARD = 4;
 const SILENT = 8;
+/** People keep tapping past the last beat, so the result ignores taps for this long. */
+const SETTLE_MS = 1000;
 
 type Phase = "idle" | "listen" | "tap" | "done";
 
@@ -33,7 +35,9 @@ export function TapTest({ children }: { children: ReactNode }) {
   const [marks, setMarks] = useState<number[]>([]);
   const [result, setResult] = useState<TempoAnalysis | null>(null);
   const [failed, setFailed] = useState(false);
+  const [settling, setSettling] = useState(false);
 
+  const stage = useRef<HTMLElement>(null);
   const scheduler = useRef<LookaheadScheduler | null>(null);
   const timers = useRef<number[]>([]);
   const expected = useRef<number[]>([]);
@@ -61,6 +65,7 @@ export function TapTest({ children }: { children: ReactNode }) {
       expected.current = Array.from({ length: SILENT }, (_, i) => at(HEARD + i));
       setMarks([]);
       setResult(null);
+      setSettling(false);
       setBeat(0);
       setPhase("listen");
 
@@ -85,7 +90,9 @@ export function TapTest({ children }: { children: ReactNode }) {
           ),
         );
         setPhase("done");
+        setSettling(true);
       });
+      later(at(HEARD + SILENT - 1) + INTERVAL * 0.6 + SETTLE_MS, () => setSettling(false));
     } catch {
       clear();
       setPhase("idle");
@@ -106,6 +113,24 @@ export function TapTest({ children }: { children: ReactNode }) {
     e.preventDefault();
     if (!e.repeat) tap(e.timeStamp || performance.now());
   }, running);
+
+  // The space bar scrolls the page, so it does nothing while you play or just after, or while still held.
+  useEffect(() => {
+    if (phase === "idle") return;
+    const hold = (e: KeyboardEvent) => {
+      if (e.code === "Space" && (running || settling || e.repeat)) e.preventDefault();
+    };
+    window.addEventListener("keydown", hold);
+    window.addEventListener("keyup", hold);
+    return () => {
+      window.removeEventListener("keydown", hold);
+      window.removeEventListener("keyup", hold);
+    };
+  }, [phase, running, settling]);
+
+  useEffect(() => {
+    if (phase === "done") stage.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [phase]);
 
   const heardEnough = result != null && result.hits.length >= SILENT / 2;
   const ms = result ? Math.round(result.meanAbsDeviation) : 0;
@@ -136,8 +161,9 @@ export function TapTest({ children }: { children: ReactNode }) {
 
   return (
     <section
+      ref={stage}
       aria-label="Timing test"
-      className="skill-tempo relative flex min-h-[min(calc(100svh-4rem),46rem)] flex-col overflow-hidden border-b border-line"
+      className="skill-tempo relative scroll-mt-16 flex min-h-[min(calc(100svh-4rem),46rem)] flex-col overflow-hidden border-b border-line"
     >
       <div className={phase === "idle" ? "contents" : "sr-only"}>
         {phase === "idle" && (
@@ -224,7 +250,7 @@ export function TapTest({ children }: { children: ReactNode }) {
                     after the clicks stop.
                   </p>
                 )}
-                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <div className={cn("mt-6 flex flex-wrap justify-center gap-2", settling && "pointer-events-none")}>
                   {heardEnough && (
                     <>
                       <ButtonLink
