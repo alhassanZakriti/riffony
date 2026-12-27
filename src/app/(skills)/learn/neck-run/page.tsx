@@ -8,8 +8,8 @@ export default function Page() {
   return (
     <SkillPage
       className="skill-fretboard"
-      title="Neck Run, a guitar note game"
-      lead="Fly down a guitar neck in 3D and steer onto the string that has the called note before the gate arrives."
+      title="Neck Run: a guitar note game in your browser"
+      lead="A note is called. Steer onto the string that has it before the gate reaches you."
       guide={neckRunGuide}
     >
       <SkillPreviewCard path="/neck-run" action="Play Neck Run free">

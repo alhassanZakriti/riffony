@@ -4,71 +4,67 @@ export const voiceGuide: SkillGuide = {
   path: "/voice",
   sections: [
     {
-      heading: "How to practice singing in tune",
-      steps: [
-        "Listen to the tone all the way through before you make a sound.",
-        "Hum it first, then open to “ah” on the same pitch.",
-        "Watch where your voice sits: above the target line, below it or on it.",
-        "Slide slowly until you land, and hold it there for a breath.",
-      ],
-      text: ["Sing at a volume you’d talk at. Loud singing hides the small adjustments you’re trying to learn."],
-    },
-    {
-      heading: "Why seeing your pitch helps",
+      heading: "How the pitch test works",
       text: [
-        "From the inside, your voice sounds different: you hear it through your bones as well as the air. That makes it hard to tell slightly flat from right. A line on a screen gives you a second opinion while you’re still singing, so you can fix the note rather than hear about it later.",
-        "Pitch is measured in cents, with 100 cents between two neighboring piano keys. The first level counts you as matched within 45 cents, and the last one within 18.",
+        "Riffony gives you a pitch. You sing it, and then you see how close you came. Your browser will ask to use the microphone, because the test has to hear you. The audio is processed in your browser.",
       ],
     },
     {
-      heading: "What you can train",
-      points: [
-        { title: "Pitch matching", text: "Hear a tone and sing it back in the same octave. Everyone starts here." },
-        { title: "Holding steady", text: "Keep one note from drifting, which is what makes long notes sound sure." },
-        { title: "Intervals and scales", text: "Sing the jump from one note to another, then whole scales in different keys." },
-        { title: "Melodies from memory", text: "Hear a short phrase, then sing it with nothing to follow." },
+      heading: "What cents mean",
+      text: [
+        "A cent is a small unit for measuring pitch. There are 100 cents in one half step, which is the distance of one fret on your guitar. There are 1,200 in an octave. So if you are 50 cents off, you are halfway to the next fret. If you are 10 cents off, you are one tenth of the way there.",
       ],
-      text: ["Warm-ups and a range finder are there too. New exercises open as your pitch matching improves."],
     },
     {
-      heading: "Ten minutes, three times a week",
+      heading: "Why guitar players should sing",
+      text: [
+        "When you can sing a note, you have a clear idea of it before your fingers move. That helps when you work out a melody, bend a string up to a target note, or add a backing vocal.",
+      ],
+    },
+    {
+      heading: "Try this with one string",
       steps: [
-        "Two minutes: hum up and down, gently, in the middle of your voice.",
-        "Four minutes: pitch matching. Don’t chase notes that feel too high or too low.",
-        "Two minutes: hold one comfortable note and keep the line flat.",
-        "Two minutes: sing one line of a song you know, then check its first and last notes.",
+        "Play your open D string and let it ring.",
+        "Hum the note, in whatever octave feels easy.",
+        "Stop the string and keep humming.",
+        "Play it again. Did you drift?",
       ],
     },
     {
-      heading: "What pulls you off pitch",
+      heading: "Common mistakes",
       points: [
-        { title: "Running out of breath", text: "Notes sag at the end of a phrase. Breathe earlier, and take shorter phrases at first." },
-        { title: "Picking the wrong octave", text: "If a note feels impossible, you may be aiming an octave too high or low. Choose the one that’s easy to reach." },
-        { title: "Scooping up to every note", text: "Hear the pitch in your head first, then start on it." },
+        { title: "Starting before you listen", text: "Hear the pitch in your head first." },
+        { title: "Sliding around", text: "Pick a note and hold it." },
+        { title: "Singing too quietly", text: "Use a relaxed, normal voice in a quiet room." },
+        { title: "Changing everything after one miss", text: "Look at several tries, not one." },
       ],
     },
   ],
   questions: [
     {
-      q: "Can anyone learn to sing in tune?",
-      a: "Most people can get better at it. True tone deafness is rare. More often, people hear the note well and need practice at making their voice go there.",
+      q: "How do I test whether I can sing in tune?",
+      a: "Listen to one pitch, sing it, and measure the gap. That is what this test does. Repeat it with several notes to get a fairer picture.",
     },
     {
-      q: "Do I need a special microphone?",
-      a: "No. The one in your phone or laptop is enough. Use headphones if you can, so the microphone hears you and not the tone.",
+      q: "How many cents off still sounds in tune?",
+      a: "There is no single cutoff. It depends on the note’s length, the music around it, and the listener. Use your own past scores as the thing to beat.",
+    },
+    {
+      q: "Why can’t I sing in tune?",
+      a: "There can be several reasons. You may be starting too soon, reaching for a note outside your comfortable range, or losing the pitch as you hold it. Try an easier note and listen longer. This test measures how close you sang. It is not a diagnosis.",
     },
     {
       q: "Is my singing recorded?",
-      a: "No. Your pitch is worked out in the browser, and the sound never leaves your device.",
-    },
-    {
-      q: "I play guitar. Why train my voice?",
-      a: "If you can sing a note, you can check it on the neck. It makes learning songs by ear and finding harmonies much easier.",
+      a: "No. Your sound is never recorded, stored or sent. Only your scores are saved. The privacy policy has the details.",
     },
   ],
-  related: ["/notes", "/tuner", "/daily-puzzle"],
+  related: [
+    { path: "/notes", text: "Play back a note you hear" },
+    { path: "/tuner", text: "Tune your guitar first" },
+    { path: "/privacy", text: "How Riffony handles your microphone" },
+  ],
   signUp: {
     heading: "Sing your first note",
-    text: "Create a free account, allow the microphone and see how close you land. Nobody else can hear it.",
+    text: "Create a free account, allow the microphone and see how close you land. Your sound stays on your device.",
   },
 };

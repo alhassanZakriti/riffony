@@ -4,89 +4,64 @@ export const fingersGuide: SkillGuide = {
   path: "/fingers",
   sections: [
     {
-      heading: "Three exercises with your guitar",
-      text: ["Play these slowly and evenly. If a finger tenses up or lifts high off the strings, slow down."],
-      points: [
-        {
-          title: "The spider",
-          text: "Put fingers 1, 2, 3 and 4 on frets 5, 6, 7 and 8 of the low E string, one note each. Move to the next string without lifting a finger until its next note is due.",
-        },
-        {
-          title: "Awkward pairs",
-          text: "On one string, alternate only fingers 3 and 4 for 30 seconds, then 2 and 4. These pairs are the least independent for most people, so they gain the most.",
-        },
-        {
-          title: "Thumb against fingers",
-          text: "With your picking hand, keep the thumb steady on the low E string. Add index, middle and ring on the G, B and high E strings, one per beat, without letting the thumb wobble.",
-        },
-      ],
-    },
-    {
-      heading: "What the finger trainer adds",
-      steps: [
-        "A finger is called, on your left or right hand.",
-        "On a phone, tap that finger’s pad. On a computer, press its key.",
-        "Speed only counts when you use the right finger, so guessing doesn’t help.",
-      ],
+      heading: "How the finger game works",
       text: [
-        "It works on the step before the guitar: getting the message to the right finger quickly. The time you’re given shrinks from 1.8 seconds at the first level to under a second at the last. You can train both hands, one hand or a single finger.",
-        "A phone can’t see which finger touched the screen, so that part relies on you being honest.",
+        "You get a cue for one finger. You answer with that finger, then see if you were right. On a phone, you tap that finger’s pad. On a computer, you press its key. It works for either hand, so your fretting and picking hands both get a turn. Levels open on scores, not hours.",
       ],
     },
     {
-      heading: "Finger names you’ll see",
-      text: ["Guitar music labels the two hands differently. The trainer uses the picking-hand letters."],
-      table: {
-        caption: "Finger names for each hand",
-        head: ["Finger", "Fretting hand", "Picking hand"],
-        rows: [
-          ["Thumb", "T", "P"],
-          ["Index", "1", "I"],
-          ["Middle", "2", "M"],
-          ["Ring", "3", "A"],
-          ["Pinky", "4", "C"],
-        ],
-      },
-    },
-    {
-      heading: "Why some fingers copy each other",
+      heading: "Why finger independence helps your playing",
       text: [
-        "Your ring and little fingers share tendons and muscle with their neighbors, so a bit of shared movement is normal and never fully goes away. What practice improves is control: a smaller movement in the fingers that should stay still, and a quicker, cleaner start in the one you want.",
+        "Chord changes and fast lines ask for one clear decision after another: this finger, now. When the wrong finger jumps in, the change gets messy. A game strips that decision down to its simplest form, so you can notice which fingers you mix up. Then you take that to the guitar.",
       ],
     },
     {
-      heading: "A five-minute daily routine",
+      heading: "Know your finger numbers",
+      text: [
+        "On the fretting hand, guitar music numbers the fingers 1 for index, 2 for middle, 3 for ring, and 4 for pinky. Fingerstyle music often labels the picking hand p for thumb, i for index, m for middle, and a for ring.",
+      ],
+    },
+    {
+      heading: "Try this on your guitar",
       steps: [
-        "One minute: open and close both hands gently until they’re warm.",
-        "One minute: the finger trainer on your weaker hand.",
-        "Two minutes: the spider, with a metronome at 60 BPM and one note per click.",
-        "One minute: your worst pair of fingers, at whatever speed stays relaxed.",
+        "Start at fret 5 on any string, with one finger per fret up to fret 8.",
+        "Play fingers 1, 2, 3, 4, slowly and evenly.",
+        "Change the order to 1, 3, 2, 4.",
+        "Then try 4, 2, 3, 1. Say each number as you play it.",
       ],
     },
     {
       heading: "Common mistakes",
       points: [
-        { title: "Going fast too soon", text: "You end up practicing the unevenness. Add 5 BPM only when it sounds clean." },
-        { title: "Squeezing the neck", text: "Press just hard enough for the note to ring. Extra pressure ties your fingers together." },
-        { title: "Playing through pain", text: "Tired is fine; sharp pain, tingling or numbness isn’t. Stop, and see a doctor if it keeps coming back." },
+        { title: "Going for speed first", text: "A fast wrong finger is still wrong." },
+        { title: "Letting idle fingers fly away", text: "Keep them close to the strings." },
+        { title: "Only working your strong hand", text: "Switch hands often." },
       ],
     },
   ],
   questions: [
     {
-      q: "How long until I notice a difference?",
-      a: "It varies from person to person. Short daily practice helps more than one long session, and you’ll usually notice cleaner chord changes before you notice speed.",
+      q: "Do I need a guitar for this?",
+      a: "No. Tap the pads on a phone, or press keys on a computer. A phone can’t tell which finger touched it, so that part is up to you.",
     },
     {
-      q: "Do finger strengtheners help?",
-      a: "Playing guitar needs little strength. Timing and relaxation matter more, so a few minutes of slow, clean exercises are a better use of your time.",
+      q: "Why do my ring finger and pinky move together?",
+      a: "Those two fingers are naturally linked in the hand, so many players notice it. Slow, single-finger patterns are a good way to work on moving one at a time.",
     },
     {
-      q: "Can I train without a guitar?",
-      a: "You can train the reaction part anywhere with the finger trainer. You still need the guitar for pressure, stretch and sound.",
+      q: "Should I always use one finger per fret?",
+      a: "No. It is a useful starting position for single-note lines. Chords, stretches, and bends often call for something else.",
+    },
+    {
+      q: "Is it okay to use a different finger from the usual one?",
+      a: "Often, yes. If the notes ring clearly and you can reach the next shape in time, it can be a good choice. In this game, though, use the finger you are asked for.",
     },
   ],
-  related: ["/tempo", "/fretboard", "/neck-run"],
+  related: [
+    { path: "/tempo", text: "Keep a steady beat after the click stops" },
+    { path: "/notes", text: "Play notes on your own guitar" },
+    { path: "/", name: "Timing test", text: "Test your timing, with no account" },
+  ],
   signUp: {
     heading: "See how quickly each finger answers",
     text: "Create a free account to train all ten fingers and track your speed and accuracy over time.",

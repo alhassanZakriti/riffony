@@ -42,8 +42,8 @@ export function TunerPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader
-        title="Online guitar tuner"
-        description="Pluck a string and match the middle line. Your microphone sound stays on this device."
+        title="Free online guitar tuner"
+        description="Turn on the microphone, choose your tuning, and play one string at a time. Your sound stays on this device."
       />
       {hydrated ? <Tuner /> : <Skeleton className="h-[57rem] rounded-xl sm:h-[54rem]" />}
     </div>

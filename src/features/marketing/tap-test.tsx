@@ -195,7 +195,7 @@ export function TapTest({ children, intro }: { children: ReactNode; intro: strin
                 <p className="mt-3 min-h-5 text-sm text-muted" role={failed ? "alert" : undefined}>
                   {failed
                     ? "Your browser wouldn’t play sound. Check it isn’t blocked, then try again."
-                    : "Turn your sound on."}
+                    : "No account needed. Turn your sound on."}
                 </p>
               </>
             )}

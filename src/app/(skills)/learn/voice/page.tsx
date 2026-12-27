@@ -9,8 +9,8 @@ export default function Page() {
   return (
     <SkillPage
       className="skill-voice"
-      title="Learn to sing in tune"
-      lead="Hear a note, sing it back and see how close you land. Your voice stays on your device."
+      title="Singing pitch accuracy test for guitar players"
+      lead="Sing the pitch you are given and see how close you land, measured in cents. You don’t need to be a singer."
       guide={voiceGuide}
     >
       <SkillPreviewCard path="/voice" action="Start training your voice">

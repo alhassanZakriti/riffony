@@ -4,89 +4,94 @@ export const fretboardGuide: SkillGuide = {
   path: "/fretboard",
   sections: [
     {
-      heading: "How to use the fretboard trainer",
-      steps: [
-        "Look at the dot on the neck and decide which note it is before you touch anything.",
-        "Pick the name. You see at once if you were right, and the correct note is marked on the neck.",
-        "Say the note out loud and play it on your own guitar if it’s nearby.",
-        "Keep going. With an account, the positions you miss come back more often than the ones you know.",
-      ],
+      heading: "How the fretboard quiz works",
       text: [
-        "You start with the natural notes on the low E string. When you know about 70% of a stage, the next one opens: the A string, then D and G, then B and high E, and finally the whole neck mixed up.",
+        "Each question gives you a string and a fret. You choose the note from the letter buttons, then see whether you were right. The 5 free questions stay on the Low E string and use natural notes only.",
+        "With an account, a full session is 20 questions unless you change the length, and the notes you miss come back. Later stages add the other strings and ask you to find notes and octaves on the neck.",
       ],
     },
     {
-      heading: "Start with these two strings",
+      heading: "Start with the natural notes",
       text: [
-        "Most barre chords and scale shapes are named from a note on the low E or A string, so these two pay off first. Here is where the natural notes sit.",
+        "There are 12 notes, but only seven have plain letter names: A, B, C, D, E, F, and G. Learn those first.",
       ],
       table: {
-        caption: "Natural notes on the two lowest strings, by fret",
-        head: ["Note", "Low E string", "A string"],
-        rows: [
-          ["E", "Open and 12", "7"],
-          ["F", "1", "8"],
-          ["G", "3", "10"],
-          ["A", "5", "Open and 12"],
-          ["B", "7", "2"],
-          ["C", "8", "3"],
-          ["D", "10", "5"],
-        ],
+        caption: "Natural notes on the Low E string in standard tuning",
+        head: ["Fret", "0", "1", "3", "5", "7", "8", "10", "12"],
+        rows: [["Note", "E", "F", "G", "A", "B", "C", "D", "E"]],
       },
+      after: [
+        "Most natural notes are two frets apart. The two exceptions are E to F and B to C, which are one fret apart. Remember those two half steps and you can work out any string from its open note.",
+      ],
     },
     {
-      heading: "Why answering first works",
+      heading: "Use the 12th fret",
       text: [
-        "Looking at a fretboard chart feels like learning, but the chart is doing the remembering. Pulling the answer out of your own head is what makes it stick, even when you get it wrong. That’s why nothing here shows you the note until you commit to one.",
-        "You also need less than you’d think. Open to the 12th fret is 78 positions, and after the 12th fret everything repeats an octave higher. Learn two strings well and octave shapes give you most of the rest.",
+        "At fret 12, every string reaches its open note again, one octave higher. From there the pattern repeats. Low E, fret 1 is F, so Low E, fret 13 is F too. Learn frets 0 to 11 and you know the names above them.",
       ],
     },
     {
-      heading: "A four-week plan, five minutes a day",
+      heading: "Find octaves with one shape",
+      text: [
+        "From a note on the Low E string, go two strings over and two frets up. That’s the same note, one octave higher. Low E, fret 3 is G, and D string, fret 5 is G. The same shape works from the A string to the G string: A string, fret 3 is C, and G string, fret 5 is C.",
+        "Starting on the D or G string, go up three frets instead of two, because of how the B string is tuned. D string, fret 2 is E, and B string, fret 5 is E.",
+      ],
+    },
+    {
+      heading: "Sharps and flats: one fret, two names",
+      text: [
+        "The note between F and G is called F sharp or G flat. On the Low E string it’s at fret 2. Both names mean the same fret. The song’s key usually decides which one you see.",
+      ],
+    },
+    {
+      heading: "A small practice plan",
       steps: [
-        "Week 1: natural notes on the low E string. Find each one, then name it from a random fret.",
-        "Week 2: add the A string. Mix the two so you can’t lean on the order.",
-        "Week 3: learn one octave shape. From the low E or A string, go two strings over and two frets up for the same note.",
-        "Week 4: fill in sharps and flats, then the B and high E strings. From the D or G string, that octave shape stretches to three frets.",
+        "Say the natural notes on one string, going up and then down.",
+        "Take a round of the quiz.",
+        "Find each note you missed on your own guitar and say its name.",
+        "Add a new string when the last one feels steady.",
       ],
     },
     {
-      heading: "Mistakes that slow people down",
+      heading: "Common mistakes",
       points: [
-        {
-          title: "Counting up from the open string every time",
-          text: "It gets you there, but it never gets faster. Use frets 3, 5, 7 and 12 as landmarks and work from the closest one.",
-        },
-        {
-          title: "Learning all six strings at once",
-          text: "Everything blurs together. Get one string quick before you add the next.",
-        },
-        {
-          title: "Forgetting the two small steps",
-          text: "B to C and E to F are one fret apart. Every other natural note is two frets from the next.",
-        },
+        { title: "Always counting up from the open string", text: "Use frets 5, 7, and 12 as landmarks." },
+        { title: "Learning only in order", text: "Songs jump around, so practice random notes too." },
+        { title: "Putting a fret between E and F, or B and C", text: "There isn’t one." },
       ],
     },
   ],
   questions: [
     {
-      q: "How long does it take to learn the fretboard?",
-      a: "It depends on how often you practice. A few minutes most days beats one long session a week, because each day makes you remember it again. Being slow at first is normal: go for right answers, and speed follows.",
+      q: "What is the easiest way to learn the note names on the fretboard?",
+      a: "Start with the natural notes on the Low E string, then the A string. Use octave shapes to find the same notes on other strings, and quiz yourself in random order.",
     },
     {
-      q: "Do I need to read music?",
-      a: "No. The trainer uses note names and a picture of the neck. Knowing the note names will make reading easier if you try it later.",
+      q: "Do note names matter if I already know shapes?",
+      a: "Both help. Shapes show you how to move. Names tell you where you are, which helps when someone calls out a key or a chord.",
     },
     {
-      q: "Does it work in other tunings?",
-      a: "Yes. With an account you can switch to Drop D, half-step down, D standard, Open G or a tuning of your own, and the questions follow it.",
+      q: "Will an on-screen quiz carry over to a real guitar?",
+      a: "It trains the naming part. To connect it with your hands, play each missed note on your guitar after the session.",
     },
     {
-      q: "Can I use it left-handed or without a guitar?",
-      a: "You don’t need a guitar with you, so it’s fine for the bus. The neck is drawn for right-handed players, but the notes sit on the same strings and frets whichever hand you play with.",
+      q: "Is the quiz timed?",
+      a: "There’s no countdown, so each question waits for your answer. Quick right answers do score higher.",
+    },
+    {
+      q: "How long should I practice each day?",
+      a: "There’s no magic number. One 20-question session is a sensible size, and you can stop while you’re still paying attention.",
+    },
+    {
+      q: "Do I need an account?",
+      a: "Not for the first 5 questions. A free account gives you full sessions and saves your progress. It’s free during early access, with no card.",
     },
   ],
-  related: ["/neck-run", "/notes", "/tuner"],
+  related: [
+    { path: "/notes", text: "Play the note you see" },
+    { path: "/neck-run", text: "3D guitar note game" },
+    { path: "/tuner", text: "Tune your guitar first" },
+  ],
   signUp: {
     heading: "Keep what you’ve learned",
     text: "A free account remembers which positions you know and which you miss, and opens the rest of the neck as you improve.",

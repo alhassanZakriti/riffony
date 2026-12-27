@@ -4,79 +4,64 @@ export const notesGuide: SkillGuide = {
   path: "/notes",
   sections: [
     {
-      heading: "How a session goes",
-      steps: [
-        "Choose your instrument: guitar, piano or your voice.",
-        "Let the microphone listen for a quiet moment, so it can tell soft notes from room noise.",
-        "A note appears. Play that pitch, in the right octave.",
-        "The app hears what you played, tells you at once, and moves on to the next one.",
-      ],
+      heading: "How note practice works",
       text: [
-        "A MIDI keyboard works too. The microphone is only used to detect pitch, and the sound never leaves your device.",
+        "You get one note at a time. At first you see its name. At higher levels you only hear it. You play your answer on your own instrument, and then you see if you got it. Your account keeps your scores and history, and new levels open when your scores are ready for them.",
       ],
     },
     {
-      heading: "From seeing a note to hearing it",
+      heading: "Why play it instead of picking an answer",
       text: [
-        "Early levels show the note’s name and play it for you, so your eyes, ears and hands meet on the same pitch. Later the sound goes away and you work from the name. At the hardest level the name goes away instead, and you find the note by ear alone.",
-        "On guitar you start with natural notes on the low E string, up to the fifth fret. Higher frets and the next strings open once most of your recent answers are right.",
+        "Knowing that a note is called C is one skill. Getting your hand to a C is another. Playing the answer trains both together, and it is closer to what you do in a song. The notes you hear add a third part: matching a sound in your head to a place on the neck.",
       ],
     },
     {
-      heading: "Why play it instead of tapping an answer",
+      heading: "Try this: one note, five places",
       text: [
-        "In a song, knowing a note means your hand is already there. Picking “G” from a list trains the word. Playing G trains the word, the place and the sound together, which is the version you need on stage or in a rehearsal.",
-        "Being asked in a random order matters too. Playing up a scale lets the last note tell you the next one, and a random order takes that help away.",
+        "Take middle C as it sounds on a guitar in standard tuning. Play it at fret 1 on the B string, then fret 5 on the G string, fret 10 on the D string, and fret 15 on the A string. If your guitar has 20 frets or more, finish at fret 20 on the low E. Same pitch, five places, five slightly different tones.",
       ],
     },
     {
-      heading: "Ten minutes that work",
-      steps: [
-        "Two minutes: tune up, then play each note you’re learning once while saying its name.",
-        "Five minutes: one session. Look at your hands as little as you can.",
-        "Two minutes: take the notes you missed and find each one in a second place.",
-        "One minute: hum a note first, then play it and see how close you were.",
-      ],
-    },
-    {
-      heading: "If the app doesn’t hear you right",
+      heading: "Common mistakes",
       points: [
+        { title: "Always using the same spot", text: "Most notes live in more than one place. Try a second one." },
+        { title: "Hunting by sound alone", text: "When you see a note, say its name before you play it." },
         {
-          title: "Two strings are ringing",
-          text: "It listens for one note at a time. Mute the strings you aren’t playing.",
+          title: "Racing",
+          text: "Every note has a time limit, but a fast wrong note doesn’t help. Get it right first, on the early levels where you have longest.",
         },
         {
-          title: "The guitar is out of tune",
-          text: "A string that is far enough off reads as its neighbor. Check the tuner before you start.",
-        },
-        {
-          title: "Right note, wrong octave",
-          text: "The octave counts. Look at the number after the note name: E2 is the open low string and E4 is the open high one.",
+          title: "Skipping sharps and flats",
+          text: "Remember that one fret can have two names, such as F sharp and G flat.",
         },
       ],
     },
   ],
   questions: [
     {
-      q: "What is note recognition?",
-      a: "Knowing a note as soon as you see its name or hear it, without working it out. It helps with learning songs, playing by ear and talking to other musicians.",
+      q: "Can the game listen to my real guitar?",
+      a: "Yes, through your microphone. If your instrument sends MIDI, you can switch to that in Settings. Your sound is never recorded, stored or sent.",
     },
     {
-      q: "Do I need perfect pitch?",
-      a: "No. The early levels show you the note. By the time you work by ear, you’re comparing each sound with pitches you’ve played many times.",
+      q: "Does it show standard notation or note names?",
+      a: "It shows letter names, not standard notation. At higher levels you only hear the note.",
     },
     {
-      q: "Can I use an electric guitar?",
-      a: "Yes, as long as the microphone can hear it. Play through an amp, or sit close to the microphone if you’re unplugged.",
+      q: "How do I practice playing back a note I hear?",
+      a: "Listen once and hum it. Then find it on one string, moving up if your note is too low and down if it is too high. Check the answer only after you commit.",
     },
     {
-      q: "Is my microphone recorded?",
-      a: "No. The pitch is worked out in your browser, and the sound isn’t saved or sent anywhere.",
+      q: "Do I need an account?",
+      a: "Yes, a free one. It saves your progress across devices.",
     },
   ],
-  related: ["/fretboard", "/voice", "/tuner"],
+  related: [
+    { path: "/fretboard", text: "Learn where the notes sit on the neck" },
+    { path: "/tuner", text: "Tune up before you start" },
+    { path: "/voice", text: "Sing the note first" },
+  ],
   signUp: {
     heading: "Play your first notes",
-    text: "Create a free account, pick your instrument and start with a handful of natural notes. Your progress on each string is saved.",
+    text: "Create a free account and start with a handful of natural notes. Your progress on each string is saved.",
   },
 };

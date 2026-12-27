@@ -5,84 +5,126 @@ interface PublicPage {
   path: string;
   /** What the page is called in links. */
   name: string;
+  /** Without the brand, which every title ends with. */
   title: string;
   description: string;
+  /** What a shared link says, where that should differ from search results. */
+  social?: { title: string; description: string };
   /** The day the page's own content last changed. Search engines are told this, so only move it for real edits. */
   updated: string;
 }
+
+/** How the brand is written in search results and browser tabs. */
+export const TITLE_SUFFIX = " | Riffony";
 
 /** Every page a search engine may list. The sitemap, titles and canonical addresses all come from here. */
 export const PUBLIC_PAGES = [
   {
     path: "/",
     name: "Home",
-    title: "Riffony: Free Guitar Fretboard & Rhythm Trainer",
+    title: "Rhythm Timing Test for Guitar Players",
     description:
-      "Short exercises for guitar players: keep time without a click, learn the fretboard, free up your fingers and train your ear. Try one without an account.",
+      "Take a quick rhythm timing test in your browser. Hear four clicks, tap the next eight beats in silence, and see your result in milliseconds. No account.",
+    social: {
+      title: "Can you keep time when the click stops?",
+      description: "Four clicks, then silence. Tap the next eight beats and see how close you stayed, in milliseconds. No account needed.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/fretboard",
     name: "Fretboard",
-    title: "Guitar Fretboard Trainer: Learn Every Note",
+    title: "Guitar Fretboard Note Quiz: Name the Note",
     description:
-      "Learn the notes on the guitar neck by answering before you see them. Try five questions free, then follow a simple four-week plan.",
+      "Name the note at any string and fret in this guitar fretboard note quiz. Try 5 questions with no account. The notes you miss come back for more practice.",
+    social: {
+      title: "What note is on Low E, fret 8?",
+      description: "Think you know the neck? Try 5 fretboard questions in your browser, no account needed. You answer first, then see the note.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/tempo",
     name: "Tempo",
-    title: "Rhythm Test: Keep Time Without a Metronome",
+    title: "Guess the BPM Game for Guitar Players",
     description:
-      "Four clicks, then silence. Tap the next eight beats and see how many milliseconds you were off, and whether you rush or drag.",
+      "Hear a beat and name its BPM, then keep the pulse going after the click stops. Short tempo training for guitar players, free during early access.",
+    social: {
+      title: "How fast is this beat? Guess the BPM",
+      description: "Hear a beat, name the BPM, then see the answer. After that, try holding the tempo when the click goes quiet.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/notes",
     name: "Notes",
-    title: "Note Recognition Trainer for Guitar and Piano",
+    title: "Play the Note You See on Guitar",
     description:
-      "See or hear a note, then play it on your own guitar or piano. Your microphone checks the pitch, and the sound stays on your device.",
+      "See or hear a note, then play it on your own guitar. Answer first, then check yourself. Runs in your browser with a free account.",
+    social: {
+      title: "See it. Hear it. Play it on your guitar.",
+      description: "Riffony gives you a note. You find it on your own instrument, then see if you got it. Free during early access.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/fingers",
     name: "Fingers",
-    title: "Finger Independence Exercises for Guitar",
+    title: "Guitar Finger Independence Game",
     description:
-      "Three exercises to play on the guitar, a five-minute routine, and a trainer that shows how quickly each finger answers.",
+      "A cue calls for one finger and you react with the right one, on either hand. A quick finger game for guitar players, in your browser.",
+    social: {
+      title: "Right finger, right now. Can you do it?",
+      description: "Riffony calls a finger. You react with the right one, on either hand. Free during early access.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/voice",
     name: "Voice",
-    title: "Sing in Tune: Pitch Training Online",
+    title: "Singing Pitch Accuracy Test for Guitarists",
     description:
-      "Hear a note, sing it back and see whether you’re above or below it. Practical tips for singing in tune, and seven exercises to work through.",
+      "Sing a pitch and see how close you land, measured in cents. A singing pitch accuracy test for guitar players, right in your browser.",
+    social: {
+      title: "Sing the note. See how close you land.",
+      description: "You get a pitch. You sing it. Riffony shows how close you were, in cents. Free during early access.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/neck-run",
     name: "Neck Run",
-    title: "Neck Run: A Guitar Note Game in 3D",
+    title: "Neck Run: 3D Guitar Note Game in Browser",
     description:
-      "Fly down a guitar neck and steer onto the string that has the called note. A 3D game for learning the fretboard, on your phone or computer.",
+      "Race down a 3D guitar neck. A note is called, and you steer onto the string that has it before the gate arrives. Plays in your browser.",
+    social: {
+      title: "Neck Run: find the string before the gate",
+      description: "A 3D guitar neck, a note, and a gate coming at you. Steer onto the right string in time. Free during early access.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/tuner",
     name: "Tuner",
-    title: "Free Online Guitar Tuner With Microphone",
+    title: "Free Online Guitar Tuner, 7 Tunings",
     description:
-      "Tune your guitar in the browser with your microphone. Seven tunings, nothing to install, no account, and the sound stays on your device.",
+      "Tune up in your browser with a free online guitar tuner that listens through your microphone. Choose from seven tunings and start playing. No account.",
+    social: {
+      title: "Tune your guitar in your browser",
+      description: "Allow your microphone, pick one of seven tunings, and play a string. No account needed.",
+    },
     updated: "2026-12-27",
   },
   {
     path: "/daily-puzzle",
     name: "Daily puzzle",
-    title: "Daily Music Puzzle: Ear, Rhythm and Neck",
+    title: "Daily Music Puzzle for Guitar Players",
     description:
-      "One short music puzzle a day, the same for everyone. Name a note, catch a rhythm or guess a tempo. Free, with no account.",
+      "One short music puzzle a day, the same for everyone. It takes about a minute and needs no account. Play today’s puzzle in your browser.",
+    social: {
+      title: "Today’s music puzzle is ready",
+      description: "One puzzle a day. Same one for everyone. About a minute, no account needed.",
+    },
     updated: "2026-12-27",
   },
   {
@@ -147,14 +189,14 @@ export const shareImage = (path: PublicPath) =>
 
 /** Title, description, canonical address and sharing details for a public page. */
 export function pageMetadata(path: PublicPath): Metadata {
-  const { title, description } = publicPage(path);
+  const { title, description, social = { title, description } } = publicPage(path);
   const url = absoluteUrl(path);
-  const images = [{ url: shareImage(path), width: 1200, height: 630, alt: `${BRAND.name}: ${title}` }];
+  const images = [{ url: shareImage(path), width: 1200, height: 630, alt: `${BRAND.name}: ${social.title}` }];
   return {
-    title: path === "/" ? { absolute: title } : title,
+    title: { absolute: title + TITLE_SUFFIX },
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: BRAND.name, type: "website", images },
-    twitter: { card: "summary_large_image", title, description, images },
+    openGraph: { ...social, url, siteName: BRAND.name, type: "website", images },
+    twitter: { card: "summary_large_image", ...social, images },
   };
 }

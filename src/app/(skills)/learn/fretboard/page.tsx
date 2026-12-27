@@ -9,8 +9,8 @@ export default function Page() {
   return (
     <SkillPage
       className="skill-fretboard"
-      title="Guitar fretboard trainer"
-      lead="Name a note before you see the answer. Five questions show you how well you know the neck."
+      title="Guitar fretboard note quiz"
+      lead="What note is on string 6 (Low E), fret 8? Pick a letter, then see the answer."
       guide={fretboardGuide}
     >
       <FretboardTrial />

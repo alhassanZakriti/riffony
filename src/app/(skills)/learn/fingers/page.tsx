@@ -9,8 +9,8 @@ export default function Page() {
   return (
     <SkillPage
       className="skill-fingers"
-      title="Finger independence exercises for guitar"
-      lead="Three exercises to play today, and a trainer that shows how quickly each finger answers."
+      title="A finger independence game for guitar players"
+      lead="Riffony calls a finger, and you react with that one and no other. Practice your left hand, your right hand, or whichever one argues back."
       guide={fingersGuide}
     >
       <SkillPreviewCard path="/fingers" action="Start training fingers">

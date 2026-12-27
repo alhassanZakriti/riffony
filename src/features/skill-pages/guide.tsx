@@ -7,13 +7,7 @@ import { SKILLS_META } from "@/lib/product/skills";
 import { publicPage, type PublicPath } from "@/lib/seo/pages";
 import { breadcrumbData } from "@/lib/seo/structured-data";
 import { cn } from "@/lib/utils";
-import type { GuideSection, SkillGuide } from "./types";
-
-const EXTRAS: Partial<Record<PublicPath, string>> = {
-  "/neck-run": "Fly down a guitar neck in 3D and catch the called note.",
-  "/tuner": "Tune up with your microphone before you start.",
-  "/daily-puzzle": "One short puzzle a day, the same for everyone.",
-};
+import type { GuideContent, GuideSection, RelatedPage, SkillGuide } from "./types";
 
 const heading = "heading-caps text-2xl sm:text-3xl";
 const body = "text-base text-muted sm:text-lg";
@@ -22,22 +16,7 @@ const body = "text-base text-muted sm:text-lg";
 export function Guide({ guide }: { guide: SkillGuide }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <article className="space-y-12 sm:space-y-16">
-        {guide.sections.map((s) => (
-          <Section key={s.heading} section={s} />
-        ))}
-        <section>
-          <h2 className={heading}>Questions</h2>
-          <dl className="mt-4 divide-y divide-line">
-            {guide.questions.map(({ q, a }) => (
-              <div key={q} className="py-5">
-                <dt className="text-lg font-semibold">{q}</dt>
-                <dd className={cn(body, "mt-2")}>{a}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </article>
+      <GuideText sections={guide.sections} questions={guide.questions} />
 
       <section className="mt-12 rounded-2xl bg-brand p-6 text-brand-fg sm:mt-16 sm:p-10">
         <h2 className={heading}>{guide.signUp.heading}</h2>
@@ -58,27 +37,7 @@ export function Guide({ guide }: { guide: SkillGuide }) {
         </p>
       </section>
 
-      <nav aria-labelledby="related" className="mt-12 sm:mt-16">
-        <h2 id="related" className={heading}>
-          Train next
-        </h2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-3">
-          {guide.related.map((path) => {
-            const skill = SKILLS_META.find((s) => s.href === path);
-            return (
-              <li key={path} className={skill?.className}>
-                <LitLink
-                  href={path}
-                  className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 hover:border-skill"
-                >
-                  <span className="heading-caps text-xl">{publicPage(path).name}</span>
-                  <span className="mt-1.5 text-base text-muted">{skill?.blurb ?? EXTRAS[path]}</span>
-                </LitLink>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <TrainNext pages={guide.related} />
 
       <nav aria-label="Breadcrumb" className="mt-10 text-sm text-muted">
         <ol className="flex items-center gap-2">
@@ -96,16 +55,60 @@ export function Guide({ guide }: { guide: SkillGuide }) {
   );
 }
 
+/** Sections, then questions and answers. */
+export function GuideText({ sections, questions }: Pick<GuideContent, "sections" | "questions">) {
+  return (
+    <article className="space-y-12 sm:space-y-16">
+      {sections.map((s) => (
+        <Section key={s.heading} section={s} />
+      ))}
+      <section>
+        <h2 className={heading}>Questions</h2>
+        <dl className="mt-4 divide-y divide-line">
+          {questions.map(({ q, a }) => (
+            <div key={q} className="py-5">
+              <dt className="text-lg font-semibold">{q}</dt>
+              <dd className={cn(body, "mt-2")}>{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </article>
+  );
+}
+
+export function TrainNext({ pages }: { pages: RelatedPage[] }) {
+  return (
+    <nav aria-labelledby="related" className="mt-12 sm:mt-16">
+      <h2 id="related" className={heading}>
+        Train next
+      </h2>
+      <ul className="mt-5 grid gap-3 sm:auto-cols-fr sm:grid-flow-col">
+        {pages.map(({ path, name, text }) => (
+          <li key={path} className={SKILLS_META.find((s) => s.href === path)?.className}>
+            <LitLink
+              href={path}
+              className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 hover:border-skill"
+            >
+              <span className="heading-caps text-xl">{name ?? publicPage(path).name}</span>
+              <span className="mt-1.5 text-base text-muted">{text}</span>
+            </LitLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** The tuner is no place to start training, so a new account opens on the home screen instead. */
 const landing = (path: PublicPath) => (path === "/tuner" ? "/app" : path);
 
-function Section({ section: { heading: title, text, steps, points, table } }: { section: GuideSection }) {
+function Section({ section: { heading: title, text, steps, points, table, after } }: { section: GuideSection }) {
   return (
     <section>
       <h2 className={heading}>{title}</h2>
       <div className="mt-4 space-y-4">
-        {/* With steps, the text rounds them off; otherwise it leads. */}
-        {!steps && <Paragraphs text={text} />}
+        <Paragraphs text={text} />
         {steps && (
           <ol className={cn(body, "list-decimal space-y-3 pl-6 marker:font-semibold marker:text-fg")}>
             {steps.map((step) => (
@@ -153,7 +156,7 @@ function Section({ section: { heading: title, text, steps, points, table } }: { 
             </tbody>
           </table>
         )}
-        {steps && <Paragraphs text={text} />}
+        <Paragraphs text={after} />
       </div>
     </section>
   );

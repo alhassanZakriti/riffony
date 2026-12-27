@@ -60,6 +60,7 @@ export function SkillPreviewCard({
           <ButtonLink href={authHref("/register", path)} variant="primary" size="lg" className="max-sm:w-full">
             {action}
           </ButtonLink>
+          <p className="mt-3 text-sm text-muted">Free during early access. Needs a free account, no card.</p>
           <SignInHint path={path} />
         </div>
       </div>

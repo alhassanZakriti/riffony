@@ -9,8 +9,8 @@ export default function Page() {
   return (
     <SkillPage
       className="skill-notes"
-      title="Note recognition trainer"
-      lead="See or hear a note, then play it on your guitar, your piano or with your voice. The microphone tells you if you got it."
+      title="Play the note you see on guitar"
+      lead="Riffony shows you a note or plays you one. Pick up your guitar, find it, and play it back."
       guide={notesGuide}
     >
       <SkillPreviewCard path="/notes" action="Start training notes">

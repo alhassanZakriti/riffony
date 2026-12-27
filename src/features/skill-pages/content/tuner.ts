@@ -4,81 +4,66 @@ export const tunerGuide: SkillGuide = {
   path: "/tuner",
   sections: [
     {
-      heading: "How to tune your guitar online",
+      heading: "How to tune your guitar",
       steps: [
-        "Turn on the microphone and hold your phone or laptop near the guitar.",
-        "Pluck one string and let it ring. The tuner works out which string it is.",
-        "If it says too low, tighten the string. If it says too high, loosen it.",
-        "Stop when it says in tune, and go on to the next string.",
-        "Check all six once more. Tightening one string can pull the others slightly flat.",
-      ],
-      text: [
-        "If the tuner picks the wrong string, tap the one you want. You also hear its note, so you can tune by ear.",
+        "Press Turn on microphone and allow access when your browser asks.",
+        "Choose a tuning.",
+        "Pluck one string and let it ring.",
+        "Match the middle line. If the note is flat (too low), tighten the string. If it’s sharp (too high), loosen it.",
+        "Once all six strings are done, check them again. Changing one string can shift the others slightly.",
       ],
     },
     {
       heading: "Standard tuning, string by string",
-      table: {
-        caption: "Notes and pitches with A at 440 Hz",
-        head: ["String", "Note", "Pitch"],
-        rows: [
-          ["6 (thickest)", "E2", "82.4 Hz"],
-          ["5", "A2", "110.0 Hz"],
-          ["4", "D3", "146.8 Hz"],
-          ["3", "G3", "196.0 Hz"],
-          ["2", "B3", "246.9 Hz"],
-          ["1 (thinnest)", "E4", "329.6 Hz"],
-        ],
-      },
       text: [
-        "You can also tune to Drop D, half-step down, D standard, Open G, DADGAD and Open D. Pick one under Tuning.",
+        "From the thickest string to the thinnest, standard tuning is E A D G B E. The thickest is string 6, or Low E. The thinnest is string 1, or high E, two octaves above it.",
       ],
     },
     {
-      heading: "Why always tune up to the note",
-      text: [
-        "Turning a peg down leaves slack in the string and the gears, and that slack lets go while you play. If you go past the note, drop below it and come back up. It takes a second and the string stays put for longer.",
-      ],
-    },
-    {
-      heading: "Check yourself without the tuner",
-      steps: [
-        "Tune the low E string first.",
-        "Play it at the fifth fret. That’s the note for the open A string.",
-        "Do the same from A to D, and from D to G.",
-        "From G to B, use the fourth fret instead.",
-        "From B to high E, go back to the fifth fret.",
-      ],
-      text: ["Try this once a week and use the tuner to see how close you got. It’s good ear training."],
-    },
-    {
-      heading: "When it won’t stay in tune",
+      heading: "Tips for a steadier note",
       points: [
-        { title: "New strings", text: "They stretch for the first few days. Pull each one gently away from the neck and tune again." },
-        { title: "Old strings", text: "Worn strings go sharp or flat as you move up the neck. If the open string is right and the 12th fret isn’t, change them first." },
-        { title: "Heat and cold", text: "Let the guitar get used to the room for a few minutes before you tune." },
+        {
+          title: "Tune up to the note",
+          text: "If you go past it, drop below and come back up. This helps take slack out of the string.",
+        },
+        { title: "Pluck gently", text: "A hard pluck can push the pitch sharp for a moment." },
+        { title: "Quiet the other strings", text: "Rest your hand on the strings you aren’t tuning." },
+        { title: "Get close", text: "Move closer to the microphone and away from fans, TVs, and other players." },
+      ],
+    },
+    {
+      heading: "Tuned up? Play something",
+      text: [
+        "A guitar that’s in tune makes note practice more useful. Name a few notes on the neck, or see how well you hold a beat.",
       ],
     },
   ],
   questions: [
     {
-      q: "Is the tuner really free?",
-      a: "Yes. There’s nothing to install and no account to make.",
+      q: "Which tunings does it have?",
+      a: "There are seven: Standard, Drop D, Half-step down, D standard, Open G, DADGAD, and Open D.",
     },
     {
-      q: "How accurate is it?",
-      a: "It calls a string in tune within 5 cents of the target, which is a twentieth of the distance to the next fret. A quiet room and one string at a time give the best reading.",
+      q: "Why can’t the tuner hear my guitar?",
+      a: "Check that your browser has permission to use the microphone and that the right microphone is selected. Then move closer and play one string at a time. An unplugged electric guitar is quiet, so hold it near the mic.",
     },
     {
-      q: "Does it work with an electric guitar?",
-      a: "Yes. Play through your amp, or hold an unplugged guitar close to the microphone.",
+      q: "Is my microphone recorded?",
+      a: "No. Your sound is never recorded, stored or sent. The pitch is worked out in your browser, and Riffony asks for the microphone only when a tool needs it.",
     },
     {
-      q: "What does 440 Hz mean?",
-      a: "It’s the pitch of the A above middle C that most musicians tune to. Leave it there unless you play with people who use another reference.",
+      q: "How do I tune to drop D?",
+      a: "Choose Drop D in the tuning list, or start in standard tuning, then lower the Low E string by one whole step, to D. It should match your open D string, one octave lower.",
+    },
+    {
+      q: "Do I need an account?",
+      a: "No. Open the page, allow the microphone, and tune.",
     },
   ],
-  related: ["/fretboard", "/notes", "/tempo"],
+  related: [
+    { path: "/fretboard", text: "Guitar fretboard note quiz" },
+    { path: "/", name: "Timing test", text: "Test your timing, with no account" },
+  ],
   signUp: {
     heading: "In tune? Now train",
     text: "A free account opens five skills: tempo, fingers, notes, fretboard and voice.",

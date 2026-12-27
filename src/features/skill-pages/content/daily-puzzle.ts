@@ -5,68 +5,64 @@ export const dailyPuzzleGuide: SkillGuide = {
   sections: [
     {
       heading: "How the daily puzzle works",
-      steps: [
-        "Open the page and play today’s puzzle. It takes about a minute.",
-        "Take your time and answer once. For tempo puzzles, a close guess still scores.",
-        "Share your result, and compare it with a friend who had the same puzzle.",
-        "Come back tomorrow. Finishing one every day builds a streak.",
-      ],
-    },
-    {
-      heading: "Six kinds of puzzle",
-      points: [
-        { title: "Name that note", text: "Listen to a note and choose its name." },
-        { title: "Catch the rhythm", text: "Hear a short pattern and pick the one you heard." },
-        { title: "Guess the tempo", text: "Hear a few clicks and say how fast they were." },
-        { title: "Fretboard note", text: "Name the note marked on the guitar neck." },
-        { title: "Remember the sequence", text: "A few notes appear, then vanish. Pick the ones you saw." },
-        { title: "Same or different?", text: "Hear two notes and decide if they match." },
-      ],
-    },
-    {
-      heading: "Why one a day is enough",
       text: [
-        "A minute won’t make you a better musician by itself. What it does is keep your ears switched on, and show you which part of your playing you’ve been avoiding. If tempo puzzles always catch you out, you know what to practice this week.",
+        "There is one puzzle each day, and everyone gets the same one. Open the page, give your answer, and then see the solution. It takes about a minute, and you get one try at today’s puzzle.",
+        "The type can change from day to day: name a note you hear, decide if two sounds are the same or different, remember a sequence, name a note on the fretboard, guess a tempo, or catch a rhythm.",
       ],
     },
     {
-      heading: "Get more from each one",
+      heading: "When a new puzzle arrives",
+      text: [
+        "The puzzle changes with the UTC day, at midnight UTC. During US standard time, that is 7 p.m. Eastern and 4 p.m. Pacific the day before. During daylight saving time, it is 8 p.m. Eastern and 5 p.m. Pacific.",
+      ],
+    },
+    {
+      heading: "Why one small puzzle is worth it",
+      text: [
+        "Some days there is no time for a full practice session. A one-minute puzzle is easy to fit in, and it gives you a reason to think about music that day. Because everyone gets the same one, it is also a fun thing to compare with a bandmate, a student, or your teacher.",
+      ],
+    },
+    {
+      heading: "Try this: make it your warm-up",
       steps: [
-        "Decide on your answer before you look at the choices.",
-        "Say why: “it sounded like G” or “about walking pace”.",
-        "If you missed it, spend two minutes on that skill while you still remember it.",
+        "Get your guitar out before you open the puzzle.",
+        "Answer without help.",
+        "Look at the solution, right or wrong.",
+        "Play something related on your guitar for five minutes.",
       ],
+      after: ["The puzzle is the spark. The five minutes after it are the practice."],
     },
     {
-      heading: "Easy ways to lose points",
+      heading: "Common mistakes",
       points: [
-        { title: "Playing with the sound off", text: "Most puzzles need your ears. Check the volume first." },
-        { title: "Reading the neck upside down", text: "In fretboard puzzles the low E string is on top." },
-        { title: "Rushing", text: "Nobody is timing you. Hear it again in your head before you choose." },
+        { title: "Guessing just to finish", text: "Commit to an answer you can explain." },
+        { title: "Closing the page after a miss", text: "The solution is the useful part." },
+        { title: "Sharing the answer too early", text: "Your friends have the same puzzle." },
       ],
     },
   ],
   questions: [
+    { q: "Do I need an account?", a: "No. Open the page and play." },
     {
-      q: "When does the next puzzle come out?",
-      a: "At midnight UTC. In the US that’s 7 pm Eastern and 4 pm Pacific in winter, and an hour later in summer.",
+      q: "When does the puzzle change?",
+      a: "At midnight UTC, which is 7 p.m. Eastern in winter and 8 p.m. in summer.",
     },
     {
-      q: "Does everyone get the same puzzle?",
-      a: "Yes. The puzzle depends only on the date, so you and your friends can compare results.",
+      q: "Is there a daily music game made for guitar players?",
+      a: "Yes, this is one. It is short, it changes every day, and it comes from an app made for guitar players.",
     },
     {
-      q: "Do I need an account?",
-      a: "No. Without one, your streak is kept in this browser. With a free account it follows you to other devices.",
-    },
-    {
-      q: "Do I need to play an instrument?",
-      a: "No. Some puzzles ask about the guitar neck, but most only need your ears and your memory.",
+      q: "Can I play more than one a day?",
+      a: "There is one new puzzle a day, and you can open earlier ones on the same page for practice. Only today’s puzzle earns XP.",
     },
   ],
-  related: ["/tempo", "/fretboard", "/notes"],
+  related: [
+    { path: "/", name: "Timing test", text: "Take the rhythm timing test" },
+    { path: "/tempo", text: "Guess the BPM by ear" },
+    { path: "/neck-run", text: "Play the 3D neck game" },
+  ],
   signUp: {
-    heading: "Keep your streak",
-    text: "A free account saves your results and opens the training behind each puzzle.",
+    heading: "Keep your streak going",
+    text: "A free account saves your streak and your scores, on any device.",
   },
 };

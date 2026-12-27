@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPrivatePage, LEARN, PRIVATE_PAGES, PUBLIC_PAGES, shareImage, SKILL_PAGES, UNLISTED_PAGES } from "@/lib/seo/pages";
+import { isPrivatePage, LEARN, PRIVATE_PAGES, PUBLIC_PAGES, shareImage, SKILL_PAGES, TITLE_SUFFIX, UNLISTED_PAGES } from "@/lib/seo/pages";
 
 const routes = readdirSync("src/app", { recursive: true, encoding: "utf8" })
   .map((f) => `/${f.replaceAll("\\", "/")}`)
@@ -38,8 +38,8 @@ describe("what search results show", () => {
     const of = (key: "title" | "description") => PUBLIC_PAGES.map((p) => p[key]);
     expect(new Set(of("title")).size).toBe(PUBLIC_PAGES.length);
     expect(new Set(of("description")).size).toBe(PUBLIC_PAGES.length);
-    for (const title of of("title")) expect(`${title} | RIFFONY`.length).toBeLessThanOrEqual(60);
-    for (const description of of("description")) expect(description.length).toBeLessThanOrEqual(160);
+    for (const title of of("title")) expect((title + TITLE_SUFFIX).length).toBeLessThanOrEqual(60);
+    for (const description of of("description")) expect(description.length).toBeLessThanOrEqual(155);
   });
 
   it("dates pages with real days", () => {
