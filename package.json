@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:pages": "vitest run --config vitest.pages.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
