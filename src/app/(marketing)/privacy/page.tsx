@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/product/brand";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -9,16 +10,29 @@ export default function PrivacyPage() {
     <article className="prose-invert mx-auto max-w-2xl px-4 py-14 sm:px-6">
       <h1 className="heading-caps text-3xl">Privacy Policy</h1>
       <p className="mt-4 text-base text-muted">
-        RIFFONY currently runs as a local-first web application. Training progress, settings, and daily puzzle
-        results are stored in your browser’s local storage on this device. We do not operate a cloud account database in
-        this build.
+        When you create an account, we store your name, email address, training progress, settings, and daily puzzle
+        results in a cloud database, so your progress follows you between devices. The database is hosted by Neon in
+        Frankfurt, Germany.
+      </p>
+      <p className="mt-3 text-base text-muted">
+        If you sign up with a password, we store it in hashed form, not as readable text. If you sign in with Google, we
+        receive your name, email address, and profile picture from Google, along with the sign-in tokens Google issues.
+        Each time you sign in, we also record your IP address and browser type.
+      </p>
+      <p className="mt-3 text-base text-muted">
+        A copy of your progress is kept in this browser’s local storage while you use RIFFONY. Signing out removes that
+        copy after it has been saved to your account.
       </p>
       <p className="mt-3 text-base text-muted">
         Microphone and MIDI access are requested only when you open modules that need them, and audio processing happens
-        in your browser. Clearing site data removes your local progress.
+        in your browser. Clearing site data removes the copy in this browser, but not the progress saved to your account.
       </p>
       <p className="mt-3 text-base text-muted">
-        This policy will be updated when cloud authentication or paid subscriptions are introduced.
+        To ask about your data or have your account deleted, email{" "}
+        <a href={`mailto:${BRAND.contactEmail}`} className="text-fg underline underline-offset-2">
+          {BRAND.contactEmail}
+        </a>
+        . This policy will be updated when paid subscriptions are introduced.
       </p>
     </article>
   );
