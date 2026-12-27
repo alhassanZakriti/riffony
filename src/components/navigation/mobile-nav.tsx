@@ -21,7 +21,7 @@ export function MobileTopBar() {
   return (
     <header className="flex items-center justify-between px-4 pt-3 md:hidden">
       <Link href="/app" className="flex h-11 items-center" aria-label={`${BRAND.name} home`}>
-        <BrandLockup height={14} />
+        <BrandLockup height={20} />
       </Link>
       <Link
         href="/settings"

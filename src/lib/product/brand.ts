@@ -4,7 +4,7 @@ export const BRAND = {
   description:
     "Train musical reflexes, finger coordination, tempo, and note recognition with measurable daily practice.",
   iconSrc: "/brand/riffony-icon.png",
-  iconSrcCollapsed: "/brand/riffony-icon-collapsed.png",
+  markSrc: "/brand/riffony-mark.svg",
   wordmarkSrc: "/brand/riffony-wordmark.png",
   contactEmail: "riffonymusic@gmail.com",
 } as const;

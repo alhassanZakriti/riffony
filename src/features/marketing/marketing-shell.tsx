@@ -47,7 +47,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
       <header className="hold-still sticky top-0 z-40 border-b border-line bg-bg">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 md:gap-8 px-4 sm:px-6">
           <Link href="/" onClick={close} aria-label={`${BRAND.name} home`} className="flex h-11 items-center">
-            <BrandLockup height={16} />
+            <BrandLockup height={22} />
           </Link>
 
           <nav className="hidden items-center gap-6 md:flex" aria-label="Main">

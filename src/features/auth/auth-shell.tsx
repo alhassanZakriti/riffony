@@ -17,7 +17,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           aria-label={`${BRAND.name} home`}
           className="mx-auto mb-6 flex h-11 w-fit items-center rounded-md"
         >
-          <BrandLockup height={18} />
+          <BrandLockup height={26} />
         </Link>
         {children}
       </div>
