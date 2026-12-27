@@ -1,16 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { safeCallback } from "@/lib/auth/callback";
 import { auth } from "@/lib/auth/server";
 import { ensureUserProfile } from "@/lib/db/user-data";
 
 export type AuthFormState = { error?: string; ok?: boolean } | null;
-
-function safeCallback(raw: FormDataEntryValue | null) {
-  const value = typeof raw === "string" ? raw : "/app";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/app";
-  return value;
-}
 
 /** The profile row is recreated on the next sync, so a database hiccup must not block signing in. */
 async function saveProfile(input: { userId: string; email: string; displayName: string }) {

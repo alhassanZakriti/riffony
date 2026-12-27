@@ -4,13 +4,17 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/features/auth/auth-fields";
+import { authHref } from "@/lib/auth/callback";
 
 /** Rendered only when Google sign-in is switched on, together with its divider. */
 export function SocialButtons({
   callbackUrl = "/app",
+  page,
   failed = false,
 }: {
   callbackUrl?: string;
+  /** The form this sits on, shown again if Google fails. */
+  page: "/login" | "/register";
   /** Google sent the user back without signing them in. */
   failed?: boolean;
 }) {
@@ -23,7 +27,11 @@ export function SocialButtons({
     setPending(true);
     setError(undefined);
     try {
-      const { error } = await authClient.signIn.social({ provider: "google", callbackURL: callbackUrl });
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: callbackUrl,
+        errorCallbackURL: authHref(page, callbackUrl),
+      });
       // On success the browser is already leaving for Google, so the button stays busy.
       if (!error) return;
     } catch {

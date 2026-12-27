@@ -3,14 +3,14 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { RegisterForm } from "@/features/auth/register-form";
 import { Skeleton } from "@/components/ui/controls";
+import { safeCallback } from "@/lib/auth/callback";
 import { isSignedIn } from "@/lib/auth/is-signed-in";
 import { googleAuthEnabled } from "@/lib/env";
 
-export default function RegisterPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ callbackUrl?: string }>;
-}) {
+/** `error` is added by the auth service when a Google sign-in fails on the way back. */
+type RegisterParams = Promise<{ callbackUrl?: string; error?: string }>;
+
+export default function RegisterPage({ searchParams }: { searchParams: RegisterParams }) {
   return (
     <AuthShell>
       <Suspense fallback={<AuthFormSkeleton />}>
@@ -20,21 +20,16 @@ export default function RegisterPage({
   );
 }
 
-async function RegisterGate({
-  searchParams,
-}: {
-  searchParams: Promise<{ callbackUrl?: string }>;
-}) {
+async function RegisterGate({ searchParams }: { searchParams: RegisterParams }) {
   const signedIn = await isSignedIn();
   const params = await searchParams;
-  const callbackUrl =
-    params.callbackUrl && params.callbackUrl.startsWith("/") && !params.callbackUrl.startsWith("//")
-      ? params.callbackUrl
-      : "/app";
+  const callbackUrl = safeCallback(params.callbackUrl);
 
   if (signedIn) redirect(callbackUrl);
 
-  return <RegisterForm callbackUrl={callbackUrl} googleEnabled={googleAuthEnabled()} />;
+  return (
+    <RegisterForm callbackUrl={callbackUrl} googleEnabled={googleAuthEnabled()} googleFailed={Boolean(params.error)} />
+  );
 }
 
 function AuthFormSkeleton() {

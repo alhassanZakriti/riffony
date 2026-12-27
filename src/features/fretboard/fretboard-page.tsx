@@ -7,6 +7,15 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
 import { FretboardSession } from "./fretboard-session";
 
+export function FretboardLoading() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <Skeleton className="h-10 w-56" />
+      <Skeleton className="h-64" />
+    </div>
+  );
+}
+
 export function FretboardPage() {
   const hydrated = useHydrated();
   const onboarded = useAppStore((s) => s.onboarded.fretboard);
@@ -17,14 +26,7 @@ export function FretboardPage() {
     if (hydrated) setShowIntro(!onboarded);
   }, [hydrated, onboarded]);
 
-  if (!hydrated) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        <Skeleton className="h-10 w-56" />
-        <Skeleton className="h-64" />
-      </div>
-    );
-  }
+  if (!hydrated) return <FretboardLoading />;
 
   if (showIntro) {
     return (

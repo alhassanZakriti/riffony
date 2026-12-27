@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { LoginForm } from "@/features/auth/login-form";
 import { Skeleton } from "@/components/ui/controls";
+import { safeCallback } from "@/lib/auth/callback";
 import { isSignedIn } from "@/lib/auth/is-signed-in";
 import { googleAuthEnabled } from "@/lib/env";
 
@@ -22,10 +23,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginParams 
 async function LoginGate({ searchParams }: { searchParams: LoginParams }) {
   const signedIn = await isSignedIn();
   const params = await searchParams;
-  const callbackUrl =
-    params.callbackUrl && params.callbackUrl.startsWith("/") && !params.callbackUrl.startsWith("//")
-      ? params.callbackUrl
-      : "/app";
+  const callbackUrl = safeCallback(params.callbackUrl);
 
   if (signedIn) redirect(callbackUrl);
 

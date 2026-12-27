@@ -11,11 +11,13 @@ export function OnboardingCard({
   skill,
   title,
   steps,
+  actionLabel = "Set up my first session",
   onContinue,
 }: {
   skill: Category;
   title: string;
   steps: ReactNode[];
+  actionLabel?: string;
   onContinue: () => void;
 }) {
   return (
@@ -37,7 +39,7 @@ export function OnboardingCard({
           ))}
         </ul>
         <Button variant="primary" size="lg" className="mt-6" onClick={onContinue}>
-          Set up my first session
+          {actionLabel}
         </Button>
       </div>
     </div>

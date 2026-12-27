@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { signInWithEmail, type AuthFormState } from "@/features/auth/actions";
 import { AuthField, FormError, PasswordField } from "@/features/auth/auth-fields";
 import { SocialButtons } from "@/features/auth/social-buttons";
-
-const link = "font-medium text-accent underline-offset-4 hover:underline";
+import { authHref } from "@/lib/auth/callback";
 
 export function LoginForm({
   callbackUrl = "/app",
@@ -29,7 +28,7 @@ export function LoginForm({
         <span className="block text-accent">Time to practice</span>
       </h1>
 
-      {googleEnabled && <SocialButtons callbackUrl={callbackUrl} failed={googleFailed} />}
+      {googleEnabled && <SocialButtons callbackUrl={callbackUrl} page="/login" failed={googleFailed} />}
 
       <form action={action} className="space-y-5">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
@@ -48,9 +47,9 @@ export function LoginForm({
           autoComplete="current-password"
           required
           action={
-            <Link href="/forgot-password" className={`text-sm ${link}`}>
+            <TextLink href="/forgot-password" className="text-sm">
               Forgot password?
-            </Link>
+            </TextLink>
           }
         />
         <FormError>{state?.error}</FormError>
@@ -61,13 +60,9 @@ export function LoginForm({
 
       <p className="text-center text-base text-muted">
         New here?{" "}
-        <Link href={`/register?callbackUrl=${encodeURIComponent(callbackUrl)}`} className={link}>
-          Create an account
-        </Link>
+        <TextLink href={authHref("/register", callbackUrl)}>Create an account</TextLink>
         , or{" "}
-        <Link href="/daily-puzzle" className={link}>
-          play today’s puzzle
-        </Link>{" "}
+        <TextLink href="/daily-puzzle">play today’s puzzle</TextLink>{" "}
         without one.
       </p>
     </div>
