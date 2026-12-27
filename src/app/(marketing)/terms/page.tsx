@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Terms of Service",
-};
+export const metadata = pageMetadata("/terms");
 
 export default function TermsPage() {
   return (

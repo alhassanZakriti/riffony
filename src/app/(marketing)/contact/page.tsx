@@ -1,11 +1,7 @@
-import type { Metadata } from "next";
 import { ContactPage } from "@/features/contact/contact-page";
-import { BRAND } from "@/lib/product/brand";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: `Questions, problems and ideas about ${BRAND.name}. Email ${BRAND.contactEmail}.`,
-};
+export const metadata = pageMetadata("/contact");
 
 export default function Page() {
   return <ContactPage />;

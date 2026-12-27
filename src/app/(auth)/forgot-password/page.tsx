@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { ButtonLink } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+  title: "Reset your password",
+  description: "Get help with a RIFFONY password you no longer remember.",
+};
 
 export default function ForgotPasswordPage() {
   return (

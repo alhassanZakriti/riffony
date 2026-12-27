@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { TunerPage } from "@/features/tuner/tuner-page";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Guitar tuner",
-  description: "Tune your guitar with your microphone. Free, no account, seven tunings.",
-};
+export const metadata = pageMetadata("/tuner");
 
 export default function Page() {
   return <TunerPage />;

@@ -1,9 +1,7 @@
-import type { Metadata } from "next";
 import { BRAND } from "@/lib/product/brand";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-};
+export const metadata = pageMetadata("/privacy");
 
 export default function PrivacyPage() {
   return (

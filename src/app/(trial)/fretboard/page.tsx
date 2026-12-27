@@ -4,6 +4,9 @@ import { FretboardLoading, FretboardPage } from "@/features/fretboard/fretboard-
 import { FretboardTrial } from "@/features/fretboard/fretboard-trial";
 import { MarketingShell } from "@/features/marketing/marketing-shell";
 import { isSignedIn } from "@/lib/auth/is-signed-in";
+import { pageMetadata } from "@/lib/seo/pages";
+
+export const metadata = pageMetadata("/fretboard");
 
 export default function Page() {
   return (

@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { PricingSection } from "@/features/marketing/pricing-section";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  description: "Free early access to RIFFONY training. Paid plans will appear here when billing is enabled.",
-};
+export const metadata = pageMetadata("/pricing");
 
 export default function PricingPage() {
   return (

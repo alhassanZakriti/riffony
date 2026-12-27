@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PuzzlePlayer } from "@/features/daily-puzzle/puzzle-player";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Daily Puzzle",
-  description: "Play today’s shared RIFFONY challenge — one skill-focused puzzle every UTC day.",
-};
+export const metadata = pageMetadata("/daily-puzzle");
 
 export default function DailyPuzzlePage() {
   return (

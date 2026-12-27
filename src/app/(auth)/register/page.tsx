@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -11,6 +12,11 @@ import { inAppBrowser } from "@/lib/in-app-browser";
 
 /** `error` is added by the auth service when a Google sign-in fails on the way back. */
 type RegisterParams = Promise<{ callbackUrl?: string; error?: string }>;
+
+export const metadata: Metadata = {
+  title: "Create your free account",
+  description: "Create a free RIFFONY account to save your scores and practice on any device.",
+};
 
 export default function RegisterPage({ searchParams }: { searchParams: RegisterParams }) {
   return (
