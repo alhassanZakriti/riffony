@@ -15,6 +15,7 @@ import { analyzeTempo, type TempoAnalysis } from "@/lib/scoring/tempo";
 import { keepScore, timingTestSession } from "@/lib/store/pending-score";
 import { cn } from "@/lib/utils";
 import { countStep } from "@/lib/visits/track";
+import { JoinButton, JoinSignIn } from "./join";
 import { LaneBackdrop } from "./lane-backdrop";
 
 const BPM = 100;
@@ -31,9 +32,9 @@ type Phase = "idle" | "listen" | "tap" | "done";
 
 /**
  * The landing stage, and the product in fifteen seconds: four clicks, then eight beats on your own.
- * Children are the page headline; it gives up the stage while you play.
+ * Children are the page headline; it gives up the stage while you play. `join` adds the way to an account.
  */
-export function TapTest({ children, intro }: { children: ReactNode; intro: string }) {
+export function TapTest({ children, intro, join }: { children: ReactNode; intro: string; join?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [beat, setBeat] = useState(0);
   const [marks, setMarks] = useState<number[]>([]);
@@ -172,7 +173,13 @@ export function TapTest({ children, intro }: { children: ReactNode; intro: strin
     >
       <div className={phase === "idle" ? "contents" : "sr-only"}>
         {phase === "idle" && (
-          <div className="relative h-56 shrink-0 sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-1/2">
+          <div
+            className={cn(
+              "relative shrink-0 sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-1/2",
+              // Both buttons fit on a small phone without scrolling.
+              join ? "h-40" : "h-56",
+            )}
+          >
             <LaneBackdrop className="bottom-10 lg:bottom-16" />
             <div className="absolute inset-x-4 bottom-4 grid grid-cols-3 text-xs text-muted lg:inset-x-8 lg:bottom-8" aria-hidden>
               <span>Early</span>
@@ -188,15 +195,21 @@ export function TapTest({ children, intro }: { children: ReactNode; intro: strin
               <>
                 {/* The largest text on the page, so it shows at once instead of fading in. */}
                 <p className="mt-5 max-w-lg text-lg text-muted">{intro}</p>
-                <Button variant="primary" size="lg" className="rise mt-7 max-sm:w-full" style={{ ["--i" as string]: 12 }} onClick={() => void start()}>
-                  <Play />
-                  Start the click
-                </Button>
+                <div className="rise mt-7 flex flex-wrap gap-2" style={{ ["--i" as string]: 12 }}>
+                  <Button variant="primary" size="lg" className="max-sm:w-full" onClick={() => void start()}>
+                    <Play />
+                    Start the click
+                  </Button>
+                  {join && <JoinButton />}
+                </div>
                 <p className="mt-3 min-h-5 text-sm text-muted" role={failed ? "alert" : undefined}>
                   {failed
                     ? "Your browser wouldn’t play sound. Check it isn’t blocked, then try again."
-                    : "No account needed. Turn your sound on."}
+                    : join
+                      ? "The test needs no account. Turn your sound on."
+                      : "No account needed. Turn your sound on."}
                 </p>
+                {join && <JoinSignIn />}
               </>
             )}
           </div>

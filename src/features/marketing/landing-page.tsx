@@ -35,7 +35,7 @@ const heading = "heading-caps text-3xl sm:text-4xl";
 export function LandingPage() {
   return (
     <>
-      <TapTest intro="A rhythm timing test for guitar players. You’ll hear four clicks at 100 BPM. When they stop, keep going and tap the next eight beats.">
+      <TapTest join intro="A rhythm timing test for guitar players. You’ll hear four clicks at 100 BPM. When they stop, keep going and tap the next eight beats.">
         <h1 className="font-display text-4xl leading-[1.02] font-semibold sm:text-5xl xl:text-6xl">
           <RiseWords>Can you keep time when the click stops?</RiseWords>
         </h1>
