@@ -24,6 +24,7 @@
     "react-dom": "19.3.0",
     "recharts": "^3.10.1",
     "tailwind-merge": "^3.7.0",
+    "three": "^0.188.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
@@ -32,6 +33,7 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",

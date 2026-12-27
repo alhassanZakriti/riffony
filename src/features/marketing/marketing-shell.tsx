@@ -14,6 +14,7 @@ import { useAppStore } from "@/lib/store";
 const LINKS = [
   { href: "/#features", label: "What you train" },
   { href: "/daily-puzzle", label: "Daily puzzle" },
+  { href: "/tuner", label: "Tuner" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
 

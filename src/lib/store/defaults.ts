@@ -41,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   noteInputSource: "microphone",
   noiseGate: 0.01,
   latencyOffsetMs: 0,
+  tunerReferenceHz: 440,
   showTimingOffsets: true,
   showBeatFlash: true,
   reducedMotion: false,

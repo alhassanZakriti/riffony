@@ -182,7 +182,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
 
             // This runs when the beat is queued, up to a lookahead early. Wait for the moment it is heard.
             const allowFlash = settings.showBeatFlash && (isCountIn || !TEMPO_TIERS[tier].hideVisualGuide);
-            const heardIn = perf - settings.latencyOffsetMs - performance.now();
+            const heardIn = perf - performance.now();
             setTimeout(() => {
               if (!runningRef.current) return;
               setRunPhase(isCountIn ? "guided" : "independent");
@@ -194,7 +194,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
             if (i + 1 >= total) {
               setTimeout(() => {
                 if (runningRef.current) finish();
-              }, intervalRef.current * 0.55);
+              }, Math.max(0, heardIn) + intervalRef.current * 0.55);
             }
             return handle;
           },
@@ -202,7 +202,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
       }
       scheduler.current.start(events);
     },
-    [finish, settings.latencyOffsetMs, settings.masterVolume, settings.metronomeSound, settings.metronomeVolume, settings.showBeatFlash, subdivision, tier],
+    [finish, settings.masterVolume, settings.metronomeSound, settings.metronomeVolume, settings.showBeatFlash, subdivision, tier],
   );
 
   const start = async () => {
@@ -231,7 +231,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
     setLastTier("tempo-maintain", tier);
 
     const ctx = await resumeAudio();
-    audioOffsetRef.current = contextToPerformanceOffset(ctx) + settings.latencyOffsetMs;
+    audioOffsetRef.current = contextToPerformanceOffset(ctx);
     scheduleFrom(ctx.currentTime + 0.08, 0);
   };
 
@@ -251,7 +251,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
     runningRef.current = true;
     setPhase("running");
     const ctx = await resumeAudio();
-    audioOffsetRef.current = contextToPerformanceOffset(ctx) + settings.latencyOffsetMs;
+    audioOffsetRef.current = contextToPerformanceOffset(ctx);
     scheduleFrom(ctx.currentTime + 0.08, beatCursorRef.current);
   };
 

@@ -13,6 +13,7 @@ import { signOutAction } from "@/features/auth/actions";
 import { authClient } from "@/lib/auth/client";
 import { ALL_FINGERS, fingerDisplay } from "@/features/finger-training/fingers";
 import { INSTRUMENTS } from "@/lib/audio/instruments";
+import { MAX_LATENCY_MS } from "@/lib/audio/latency";
 import { listAudioInputs } from "@/lib/audio/microphone";
 import { playClick, playFeedback } from "@/lib/audio/sounds";
 import { resumeAudio } from "@/lib/audio/context";
@@ -22,6 +23,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useAppStore } from "@/lib/store";
 import { progressSync } from "@/lib/store/progress-sync";
 import { keyLabel } from "@/lib/utils";
+import { LatencyCalibration } from "./latency-calibration";
 import type {
   AccidentalPreference,
   FingerId,
@@ -356,18 +358,19 @@ export function SettingsPage() {
                 format={(v) => v.toFixed(3)}
               />
             </Field>
-            <Field label="Latency offset (ms)" description="Change this if your taps read as late when they feel right.">
+            <Field label="Latency offset (ms)" description="Added to every tap. If taps read as late when they feel right, use a negative number.">
               <Slider
                 className="w-48"
                 label="Latency offset"
-                min={-80}
-                max={80}
+                min={-MAX_LATENCY_MS}
+                max={MAX_LATENCY_MS}
                 step={1}
                 value={settings.latencyOffsetMs}
                 onChange={(v) => updateSettings({ latencyOffsetMs: v })}
                 format={(v) => `${v} ms`}
               />
             </Field>
+            <LatencyCalibration />
           </CardBody>
         </Card>
 

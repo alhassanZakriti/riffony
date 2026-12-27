@@ -1,4 +1,4 @@
-import { Activity, LayoutDashboard, Puzzle, Settings, type LucideIcon } from "lucide-react";
+import { Activity, AudioLines, LayoutDashboard, Puzzle, Rocket, Settings, type LucideIcon } from "lucide-react";
 import { SKILLS_META } from "@/lib/product/skills";
 
 export interface NavItem {
@@ -25,6 +25,8 @@ export const PUZZLE_ITEM: NavItem = {
   icon: Puzzle,
   match: under("/daily-puzzle"),
 };
+export const TUNER_ITEM: NavItem = { href: "/tuner", label: "Tuner", icon: AudioLines, match: under("/tuner") };
+export const NECK_RUN_ITEM: NavItem = { href: "/neck-run", label: "Neck Run", icon: Rocket, match: under("/neck-run") };
 export const STATS_ITEM: NavItem = { href: "/progress", label: "Statistics", icon: Activity, match: under("/progress") };
 export const SETTINGS_ITEM: NavItem = { href: "/settings", label: "Settings", icon: Settings, match: under("/settings") };
 
@@ -37,7 +39,8 @@ export const SKILL_ITEMS: NavItem[] = SKILLS_META.map((s) => ({
 }));
 
 export const NAV_GROUPS: NavGroup[] = [
-  { id: "home", label: null, items: [HOME_ITEM, PUZZLE_ITEM] },
+  { id: "home", label: null, items: [HOME_ITEM, TUNER_ITEM] },
   { id: "train", label: "Train", items: SKILL_ITEMS },
+  { id: "play", label: "Play", items: [NECK_RUN_ITEM, PUZZLE_ITEM] },
   { id: "you", label: "You", items: [STATS_ITEM, SETTINGS_ITEM] },
 ];

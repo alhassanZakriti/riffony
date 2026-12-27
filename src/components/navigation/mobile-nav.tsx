@@ -9,7 +9,7 @@ import { SkillIcon } from "@/components/ui/skill-icon";
 import { BRAND } from "@/lib/product/brand";
 import { SKILLS_META } from "@/lib/product/skills";
 import { cn } from "@/lib/utils";
-import { HOME_ITEM, PUZZLE_ITEM, SKILL_ITEMS, STATS_ITEM, type NavItem } from "./nav-items";
+import { HOME_ITEM, NECK_RUN_ITEM, PUZZLE_ITEM, SKILL_ITEMS, STATS_ITEM, TUNER_ITEM, type NavItem } from "./nav-items";
 
 export function MobileTopBar() {
   return (
@@ -45,7 +45,7 @@ function TabIcon({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
-  const training = SKILL_ITEMS.some((i) => i.match(pathname));
+  const training = [...SKILL_ITEMS, NECK_RUN_ITEM].some((i) => i.match(pathname));
 
   const tab = (item: NavItem, label = item.label) => {
     const active = item.match(pathname);
@@ -73,6 +73,7 @@ export function MobileBottomNav() {
           <TabIcon icon={Dumbbell} active={training} />
           Train
         </button>
+        {tab(TUNER_ITEM)}
         {tab(PUZZLE_ITEM, "Puzzle")}
         {tab(STATS_ITEM, "Stats")}
       </nav>
@@ -114,6 +115,24 @@ export function MobileBottomNav() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href={NECK_RUN_ITEM.href}
+                onClick={() => sheet.current?.close()}
+                className="flex items-center gap-4 rounded-xl bg-bg p-3 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
+              >
+                <span
+                  className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-accent/16 text-accent ring-1 ring-inset ring-accent/25"
+                  aria-hidden
+                >
+                  <NECK_RUN_ITEM.icon className="size-6" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-base font-semibold">{NECK_RUN_ITEM.label}</span>
+                  <span className="block text-sm text-muted">Fly the fretboard in 3D and find each note in time.</span>
+                </span>
+              </Link>
+            </li>
           </ul>
         </div>
       </dialog>

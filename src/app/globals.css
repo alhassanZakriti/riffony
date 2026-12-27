@@ -254,6 +254,17 @@ input[type="range"].range::-moz-range-thumb {
   border: 0;
 }
 
+/* Neck Run: a called note, or a new multiplier, lands with a small bounce. */
+.note-call {
+  animation: note-call 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes note-call {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
 [data-reduced-motion="true"] {
   scroll-behavior: auto;
 }

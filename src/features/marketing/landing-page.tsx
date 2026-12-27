@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { DailyPuzzleTeaser } from "@/features/daily-puzzle/daily-puzzle-teaser";
 import { SKILLS_META } from "@/lib/product/skills";
@@ -71,6 +72,30 @@ export function LandingPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section id="neck-run" className={section}>
+        <div className="grid overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[1.3fr_1fr] lg:items-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small, already optimised still */}
+          <img
+            src="/models/neck-run/poster.webp"
+            alt="A violet guitar pick flying along six strings toward a row of glowing notes"
+            width={1280}
+            height={560}
+            loading="lazy"
+            className="aspect-[16/9] size-full object-cover"
+          />
+          <div className="p-5 sm:p-10">
+            <h2 className={heading}>Neck Run</h2>
+            <p className="mt-4 text-lg text-muted">
+              Fly down a guitar neck in 3D. A note is called, and you steer onto the string that has it before the gate
+              arrives.
+            </p>
+            <ButtonLink href="/neck-run" variant="primary" size="lg" className="mt-6">
+              Play Neck Run
+            </ButtonLink>
+          </div>
+        </div>
       </section>
 
       <section id="daily-puzzle" className={section}>

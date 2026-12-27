@@ -95,6 +95,26 @@ export function DashboardView() {
         </ul>
       </section>
 
+      <Link
+        href="/neck-run"
+        className="flex items-center gap-4 overflow-hidden rounded-xl bg-surface pr-5 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small, already optimised still */}
+        <img
+          src="/models/neck-run/poster.webp"
+          alt=""
+          width={1280}
+          height={560}
+          loading="lazy"
+          className="h-28 w-32 shrink-0 object-cover sm:w-64"
+        />
+        <span className="min-w-0 flex-1 py-4">
+          <span className="heading-caps block text-base">Neck Run</span>
+          <span className="mt-1 block text-sm text-muted">Fly the fretboard in 3D and find each note in time.</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
+      </Link>
+
       {!isNew && (
         <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
           <Card className="min-w-0">

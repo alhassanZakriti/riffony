@@ -5,6 +5,7 @@ export default auth.middleware({
   publicRoutes: [
     "/",
     "/daily-puzzle",
+    "/tuner",
     "/pricing",
     "/privacy",
     "/terms",
@@ -16,5 +17,5 @@ export default auth.middleware({
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/|models/).*)"],
 };

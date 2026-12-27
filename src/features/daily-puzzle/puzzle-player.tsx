@@ -247,7 +247,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
   const isToday = date != null && date === today;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-8 pb-20 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className={!date || !today || isToday ? "heading-caps text-3xl sm:text-4xl" : "font-display text-2xl font-bold sm:text-3xl"}>

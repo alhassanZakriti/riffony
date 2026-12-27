@@ -22,10 +22,17 @@ export function setMasterVolume(v: number) {
   if (master && ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.01);
 }
 
+/** Output timestamps read about 10 ms early until the audio device has been running this long. */
+const CLOCK_SETTLE_MS = 100;
+
 /** Must be called from a user gesture the first time (autoplay policy). */
 export async function resumeAudio() {
   const c = getAudioContext();
-  if (c.state !== "running") await c.resume();
+  // A new context can report "running" before any audio has actually been produced.
+  if (c.state !== "running" || c.currentTime * 1000 < CLOCK_SETTLE_MS) {
+    await c.resume();
+    await new Promise((resolve) => setTimeout(resolve, CLOCK_SETTLE_MS));
+  }
   return c;
 }
 

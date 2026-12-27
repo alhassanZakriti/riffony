@@ -6,6 +6,7 @@ export type ExerciseId =
   | "fingers"
   | "notes"
   | "fretboard"
+  | "fretboard-run"
   | "voice-match"
   | "voice-range"
   | "voice-intervals"
@@ -113,6 +114,8 @@ export interface Settings {
   noiseGate: number;
   /** Added to tap timestamps to compensate for device latency (ms). */
   latencyOffsetMs: number;
+  /** Frequency of A4 the tuner aims for (Hz). */
+  tunerReferenceHz: number;
   showTimingOffsets: boolean;
   showBeatFlash: boolean;
   reducedMotion: boolean;
