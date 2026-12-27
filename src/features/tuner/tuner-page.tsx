@@ -45,7 +45,7 @@ export function TunerPage() {
         title="Online guitar tuner"
         description="Pluck a string and match the middle line. Your microphone sound stays on this device."
       />
-      {hydrated ? <Tuner /> : <Skeleton className="h-[58rem] rounded-xl sm:h-[50rem]" />}
+      {hydrated ? <Tuner /> : <Skeleton className="h-[57rem] rounded-xl sm:h-[54rem]" />}
     </div>
   );
 }

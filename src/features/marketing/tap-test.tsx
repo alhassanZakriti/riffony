@@ -186,9 +186,8 @@ export function TapTest({ children, intro }: { children: ReactNode; intro: strin
             {children}
             {phase === "idle" && (
               <>
-                <p className="rise mt-5 max-w-lg text-lg text-muted" style={{ ["--i" as string]: 8 }}>
-                  {intro}
-                </p>
+                {/* The largest text on the page, so it shows at once instead of fading in. */}
+                <p className="mt-5 max-w-lg text-lg text-muted">{intro}</p>
                 <Button variant="primary" size="lg" className="rise mt-7 max-sm:w-full" style={{ ["--i" as string]: 12 }} onClick={() => void start()}>
                   <Play />
                   Start the click

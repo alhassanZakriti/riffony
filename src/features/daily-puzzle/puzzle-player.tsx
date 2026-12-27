@@ -262,7 +262,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
         {date && today && !isToday && <Button onClick={() => setDate(today)}>Back to today</Button>}
       </div>
 
-      {(phase === "loading" || !date) && phase !== "error" && <Skeleton className="h-72 rounded-2xl" />}
+      {(phase === "loading" || !date) && phase !== "error" && <Skeleton className="h-96 rounded-2xl sm:h-100" />}
 
       {phase === "error" && (
         <div className="rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8" role="alert">
@@ -355,6 +355,8 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
         </div>
       )}
 
+      {/* Room for the list below, so what follows doesn't jump when it arrives. */}
+      {!today && <div className="mt-12 h-[68rem]" aria-hidden />}
       {today && (
         <section className="mt-12" aria-labelledby="earlier">
           <h2 id="earlier" className="heading-caps text-lg">
@@ -364,7 +366,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
           <ul className="mt-4 overflow-hidden rounded-xl bg-surface ring-1 ring-line">
             {(archive.length
               ? archive
-              : recentPuzzleDates(7, today).map((d) => ({ date: d, title: "Daily puzzle", kind: undefined }))
+              : recentPuzzleDates(14, today).map((d) => ({ date: d, title: "Daily puzzle", kind: undefined }))
             )
               .filter((row) => row.date !== today)
               .map((row) => (
