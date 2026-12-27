@@ -7,6 +7,9 @@ export const TOPICS = [
   { value: "account", label: "My account", subject: "Account", hint: "What do you need changed? Never include your password." },
 ] as const;
 
+/** Short enough to fit in an email link too. */
+export const MAX_MESSAGE = 1500;
+
 export type Topic = (typeof TOPICS)[number];
 
 /** Links that open an email to us with the subject and message already filled in. */

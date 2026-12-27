@@ -1,20 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Check, Copy, Mail } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { Strings } from "@/components/motion/strings";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
+import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/product/brand";
-import { cn } from "@/lib/utils";
-import { TOPICS, emailLinks, type Topic } from "./links";
+import { ContactForm } from "./contact-form";
 
 export function ContactPage() {
-  const id = useId();
-  const [topic, setTopic] = useState<Topic>(TOPICS[0]);
-  const [message, setMessage] = useState("");
-  const links = emailLinks(topic, message);
-
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 pb-20 sm:px-6 sm:pt-16 sm:pb-28">
       <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
@@ -36,44 +29,8 @@ export function ContactPage() {
           <Strings delay={300} className="mt-10 text-brand max-lg:hidden" />
         </div>
 
-        <div className="rise rounded-2xl border border-line bg-surface p-5 sm:p-8" style={{ ["--i" as string]: 3 }}>
-          <h2 className="text-lg font-semibold">What is it about?</h2>
-          <Segmented
-            label="What is it about?"
-            className="mt-3"
-            value={topic.value}
-            onChange={(v) => setTopic(TOPICS.find((t) => t.value === v) ?? TOPICS[0])}
-            options={TOPICS.map(({ value, label }) => ({ value, label }))}
-          />
-          <label htmlFor={id} className="mt-6 block text-sm font-medium">
-            Your message
-          </label>
-          <textarea
-            id={id}
-            rows={7}
-            maxLength={1500}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={topic.hint}
-            className="mt-1.5 block w-full resize-y rounded-lg border border-line-strong bg-bg px-3.5 py-3 text-base text-fg placeholder:text-subtle hover:border-subtle"
-          />
-          <div className="mt-5 flex flex-wrap gap-2">
-            <a href={links.mail} className={cn(buttonVariants({ variant: "primary", size: "lg" }), "max-sm:w-full")}>
-              <Mail />
-              Open in email app
-            </a>
-            <a
-              href={links.gmail}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ size: "lg" }), "max-sm:w-full")}
-            >
-              Open in Gmail
-            </a>
-          </div>
-          <p className="mt-4 text-sm text-muted">
-            Your message opens as an email, ready to send. Nothing reaches us until you send it.
-          </p>
+        <div className="rise relative overflow-hidden rounded-2xl border border-line bg-surface p-5 sm:p-8" style={{ ["--i" as string]: 3 }}>
+          <ContactForm />
         </div>
       </div>
     </div>

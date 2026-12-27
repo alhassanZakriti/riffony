@@ -28,6 +28,10 @@ export default function PrivacyPage() {
         in your browser. Clearing site data removes the copy in this browser, but not the progress saved to your account.
       </p>
       <p className="mt-3 text-base text-muted">
+        When you write to us from the contact page, your email address and message are sent to our inbox through Resend, an
+        email delivery service. We use them only to answer you.
+      </p>
+      <p className="mt-3 text-base text-muted">
         To ask about your data or have your account deleted, email{" "}
         <a href={`mailto:${BRAND.contactEmail}`} className="text-fg underline underline-offset-2">
           {BRAND.contactEmail}
