@@ -128,6 +128,21 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-27",
   },
   {
+    path: "/guides",
+    name: "Guides",
+    title: "Guitar Practice Guides",
+    description: "Short guides to timing and practice for guitar players, in plain words, with the studies behind them linked on the page.",
+    updated: "2026-12-27",
+  },
+  {
+    path: "/guides/milliseconds-off-the-beat",
+    name: "Milliseconds off the beat",
+    title: "How Many Milliseconds Off the Beat Is Noticeable?",
+    description:
+      "How far off the beat can people hear? See what timing studies found, what 10 to 100 ms means at three tempos, and how to test yourself.",
+    updated: "2026-12-27",
+  },
+  {
     path: "/pricing",
     name: "Pricing",
     title: "Pricing",
@@ -183,6 +198,7 @@ export const publicPage = (path: PublicPath): PublicPage => PUBLIC_PAGES.find((p
 
 /** The picture shown when a page is shared. Pages without their own use the homepage's. */
 export const shareImage = (path: PublicPath) =>
+  path === "/guides/milliseconds-off-the-beat" ||
   SKILL_PAGES.some((p) => p === path) || path === "/tuner" || path === "/daily-puzzle"
     ? `/share${path}.png`
     : "/share/home.png";

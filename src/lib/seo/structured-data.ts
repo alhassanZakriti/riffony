@@ -1,5 +1,5 @@
 import { BRAND } from "@/lib/product/brand";
-import { absoluteUrl, publicPage, type PublicPath } from "./pages";
+import { absoluteUrl, publicPage, shareImage, type PublicPath } from "./pages";
 
 /*
  * Facts about the site for search engines. Only what a visitor can also see on the page:
@@ -43,14 +43,28 @@ export const siteData = {
   ],
 };
 
-/** The same trail the page shows: Home, then this page. */
-export const breadcrumbData = (path: PublicPath) => ({
+/** The same trail the page shows, from Home to the page itself. */
+export const breadcrumbData = (trail: PublicPath[]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
-  itemListElement: (["/", path] as const).map((p, i) => ({
+  itemListElement: trail.map((p, i) => ({
     "@type": "ListItem",
     position: i + 1,
     name: publicPage(p).name,
     item: absoluteUrl(p),
   })),
+});
+
+/** An article, with the heading and date the page shows. */
+export const articleData = (path: PublicPath, headline: string) => ({
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline,
+  description: publicPage(path).description,
+  image: absoluteUrl(shareImage(path)),
+  dateModified: publicPage(path).updated,
+  mainEntityOfPage: absoluteUrl(path),
+  inLanguage: "en",
+  author: { "@type": "Organization", "@id": organizationId, name: BRAND.name, url: BRAND.url },
+  publisher: { "@type": "Organization", "@id": organizationId, name: BRAND.name, url: BRAND.url },
 });

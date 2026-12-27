@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LitLink } from "@/components/motion/lit-link";
 import { ButtonLink } from "@/components/ui/button";
@@ -39,24 +40,37 @@ export function Guide({ guide }: { guide: SkillGuide }) {
 
       <TrainNext pages={guide.related} />
 
-      <nav aria-label="Breadcrumb" className="mt-10 text-sm text-muted">
-        <ol className="flex items-center gap-2">
-          <li>
-            <TextLink href="/" className="inline-flex min-h-11 items-center">
-              {publicPage("/").name}
-            </TextLink>
-          </li>
-          <li aria-hidden>/</li>
-          <li aria-current="page">{publicPage(guide.path).name}</li>
-        </ol>
-      </nav>
-      <JsonLd data={breadcrumbData(guide.path)} />
+      <Breadcrumb trail={["/", guide.path]} />
     </div>
   );
 }
 
-/** Sections, then questions and answers. */
-export function GuideText({ sections, questions }: Pick<GuideContent, "sections" | "questions">) {
+/** The way back up from a page, ending with the page itself. */
+export function Breadcrumb({ trail }: { trail: PublicPath[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mt-10 text-sm text-muted">
+      <ol className="flex flex-wrap items-center gap-x-2">
+        {trail.slice(0, -1).map((path) => (
+          <li key={path} className="flex items-center gap-2">
+            <TextLink href={path} className="inline-flex min-h-11 items-center">
+              {publicPage(path).name}
+            </TextLink>
+            <span aria-hidden>/</span>
+          </li>
+        ))}
+        <li aria-current="page">{publicPage(trail[trail.length - 1]).name}</li>
+      </ol>
+      <JsonLd data={breadcrumbData(trail)} />
+    </nav>
+  );
+}
+
+/** Sections, then questions and answers, then anything that closes the text. */
+export function GuideText({
+  sections,
+  questions,
+  children,
+}: Pick<GuideContent, "sections" | "questions"> & { children?: ReactNode }) {
   return (
     <article className="space-y-12 sm:space-y-16">
       {sections.map((s) => (
@@ -73,6 +87,7 @@ export function GuideText({ sections, questions }: Pick<GuideContent, "sections"
           ))}
         </dl>
       </section>
+      {children}
     </article>
   );
 }
@@ -103,7 +118,7 @@ export function TrainNext({ pages }: { pages: RelatedPage[] }) {
 /** The tuner is no place to start training, so a new account opens on the home screen instead. */
 const landing = (path: PublicPath) => (path === "/tuner" ? "/app" : path);
 
-function Section({ section: { heading: title, text, steps, points, table, after } }: { section: GuideSection }) {
+function Section({ section: { heading: title, text, steps, points, tables, after } }: { section: GuideSection }) {
   return (
     <section>
       <h2 className={heading}>{title}</h2>
@@ -128,8 +143,8 @@ function Section({ section: { heading: title, text, steps, points, table, after 
             ))}
           </ul>
         )}
-        {table && (
-          <table className="w-full text-left text-base">
+        {tables?.map((table) => (
+          <table key={table.caption} className="w-full text-left text-base [table+&]:mt-8">
             <caption className="pb-2 text-left text-sm text-muted">{table.caption}</caption>
             <thead>
               <tr className="border-b border-line-strong">
@@ -155,16 +170,16 @@ function Section({ section: { heading: title, text, steps, points, table, after 
               ))}
             </tbody>
           </table>
-        )}
+        ))}
         <Paragraphs text={after} />
       </div>
     </section>
   );
 }
 
-const Paragraphs = ({ text }: { text?: string[] }) =>
-  text?.map((p) => (
-    <p key={p} className={body}>
+const Paragraphs = ({ text }: { text?: ReactNode[] }) =>
+  text?.map((p, i) => (
+    <p key={i} className={body}>
       {p}
     </p>
   ));

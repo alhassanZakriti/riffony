@@ -17,6 +17,8 @@ Titles end in " | Riffony" in search results.
 | `/fingers` | Guitar Finger Independence Game | New copy in place | Reading only |
 | `/voice` | Singing Pitch Accuracy Test for Guitarists | New copy in place | Reading only |
 | `/neck-run` | Neck Run: 3D Guitar Note Game in Browser | New copy in place | Reading only |
+| `/guides` | Guitar Practice Guides | New page | Everything |
+| `/guides/milliseconds-off-the-beat` | How Many Milliseconds Off the Beat Is Noticeable? | New page, draft approved 27 December 2026 | Everything |
 
 ## Done
 
@@ -24,9 +26,12 @@ Titles end in " | Riffony" in search results.
 - Sharing titles, descriptions and pictures match the new copy.
 - `npm run build`, then `npm run test:pages`, checks every public page as a signed-out visitor: it opens, has one title, description and main heading of its own within the length limits, names its own address, has no open question, and links to nothing missing or behind sign-in.
 
+- The timing guide only uses numbers checked against the full text of its three sources, which the page lists. Numbers from papers that could not be opened were left out.
+- The footer links to the guides, and the homepage links to the timing guide.
+
 ## Waiting
 
-- The timing guide at `/guides/` is not built. The draft needs approval first.
+- Merging and deploying need approval.
 
 ## Deployments
 

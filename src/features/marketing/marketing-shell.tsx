@@ -149,6 +149,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
           <span>© {BRAND.name}</span>
           <nav aria-label="Footer" className="-mx-2 flex flex-wrap">
             {[
+              { href: "/guides", label: "Guides" },
               { href: "/pricing", label: "Pricing" },
               { href: "/privacy", label: "Privacy" },
               { href: "/terms", label: "Terms" },

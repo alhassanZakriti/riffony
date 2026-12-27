@@ -1,3 +1,4 @@
+import { TextLink } from "@/components/ui/text-link";
 import type { GuideContent } from "../types";
 
 /** Under the timing test on the homepage. */
@@ -8,6 +9,13 @@ export const timingGuide: GuideContent = {
       text: [
         "At 100 BPM, beats are 600 milliseconds apart. If a tap lands 30 milliseconds away from the beat, you missed it by one twentieth of a beat. The closer your result is to zero, the closer you stayed to the pulse.",
         "One run is a snapshot. Take the test three times and look for a pattern before you judge your timing.",
+        <>
+          Wondering what a listener would hear? Read{" "}
+          <TextLink href="/guides/milliseconds-off-the-beat">
+            how many milliseconds off the beat is noticeable
+          </TextLink>
+          .
+        </>,
       ],
     },
     {

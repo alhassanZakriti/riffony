@@ -15,11 +15,13 @@ export const fretboardGuide: SkillGuide = {
       text: [
         "There are 12 notes, but only seven have plain letter names: A, B, C, D, E, F, and G. Learn those first.",
       ],
-      table: {
-        caption: "Natural notes on the Low E string in standard tuning",
-        head: ["Fret", "0", "1", "3", "5", "7", "8", "10", "12"],
-        rows: [["Note", "E", "F", "G", "A", "B", "C", "D", "E"]],
-      },
+      tables: [
+        {
+          caption: "Natural notes on the Low E string in standard tuning",
+          head: ["Fret", "0", "1", "3", "5", "7", "8", "10", "12"],
+          rows: [["Note", "E", "F", "G", "A", "B", "C", "D", "E"]],
+        },
+      ],
       after: [
         "Most natural notes are two frets apart. The two exceptions are E to F and B to C, which are one fret apart. Remember those two half steps and you can work out any string from its open note.",
       ],
