@@ -13,6 +13,7 @@ import { Kbd } from "@/components/ui/controls";
 import { midiAtPosition, pitchClassName } from "@/features/fretboard/engine/note-calculator";
 import { resolveOpenMidi, STRING_LABELS } from "@/features/fretboard/engine/tuning";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
+import { useTouchInput } from "@/hooks/use-touch-input";
 import { useKeyPress } from "@/hooks/keyboard/use-key-press";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { contextToPerformanceOffset, getAudioContext, resumeAudio } from "@/lib/audio/context";
@@ -39,6 +40,7 @@ import {
   type Gate,
   type GateResult,
 } from "./course";
+import { Swipe } from "./swipe";
 import type { NeckScene } from "./scene";
 
 type Phase = "setup" | "running" | "paused" | "results";
@@ -365,6 +367,9 @@ export function NeckRunSession() {
     setPhase("running");
   };
 
+  const touch = useTouchInput();
+  const swipe = useRef<{ id: number; path: Swipe } | null>(null);
+
   const steer = (lane: number) => {
     if (phase !== "running") return;
     const next = clamp(lane, 0, 5);
@@ -384,9 +389,19 @@ export function NeckRunSession() {
     e.preventDefault();
   }, playing);
 
-  const onPointer = (e: PointerEvent) => {
+  // A finger slides from string to string. A mouse clicks where it wants to go.
+  const onPointerDown = (e: PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
-    if (sceneRef.current) steer(sceneRef.current.laneAt(e.clientX));
+    if (e.pointerType !== "mouse") swipe.current = { id: e.pointerId, path: new Swipe(e.clientX) };
+    else if (sceneRef.current) steer(sceneRef.current.laneAt(e.clientX));
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (swipe.current?.id !== e.pointerId) return;
+    const steps = swipe.current.path.move(e.clientX);
+    if (steps) steer(laneRef.current + steps);
+  };
+  const onPointerEnd = (e: PointerEvent) => {
+    if (swipe.current?.id === e.pointerId) swipe.current = null;
   };
 
   if (phase === "results" && outcome) {
@@ -461,8 +476,14 @@ export function NeckRunSession() {
               {bestPoints > 0 && ` Your best is ${bestPoints.toLocaleString()} points.`}
             </p>
             <p className="text-sm text-muted">
-              Move with <Kbd size="sm">←</Kbd> <Kbd size="sm">→</Kbd>, jump to a string with <Kbd size="sm">1</Kbd> to{" "}
-              <Kbd size="sm">6</Kbd>, or tap where you want to go.
+              {touch ? (
+                "Swipe left or right, anywhere on the screen, to move one string. Keep sliding to cross more."
+              ) : (
+                <>
+                  Move with <Kbd size="sm">←</Kbd> <Kbd size="sm">→</Kbd>, jump to a string with <Kbd size="sm">1</Kbd>{" "}
+                  to <Kbd size="sm">6</Kbd>, or click where you want to go.
+                </>
+              )}
             </p>
             <Button variant="primary" size="lg" onClick={() => void start()}>
               <Play />
@@ -478,7 +499,12 @@ export function NeckRunSession() {
   const over = index >= course.length;
   const times = multiplier(hud.streak);
   return (
-    <div data-theme="dark" className="relative min-h-dvh touch-none overflow-hidden bg-bg text-fg select-none" onPointerDown={onPointer}>
+    <div data-theme="dark" className="relative min-h-dvh touch-none overflow-hidden bg-bg text-fg select-none"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+    >
       <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden />
       <div className="relative">
         <SessionStage
@@ -519,7 +545,7 @@ export function NeckRunSession() {
           ) : (
             <div className="pointer-events-none mb-auto text-center">
               <p className="text-base font-medium text-fg/80">
-                {!ready ? "Loading the neck" : over ? "Last note" : called ? `Find at fret ${gate.fret}` : "Grab the sparks"}
+                {!ready ? "Loading the neck" : over ? "Last note" : called ? `Find at fret ${gate.fret}` : touch && index === 0 ? "Swipe to grab the sparks" : "Grab the sparks"}
               </p>
               <p
                 key={called ? index : "wait"}

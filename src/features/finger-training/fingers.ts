@@ -77,6 +77,17 @@ export function poolForMode(mode: FingerMode, individual: FingerId): FingerId[] 
   }
 }
 
+/**
+ * The fingers a prompt can ask for on a screen with room for one hand: runs that use both hands
+ * do the left one first, then the right.
+ */
+export function poolForOneHand(mode: FingerMode, individual: FingerId, trialIndex: number, trials: number): FingerId[] {
+  const pool = poolForMode(mode, individual);
+  if (mode !== "random" && mode !== "challenge") return pool;
+  const hand: Hand = trialIndex < Math.ceil(trials / 2) ? "left" : "right";
+  return pool.filter((f) => parseFinger(f).hand === hand);
+}
+
 /** Challenge windows shrink every 8 trials, floor at 550 ms. */
 export function challengeWindow(baseMs: number, trialIndex: number) {
   const steps = Math.floor(trialIndex / 8);
