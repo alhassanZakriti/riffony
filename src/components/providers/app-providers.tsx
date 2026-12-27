@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { CloudSync } from "@/components/providers/cloud-sync";
+import { VisitTracker } from "@/components/providers/visit-tracker";
 import { Toaster } from "@/components/ui/toast";
 import { setMasterVolume } from "@/lib/audio/context";
 import { useAppStore } from "@/lib/store";
@@ -64,6 +65,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <>
       {children}
       <CloudSync />
+      <VisitTracker />
       <Toaster />
     </>
   );

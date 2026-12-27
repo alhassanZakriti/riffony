@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/training/page-header";
 import { Caps } from "@/components/training/caps";
@@ -36,7 +36,7 @@ import type {
   TuningId,
 } from "@/types";
 
-export function SettingsPage() {
+export function SettingsPage({ footer }: { footer?: ReactNode }) {
   const hydrated = useHydrated();
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -548,6 +548,8 @@ export function SettingsPage() {
           />
           <CardBody className="pt-0" />
         </Card>
+
+        {footer}
       </div>
     </div>
   );

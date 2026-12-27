@@ -14,6 +14,7 @@ export default auth.middleware({
     "/register",
     "/forgot-password",
     "/api/daily-puzzle",
+    "/api/visits",
   ],
 });
 

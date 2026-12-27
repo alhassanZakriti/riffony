@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { BRAND } from "@/lib/product/brand";
+import { createLimiter } from "@/lib/rate-limit";
 import { MAX_MESSAGE, TOPICS } from "./links";
 
 const Message = z.object({
@@ -52,15 +53,5 @@ export async function deliver(message: ContactMessage, apiKey: string) {
   if (!response.ok) throw new Error(`Resend answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
 }
 
-const WINDOW_MS = 10 * 60_000;
-const LIMIT = 5;
-const recent = new Map<string, number[]>();
-
-/** A few messages per visitor every ten minutes. Kept in memory, so it is per server instance. */
-export function allowed(visitor: string, now = Date.now()) {
-  for (const [key, times] of recent) if (now - times[times.length - 1] > WINDOW_MS) recent.delete(key);
-  const times = (recent.get(visitor) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (times.length >= LIMIT) return false;
-  recent.set(visitor, [...times, now]);
-  return true;
-}
+/** A few messages per visitor every ten minutes. */
+export const allowed = createLimiter(5, 10 * 60_000);
