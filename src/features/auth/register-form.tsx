@@ -18,8 +18,7 @@ export function RegisterForm({
   googleFailed?: boolean;
 }) {
   const [state, action, pending] = useActionState(signUpWithEmail, null as AuthFormState);
-  // Controlled, so a failed attempt doesn't make you type them again.
-  const [name, setName] = useState("");
+  // Controlled, so a failed attempt doesn't make you type it again.
   const [email, setEmail] = useState("");
 
   return (
@@ -36,14 +35,6 @@ export function RegisterForm({
       <form action={action} className="space-y-5">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <AuthField
-          label="Name"
-          name="name"
-          autoComplete="name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <AuthField
           label="Email"
           name="email"
           type="email"
@@ -59,13 +50,8 @@ export function RegisterForm({
           required
           minLength={8}
           hint="At least 8 characters."
-        />
-        <PasswordField
-          label="Repeat password"
-          name="confirmPassword"
-          autoComplete="new-password"
-          required
-          minLength={8}
+          // Typed once, so it has to be readable: a typo here can't be reset yet.
+          startShown
         />
         <label className="flex min-h-11 items-center gap-3 text-sm text-muted">
           <input type="checkbox" name="terms" className="size-5 shrink-0 accent-brand" required />

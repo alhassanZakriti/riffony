@@ -52,7 +52,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
   const hydrated = useHydrated();
   const attempts = useAppStore((s) => s.dailyPuzzleAttempts);
   const recordDailyPuzzle = useAppStore((s) => s.recordDailyPuzzle);
-  const hasProfile = useAppStore((s) => Boolean(s.localProfileCreatedAt || s.settings.displayName));
+  const hasProfile = useAppStore((s) => Boolean(s.progressOwnerId || s.localProfileCreatedAt || s.settings.displayName));
   const volume = useAppStore((s) => s.settings.masterVolume);
 
   const [today, setToday] = useState<string | null>(null);

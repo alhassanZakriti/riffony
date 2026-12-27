@@ -17,23 +17,17 @@ async function saveProfile(input: { userId: string; email: string; displayName: 
 }
 
 export async function signUpWithEmail(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
-  const confirm = String(formData.get("confirmPassword") || "");
   const accepted = formData.get("terms") === "on";
   const callbackUrl = safeCallback(formData.get("callbackUrl"));
 
-  if (!name || !email || !password) return { error: "All fields are required." };
+  if (!email || !password) return { error: "Email and password are required." };
   if (!accepted) return { error: "Please accept the Terms and Privacy Policy." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
-  if (password !== confirm) return { error: "Passwords do not match." };
 
-  const { data, error } = await auth.signUp.email({
-    email,
-    password,
-    name,
-  });
+  // The auth service needs a name field, but takes an empty one.
+  const { data, error } = await auth.signUp.email({ email, password, name: "" });
 
   if (error) {
     return { error: error.message || "Could not create your account." };
@@ -44,7 +38,7 @@ export async function signUpWithEmail(_prev: AuthFormState, formData: FormData):
     await saveProfile({
       userId,
       email,
-      displayName: name,
+      displayName: "",
     });
   }
 

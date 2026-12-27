@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { FormError } from "@/features/auth/auth-fields";
 import { authHref } from "@/lib/auth/callback";
 
@@ -53,6 +54,12 @@ export function SocialButtons({
         <GoogleIcon />
         {pending ? "Opening Google…" : "Continue with Google"}
       </Button>
+      {page === "/register" && (
+        <p className="text-center text-sm text-muted">
+          By continuing you agree to the <TextLink href="/terms">Terms</TextLink> and{" "}
+          <TextLink href="/privacy">Privacy Policy</TextLink>.
+        </p>
+      )}
       <FormError>{error}</FormError>
       <div className="flex items-center gap-3 text-sm text-muted">
         <div className="h-px flex-1 bg-line" />

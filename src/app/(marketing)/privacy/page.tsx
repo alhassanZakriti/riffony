@@ -10,7 +10,7 @@ export default function PrivacyPage() {
     <article className="prose-invert mx-auto max-w-2xl px-4 py-14 sm:px-6">
       <h1 className="heading-caps text-3xl">Privacy Policy</h1>
       <p className="mt-4 text-base text-muted">
-        When you create an account, we store your name, email address, training progress, settings, and daily puzzle
+        When you create an account, we store your email address, your name if you add one, training progress, settings, and daily puzzle
         results in a cloud database, so your progress follows you between devices. The database is hosted by Neon in
         Frankfurt, Germany.
       </p>
