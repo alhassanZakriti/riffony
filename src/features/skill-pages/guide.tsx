@@ -1,9 +1,11 @@
+import { JsonLd } from "@/components/seo/json-ld";
 import { LitLink } from "@/components/motion/lit-link";
 import { ButtonLink } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { authHref } from "@/lib/auth/callback";
 import { SKILLS_META } from "@/lib/product/skills";
 import { publicPage, type PublicPath } from "@/lib/seo/pages";
+import { breadcrumbData } from "@/lib/seo/structured-data";
 import { cn } from "@/lib/utils";
 import type { GuideSection, SkillGuide } from "./types";
 
@@ -77,6 +79,19 @@ export function Guide({ guide }: { guide: SkillGuide }) {
           })}
         </ul>
       </nav>
+
+      <nav aria-label="Breadcrumb" className="mt-10 text-sm text-muted">
+        <ol className="flex items-center gap-2">
+          <li>
+            <TextLink href="/" className="inline-flex min-h-11 items-center">
+              {publicPage("/").name}
+            </TextLink>
+          </li>
+          <li aria-hidden>/</li>
+          <li aria-current="page">{publicPage(guide.path).name}</li>
+        </ol>
+      </nav>
+      <JsonLd data={breadcrumbData(guide.path)} />
     </div>
   );
 }
