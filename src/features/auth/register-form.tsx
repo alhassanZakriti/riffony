@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { signUpWithEmail, type AuthFormState } from "@/features/auth/actions";
 import { AuthField, FormError, PasswordField } from "@/features/auth/auth-fields";
+import { OpenInBrowser } from "@/features/auth/open-in-browser";
 import { SocialButtons } from "@/features/auth/social-buttons";
 import { authHref } from "@/lib/auth/callback";
 
@@ -12,10 +13,13 @@ export function RegisterForm({
   callbackUrl = "/app",
   googleEnabled = false,
   googleFailed = false,
+  inApp = null,
 }: {
   callbackUrl?: string;
   googleEnabled?: boolean;
   googleFailed?: boolean;
+  /** The app whose built-in browser this is, where Google can't sign anyone in. */
+  inApp?: string | null;
 }) {
   const [state, action, pending] = useActionState(signUpWithEmail, null as AuthFormState);
   // Controlled, so a failed attempt doesn't make you type it again.
@@ -30,7 +34,12 @@ export function RegisterForm({
         <p className="mt-2 text-base text-muted">Free in early access. No card needed.</p>
       </div>
 
-      {googleEnabled && <SocialButtons callbackUrl={callbackUrl} page="/register" failed={googleFailed} />}
+      {googleEnabled &&
+        (inApp ? (
+          <OpenInBrowser app={inApp} />
+        ) : (
+          <SocialButtons callbackUrl={callbackUrl} page="/register" failed={googleFailed} />
+        ))}
 
       <form action={action} className="space-y-5">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { LoginForm } from "@/features/auth/login-form";
@@ -6,6 +7,7 @@ import { Skeleton } from "@/components/ui/controls";
 import { safeCallback } from "@/lib/auth/callback";
 import { isSignedIn } from "@/lib/auth/is-signed-in";
 import { googleAuthEnabled } from "@/lib/env";
+import { inAppBrowser } from "@/lib/in-app-browser";
 
 /** `error` is added by the auth service when a Google sign-in fails on the way back. */
 type LoginParams = Promise<{ callbackUrl?: string; error?: string }>;
@@ -28,7 +30,12 @@ async function LoginGate({ searchParams }: { searchParams: LoginParams }) {
   if (signedIn) redirect(callbackUrl);
 
   return (
-    <LoginForm callbackUrl={callbackUrl} googleEnabled={googleAuthEnabled()} googleFailed={Boolean(params.error)} />
+    <LoginForm
+      callbackUrl={callbackUrl}
+      googleEnabled={googleAuthEnabled()}
+      googleFailed={Boolean(params.error)}
+      inApp={inAppBrowser((await headers()).get("user-agent") ?? "")}
+    />
   );
 }
 

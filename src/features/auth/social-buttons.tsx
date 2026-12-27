@@ -61,11 +61,17 @@ export function SocialButtons({
         </p>
       )}
       <FormError>{error}</FormError>
-      <div className="flex items-center gap-3 text-sm text-muted">
-        <div className="h-px flex-1 bg-line" />
-        or use your email
-        <div className="h-px flex-1 bg-line" />
-      </div>
+      <AuthDivider />
+    </div>
+  );
+}
+
+export function AuthDivider() {
+  return (
+    <div className="flex items-center gap-3 text-sm text-muted">
+      <div className="h-px flex-1 bg-line" />
+      or use your email
+      <div className="h-px flex-1 bg-line" />
     </div>
   );
 }
