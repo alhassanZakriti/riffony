@@ -3,14 +3,19 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { FormError } from "@/features/auth/auth-fields";
+import { authHref } from "@/lib/auth/callback";
 
 /** Rendered only when Google sign-in is switched on, together with its divider. */
 export function SocialButtons({
   callbackUrl = "/app",
+  page,
   failed = false,
 }: {
   callbackUrl?: string;
+  /** The form this sits on, shown again if Google fails. */
+  page: "/login" | "/register";
   /** Google sent the user back without signing them in. */
   failed?: boolean;
 }) {
@@ -23,7 +28,11 @@ export function SocialButtons({
     setPending(true);
     setError(undefined);
     try {
-      const { error } = await authClient.signIn.social({ provider: "google", callbackURL: callbackUrl });
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: callbackUrl,
+        errorCallbackURL: authHref(page, callbackUrl),
+      });
       // On success the browser is already leaving for Google, so the button stays busy.
       if (!error) return;
     } catch {
@@ -45,12 +54,24 @@ export function SocialButtons({
         <GoogleIcon />
         {pending ? "Opening Google…" : "Continue with Google"}
       </Button>
+      {page === "/register" && (
+        <p className="text-center text-sm text-muted">
+          By continuing you agree to the <TextLink href="/terms">Terms</TextLink> and{" "}
+          <TextLink href="/privacy">Privacy Policy</TextLink>.
+        </p>
+      )}
       <FormError>{error}</FormError>
-      <div className="flex items-center gap-3 text-sm text-muted">
-        <div className="h-px flex-1 bg-line" />
-        or use your email
-        <div className="h-px flex-1 bg-line" />
-      </div>
+      <AuthDivider />
+    </div>
+  );
+}
+
+export function AuthDivider() {
+  return (
+    <div className="flex items-center gap-3 text-sm text-muted">
+      <div className="h-px flex-1 bg-line" />
+      or use your email
+      <div className="h-px flex-1 bg-line" />
     </div>
   );
 }

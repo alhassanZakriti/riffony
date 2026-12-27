@@ -12,6 +12,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 export const EXERCISE_LABEL: Record<ExerciseId, string> = {
   "tempo-maintain": "Maintain the Tempo",
   "tempo-guess": "Guess the Tempo",
+  "tempo-test": "Timing test",
   fingers: "Finger Training",
   notes: "Note Recognition",
   fretboard: "Fretboard",
@@ -28,6 +29,7 @@ export const EXERCISE_LABEL: Record<ExerciseId, string> = {
 export const EXERCISE_HREF: Record<ExerciseId, string> = {
   "tempo-maintain": "/tempo?exercise=maintain",
   "tempo-guess": "/tempo?exercise=guess",
+  "tempo-test": "/tempo",
   fingers: "/fingers",
   notes: "/notes",
   fretboard: "/fretboard",

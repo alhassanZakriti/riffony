@@ -17,6 +17,16 @@ export interface Place {
   visits: number;
   signups: number;
 }
+/** One source on the way from a visit to an account. `total` marks the row that adds up all of them. */
+export interface FunnelRow {
+  source: string | null;
+  total: boolean;
+  visits: number;
+  started: number;
+  finished: number;
+  viewed: number;
+  accounts: number;
+}
 export interface Share {
   name: string;
   count: number;
@@ -46,6 +56,7 @@ export interface AdminStats {
   totals: Totals;
   signupsByDay: DayCount[];
   visitsByDay: DayCount[];
+  funnel: FunnelRow[];
   sources: Place[];
   countries: Place[];
   devices: Share[];
@@ -86,7 +97,7 @@ export async function loadAdminStats(range: Range): Promise<AdminStats> {
       ) s
     )`;
 
-  const [totals, signupsByDay, visitsByDay, sources, countries, devices, methods, exercises, users] =
+  const [totals, signupsByDay, visitsByDay, funnel, sources, countries, devices, methods, exercises, users] =
     await db.transaction(
       [
         db`WITH ${people}, ${practice}, habit AS (
@@ -109,6 +120,22 @@ export async function loadAdminStats(range: Range): Promise<AdminStats> {
           FROM people WHERE joined AT TIME ZONE 'UTC' >= ${since}::date GROUP BY 1`,
         db`SELECT to_char(visited_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::int AS count
           FROM visits WHERE visited_at AT TIME ZONE 'UTC' >= ${since}::date GROUP BY 1`,
+        db`WITH ${people}, steps AS (
+            SELECT source, 'visit' AS step FROM visits WHERE visited_at AT TIME ZONE 'UTC' >= ${since}::date
+            UNION ALL
+            SELECT source, step FROM funnel_events WHERE happened_at AT TIME ZONE 'UTC' >= ${since}::date
+            UNION ALL
+            SELECT o.source, 'account' FROM people p LEFT JOIN signup_sources o ON o.user_id = p.id
+              WHERE p.joined AT TIME ZONE 'UTC' >= ${since}::date
+          )
+          SELECT source, GROUPING(source) = 1 AS total,
+            count(*) FILTER (WHERE step = 'visit')::int AS visits,
+            count(*) FILTER (WHERE step = 'try_started')::int AS started,
+            count(*) FILTER (WHERE step = 'try_finished')::int AS finished,
+            count(*) FILTER (WHERE step = 'signup_viewed')::int AS viewed,
+            count(*) FILTER (WHERE step = 'account')::int AS accounts
+          FROM steps GROUP BY GROUPING SETS ((source), ())
+          ORDER BY total DESC, visits DESC, accounts DESC, source LIMIT 13`,
         db`WITH ${people}, seen AS (
             SELECT source AS name, 1 AS visit, 0 AS signup FROM visits
               WHERE visited_at AT TIME ZONE 'UTC' >= ${since}::date
@@ -160,6 +187,7 @@ export async function loadAdminStats(range: Range): Promise<AdminStats> {
     totals: totals[0] as Totals,
     signupsByDay: signupsByDay as DayCount[],
     visitsByDay: visitsByDay as DayCount[],
+    funnel: funnel as FunnelRow[],
     sources: sources as Place[],
     countries: countries as Place[],
     devices: devices as Share[],

@@ -52,7 +52,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
   const hydrated = useHydrated();
   const attempts = useAppStore((s) => s.dailyPuzzleAttempts);
   const recordDailyPuzzle = useAppStore((s) => s.recordDailyPuzzle);
-  const hasProfile = useAppStore((s) => Boolean(s.localProfileCreatedAt || s.settings.displayName));
+  const hasProfile = useAppStore((s) => Boolean(s.progressOwnerId || s.localProfileCreatedAt || s.settings.displayName));
   const volume = useAppStore((s) => s.settings.masterVolume);
 
   const [today, setToday] = useState<string | null>(null);
@@ -252,17 +252,17 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className={!date || !today || isToday ? "heading-caps text-3xl sm:text-4xl" : "font-display text-2xl font-bold sm:text-3xl"}>
-            {!date || !today || isToday ? "Today’s puzzle" : formatPuzzleDate(date)}
+            {!date || !today || isToday ? "Daily music puzzle for guitar players" : formatPuzzleDate(date)}
           </h1>
           <p className="mt-2 text-base text-muted">
-            {streak > 1 && `You’re on a ${streak}-day streak. `}The next one arrives in{" "}
+            {streak > 1 && `You’re on a ${streak}-day streak. `}One puzzle a day, the same for everyone. The next one arrives in{" "}
             <span className="tabular">{countdown}</span>.
           </p>
         </div>
         {date && today && !isToday && <Button onClick={() => setDate(today)}>Back to today</Button>}
       </div>
 
-      {(phase === "loading" || !date) && phase !== "error" && <Skeleton className="h-72 rounded-2xl" />}
+      {(phase === "loading" || !date) && phase !== "error" && <Skeleton className="h-96 rounded-2xl sm:h-100" />}
 
       {phase === "error" && (
         <div className="rounded-2xl bg-surface p-6 ring-1 ring-inset ring-line sm:p-8" role="alert">
@@ -355,6 +355,8 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
         </div>
       )}
 
+      {/* Room for the list below, so what follows doesn't jump when it arrives. */}
+      {!today && <div className="mt-12 h-[68rem]" aria-hidden />}
       {today && (
         <section className="mt-12" aria-labelledby="earlier">
           <h2 id="earlier" className="heading-caps text-lg">
@@ -364,7 +366,7 @@ export function PuzzlePlayer({ initialDate }: { initialDate?: string }) {
           <ul className="mt-4 overflow-hidden rounded-xl bg-surface ring-1 ring-line">
             {(archive.length
               ? archive
-              : recentPuzzleDates(7, today).map((d) => ({ date: d, title: "Daily puzzle", kind: undefined }))
+              : recentPuzzleDates(14, today).map((d) => ({ date: d, title: "Daily puzzle", kind: undefined }))
             )
               .filter((row) => row.date !== today)
               .map((row) => (

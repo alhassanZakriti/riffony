@@ -138,6 +138,8 @@ export function createProgressSync(store: Store = useAppStore, request: typeof f
   };
 
   return {
+    /** Whether a signed-in account's progress is loaded here. */
+    isLoaded: () => loadedUserId !== null,
     /** Load the signed-in account's progress. Call on startup and after signing in. */
     pull: () =>
       enqueue(async () => {

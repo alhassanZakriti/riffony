@@ -39,15 +39,15 @@ const isAccidental = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 
 export function TunerPage() {
   const hydrated = useHydrated();
-  if (!hydrated) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-96" />
-      </div>
-    );
-  }
-  return <Tuner />;
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <PageHeader
+        title="Free online guitar tuner"
+        description="Turn on the microphone, choose your tuning, and play one string at a time. Your sound stays on this device."
+      />
+      {hydrated ? <Tuner /> : <Skeleton className="h-[57rem] rounded-xl sm:h-[54rem]" />}
+    </div>
+  );
 }
 
 function Tuner() {
@@ -195,12 +195,7 @@ function Tuner() {
             : "Too high. Loosen the string.";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader
-        title="Tuner"
-        description="Pluck a string and match the middle line. Your microphone sound stays on this device."
-      />
-
+    <>
       <Card>
         <CardBody className="space-y-6">
           <div className="flex min-h-40 flex-col items-center justify-center text-center">
@@ -318,7 +313,7 @@ function Tuner() {
           </Field>
         </CardBody>
       </Card>
-    </div>
+    </>
   );
 }
 

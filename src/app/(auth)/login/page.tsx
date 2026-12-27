@@ -1,13 +1,22 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { LoginForm } from "@/features/auth/login-form";
 import { Skeleton } from "@/components/ui/controls";
+import { safeCallback } from "@/lib/auth/callback";
 import { isSignedIn } from "@/lib/auth/is-signed-in";
 import { googleAuthEnabled } from "@/lib/env";
+import { inAppBrowser } from "@/lib/in-app-browser";
 
 /** `error` is added by the auth service when a Google sign-in fails on the way back. */
 type LoginParams = Promise<{ callbackUrl?: string; error?: string }>;
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to RIFFONY and pick up where you left off.",
+};
 
 export default function LoginPage({ searchParams }: { searchParams: LoginParams }) {
   return (
@@ -22,15 +31,17 @@ export default function LoginPage({ searchParams }: { searchParams: LoginParams 
 async function LoginGate({ searchParams }: { searchParams: LoginParams }) {
   const signedIn = await isSignedIn();
   const params = await searchParams;
-  const callbackUrl =
-    params.callbackUrl && params.callbackUrl.startsWith("/") && !params.callbackUrl.startsWith("//")
-      ? params.callbackUrl
-      : "/app";
+  const callbackUrl = safeCallback(params.callbackUrl);
 
   if (signedIn) redirect(callbackUrl);
 
   return (
-    <LoginForm callbackUrl={callbackUrl} googleEnabled={googleAuthEnabled()} googleFailed={Boolean(params.error)} />
+    <LoginForm
+      callbackUrl={callbackUrl}
+      googleEnabled={googleAuthEnabled()}
+      googleFailed={Boolean(params.error)}
+      inApp={inAppBrowser((await headers()).get("user-agent") ?? "")}
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import { AppProviders } from "@/components/providers/app-providers";
 import { BRAND } from "@/lib/product/brand";
+import { TITLE_SUFFIX } from "@/lib/seo/pages";
 import "./globals.css";
 import "./motion.css";
 
@@ -13,9 +14,10 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BRAND.url),
   title: {
     default: BRAND.name,
-    template: `%s | ${BRAND.name}`,
+    template: `%s${TITLE_SUFFIX}`,
   },
   description: `${BRAND.description} Plus a free daily musical puzzle.`,
   applicationName: BRAND.name,
@@ -50,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${archivo.variable} h-full antialiased`}
       suppressHydrationWarning
     >

@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
 import { BRAND } from "@/lib/product/brand";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-};
+export const metadata = pageMetadata("/privacy");
 
 export default function PrivacyPage() {
   return (
     <article className="prose-invert mx-auto max-w-2xl px-4 py-14 sm:px-6">
       <h1 className="heading-caps text-3xl">Privacy Policy</h1>
       <p className="mt-4 text-base text-muted">
-        When you create an account, we store your name, email address, training progress, settings, and daily puzzle
+        When you create an account, we store your email address, your name if you add one, training progress, settings, and daily puzzle
         results in a cloud database, so your progress follows you between devices. The database is hosted by Neon in
         Frankfurt, Germany.
       </p>
@@ -29,7 +27,8 @@ export default function PrivacyPage() {
       </p>
       <p className="mt-3 text-base text-muted">
         We count visits to see how people find RIFFONY. For each visit we note the site or link that led here, the first
-        page opened, the country, and whether it was a phone, tablet or computer. Visits are not tied to you, and we don’t
+        page opened, the country, and whether it was a phone, tablet or computer. We also count
+        how many visits start or finish a free try or open the sign-up page. Visits are not tied to you, and we don’t
         use tracking cookies. If you create an account during a visit, we save those same details with your account.
         We also look at how the app is used, such as sign-ups and exercises completed, to improve it.
       </p>

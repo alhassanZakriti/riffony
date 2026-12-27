@@ -43,7 +43,7 @@ export function DailyPuzzleTeaser() {
       <div>
         <h2 className="heading-caps text-3xl sm:text-4xl">Daily puzzle</h2>
         <p className="mt-4 max-w-lg text-lg text-muted">
-          One puzzle a day, the same for everyone. It takes under a minute and you don’t need an account.
+          One puzzle a day, the same for everyone. It takes about a minute and you don’t need an account.
         </p>
         <p className="mt-6 text-sm text-muted">Next puzzle in</p>
         <p className="font-display text-4xl font-bold text-accent tabular sm:text-5xl">{countdown}</p>

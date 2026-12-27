@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { HelpCircle, Lock, Play, SkipForward } from "lucide-react";
 import { PageHeader } from "@/components/training/page-header";
 import { SessionResults } from "@/components/training/session-results";
@@ -73,7 +73,20 @@ const MODE_STAT: Record<FretboardMode, number> = {
   play: 5,
 };
 
-export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
+/** A short first go. The caller shows its own way in, and its own results once the session is recorded. */
+export interface FretboardTrialOptions {
+  questions: number;
+  onFinish: () => void;
+  Intro: ComponentType<{ onStart: () => void }>;
+}
+
+export function FretboardSession({
+  weakOnly = false,
+  trial,
+}: {
+  weakOnly?: boolean;
+  trial?: FretboardTrialOptions;
+}) {
   const settings = useAppStore((s) => s.settings);
   const mastery = useAppStore((s) => s.fretboardMastery);
   const setMastery = useAppStore((s) => s.setFretboardMastery);
@@ -109,7 +122,7 @@ export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
   const startedAtIso = useRef("");
   const startPerf = useRef(0);
   const engineRef = useRef<PitchEngine | null>(null);
-  const totalTrials = SESSION_LENGTHS[settings.sessionLength].fretboardTrials;
+  const totalTrials = trial?.questions ?? SESSION_LENGTHS[settings.sessionLength].fretboardTrials;
   const stageDef = STAGES[stage - 1];
 
   useFocusMode(phase === "running" || phase === "feedback");
@@ -194,6 +207,13 @@ export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
   const finish = (masteryMap: typeof mastery) => {
     disposeMic();
     const trials = trialsRef.current;
+    // Left early: a try only counts once every question is answered.
+    if (trial && trials.length < totalTrials) {
+      setPhase("setup");
+      setQuestion(null);
+      return;
+    }
+    trial?.onFinish();
     const scored = scoreFretboard(trials);
     const correct = trials.filter((t) => t.correct);
     const rts = correct.map((t) => t.reactionMs!).filter((n) => n != null);
@@ -409,6 +429,7 @@ export function FretboardSession({ weakOnly = false }: { weakOnly?: boolean }) {
   }
 
   if (phase === "setup" || !question) {
+    if (trial) return <trial.Intro onStart={() => void begin()} />;
     return (
       <div className="mx-auto max-w-5xl">
         <PageHeader title="Fretboard" description="Get to know the neck until every note comes to you without counting frets." />

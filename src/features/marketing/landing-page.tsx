@@ -5,6 +5,8 @@ import { Strings } from "@/components/motion/strings";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { DailyPuzzleTeaser } from "@/features/daily-puzzle/daily-puzzle-teaser";
+import { timingGuide } from "@/features/skill-pages/content/timing";
+import { GuideText, TrainNext } from "@/features/skill-pages/guide";
 import { SKILLS_META } from "@/lib/product/skills";
 import { cn } from "@/lib/utils";
 import { PricingSection } from "./pricing-section";
@@ -33,7 +35,7 @@ const heading = "heading-caps text-3xl sm:text-4xl";
 export function LandingPage() {
   return (
     <>
-      <TapTest>
+      <TapTest intro="A rhythm timing test for guitar players. You’ll hear four clicks at 100 BPM. When they stop, keep going and tap the next eight beats.">
         <h1 className="font-display text-4xl leading-[1.02] font-semibold sm:text-5xl xl:text-6xl">
           <RiseWords>Can you keep time when the click stops?</RiseWords>
         </h1>
@@ -121,6 +123,13 @@ export function LandingPage() {
       </section>
 
       <PricingSection />
+
+      <div className={section}>
+        <div className="mx-auto max-w-3xl">
+          <GuideText sections={timingGuide.sections} questions={timingGuide.questions} />
+          <TrainNext pages={timingGuide.related} />
+        </div>
+      </div>
     </>
   );
 }

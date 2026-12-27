@@ -37,8 +37,11 @@ export function AuthField({ label, hint, action, children, className, ...props }
   );
 }
 
-export function PasswordField(props: Omit<FieldProps, "type" | "children">) {
-  const [shown, setShown] = useState(false);
+export function PasswordField({
+  startShown = false,
+  ...props
+}: Omit<FieldProps, "type" | "children"> & { startShown?: boolean }) {
+  const [shown, setShown] = useState(startShown);
   return (
     <AuthField {...props} type={shown ? "text" : "password"} className="pr-12">
       <button

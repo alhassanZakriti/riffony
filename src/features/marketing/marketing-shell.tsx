@@ -10,6 +10,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { BILLING } from "@/lib/product/billing";
 import { BRAND } from "@/lib/product/brand";
 import { useAppStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/#features", label: "What you train" },
@@ -20,6 +21,7 @@ const LINKS = [
 
 export function MarketingShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const focusMode = useAppStore((s) => s.focusMode);
   const hydrated = useHydrated();
   const signedIn = useAppStore((s) => s.progressOwnerId !== null) && hydrated;
   const pathname = usePathname();
@@ -44,7 +46,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="hold-still sticky top-0 z-40 border-b border-line bg-bg">
+      <header className={cn("hold-still sticky top-0 z-40 border-b border-line bg-bg", focusMode && "hidden")}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 md:gap-8 px-4 sm:px-6">
           <Link href="/" onClick={close} aria-label={`${BRAND.name} home`} className="flex h-11 items-center">
             <BrandLockup height={22} />
@@ -142,11 +144,12 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-line">
+      <footer className={cn("border-t border-line", focusMode && "hidden")}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-8 text-sm text-muted sm:px-6">
           <span>© {BRAND.name}</span>
           <nav aria-label="Footer" className="-mx-2 flex flex-wrap">
             {[
+              { href: "/guides", label: "Guides" },
               { href: "/pricing", label: "Pricing" },
               { href: "/privacy", label: "Privacy" },
               { href: "/terms", label: "Terms" },

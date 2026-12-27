@@ -221,7 +221,11 @@ export function ProgressPage() {
                   <div className="truncate text-sm font-medium">{EXERCISE_LABEL[s.exercise]}</div>
                   <div className="truncate text-sm text-muted">
                     {new Date(s.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                    <span className="hidden sm:inline">, {TIER_NAMES[s.tier]}</span>
+                    {s.exercise === "tempo-test" ? (
+                      `, ${formatMs(s.avgReactionMs)} from the beat`
+                    ) : (
+                      <span className="hidden sm:inline">, {TIER_NAMES[s.tier]}</span>
+                    )}
                   </div>
                 </div>
                 <span className="text-lg font-semibold tabular">{s.score}</span>
