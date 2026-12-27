@@ -13,6 +13,8 @@ export function qualifyingSessions(sessions: SessionRecord[], category: Category
   return sessions.filter(
     (s) =>
       s.category === category &&
+      // Eight beats on the homepage are too few to open a level.
+      s.exercise !== "tempo-test" &&
       s.tier === tier &&
       s.score >= UNLOCK_RULE.score &&
       s.accuracy >= UNLOCK_RULE.accuracy,

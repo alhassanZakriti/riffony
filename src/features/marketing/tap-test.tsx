@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Play, RotateCcw } from "lucide-react";
+import { Play, RotateCcw, Share2 } from "lucide-react";
 import { TimingLane } from "@/components/training/timing-lane";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { useKeyPress } from "@/hooks/keyboard/use-key-press";
 import { contextToPerformanceOffset, resumeAudio } from "@/lib/audio/context";
 import { LookaheadScheduler } from "@/lib/audio/scheduler";
 import { playClick } from "@/lib/audio/sounds";
-import { BILLING } from "@/lib/product/billing";
+import { authHref } from "@/lib/auth/callback";
+import { BRAND } from "@/lib/product/brand";
 import { analyzeTempo, type TempoAnalysis } from "@/lib/scoring/tempo";
+import { keepScore, timingTestSession } from "@/lib/store/pending-score";
 import { cn } from "@/lib/utils";
 import { LaneBackdrop } from "./lane-backdrop";
 
@@ -35,6 +38,7 @@ export function TapTest({ children }: { children: ReactNode }) {
   const timers = useRef<number[]>([]);
   const expected = useRef<number[]>([]);
   const taps = useRef<number[]>([]);
+  const startedAt = useRef(0);
 
   const clear = useCallback(() => {
     scheduler.current?.stop();
@@ -53,6 +57,7 @@ export function TapTest({ children }: { children: ReactNode }) {
       const at = (i: number) => first * 1000 + i * INTERVAL + offset;
 
       taps.current = [];
+      startedAt.current = Date.now();
       expected.current = Array.from({ length: SILENT }, (_, i) => at(HEARD + i));
       setMarks([]);
       setResult(null);
@@ -103,7 +108,31 @@ export function TapTest({ children }: { children: ReactNode }) {
   }, running);
 
   const heardEnough = result != null && result.hits.length >= SILENT / 2;
+  const ms = result ? Math.round(result.meanAbsDeviation) : 0;
   const lean = result ? Math.round(result.meanSignedDeviation) : 0;
+
+  const save = () => {
+    if (result) keepScore(timingTestSession(result, BPM, startedAt.current, (HEARD + SILENT) * INTERVAL));
+  };
+
+  const share = async () => {
+    const text = `I was ${ms} ms from the beat on the ${BRAND.name} timing test. Can you get closer?`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${BRAND.name} timing test`, text, url: BRAND.url });
+        return;
+      } catch (error) {
+        // They closed the menu. Anything else means it didn't open, so copy instead.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${BRAND.url}`);
+      toast("Score copied");
+    } catch {
+      toast("Couldn’t copy your score");
+    }
+  };
 
   return (
     <section
@@ -171,11 +200,11 @@ export function TapTest({ children }: { children: ReactNode }) {
 
           {phase === "done" && result && (
             <div className="flex flex-1 flex-col items-center justify-center text-center">
-              <div role="status" className="score-in">
+              <div role="status" className="score-in w-full">
                 {heardEnough ? (
                   <>
                     <p className="font-display text-6xl font-bold tabular sm:text-[8rem] sm:leading-none">
-                      {Math.round(result.meanAbsDeviation)} ms
+                      {ms} ms
                     </p>
                     <p className="mx-auto mt-5 max-w-md text-lg">
                       That’s how far you were from the beat on average.{" "}
@@ -185,6 +214,9 @@ export function TapTest({ children }: { children: ReactNode }) {
                           ? "You lean early, so you rush a little."
                           : "You lean late, so you drag a little."}
                     </p>
+                    <p className="mx-auto mt-3 max-w-md text-base text-muted">
+                      A free account keeps this score, so you can see yourself improve.
+                    </p>
                   </>
                 ) : (
                   <p className="max-w-md text-lg">
@@ -193,15 +225,27 @@ export function TapTest({ children }: { children: ReactNode }) {
                   </p>
                 )}
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
-                  <Button size="lg" onClick={() => void start()}>
+                  {heardEnough && (
+                    <>
+                      <ButtonLink
+                        href={authHref("/register", "/progress")}
+                        variant="primary"
+                        size="lg"
+                        className="max-sm:w-full"
+                        onClick={save}
+                      >
+                        Save my score
+                      </ButtonLink>
+                      <Button size="lg" className="max-sm:w-full" onClick={() => void share()}>
+                        <Share2 />
+                        Share my score
+                      </Button>
+                    </>
+                  )}
+                  <Button size="lg" variant={heardEnough ? "ghost" : "secondary"} className="max-sm:w-full" onClick={() => void start()}>
                     <RotateCcw />
                     Try again
                   </Button>
-                  {heardEnough && (
-                    <ButtonLink href={BILLING.earlyAccess.href} variant="primary" size="lg">
-                      Train this for free
-                    </ButtonLink>
-                  )}
                 </div>
               </div>
             </div>

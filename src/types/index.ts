@@ -3,6 +3,8 @@ export type Category = "tempo" | "fingers" | "notes" | "fretboard" | "voice";
 export type ExerciseId =
   | "tempo-maintain"
   | "tempo-guess"
+  /** The short timing test on the homepage. */
+  | "tempo-test"
   | "fingers"
   | "notes"
   | "fretboard"
