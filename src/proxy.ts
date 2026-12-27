@@ -7,6 +7,7 @@ export default auth.middleware({
     "/daily-puzzle",
     "/tuner",
     "/pricing",
+    "/contact",
     "/privacy",
     "/terms",
     "/login",

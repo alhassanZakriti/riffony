@@ -150,7 +150,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
               { href: "/pricing", label: "Pricing" },
               { href: "/privacy", label: "Privacy" },
               { href: "/terms", label: "Terms" },
-              { href: `mailto:${BRAND.contactEmail}`, label: "Contact" },
+              { href: "/contact", label: "Contact" },
             ].map((l) => (
               <Link key={l.href} href={l.href} className="flex min-h-11 items-center rounded-md px-2 hover:text-fg">
                 {l.label}

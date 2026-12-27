@@ -539,6 +539,15 @@ export function SettingsPage() {
             </Button>
           </CardBody>
         </Card>
+
+        <Card>
+          <CardHeader
+            title={<Caps>Help</Caps>}
+            description="Questions, problems and ideas are all welcome."
+            action={<ButtonLink href="/contact">Contact us</ButtonLink>}
+          />
+          <CardBody className="pt-0" />
+        </Card>
       </div>
     </div>
   );

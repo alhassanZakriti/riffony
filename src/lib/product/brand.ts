@@ -6,5 +6,5 @@ export const BRAND = {
   iconSrc: "/brand/riffony-icon.png",
   iconSrcCollapsed: "/brand/riffony-icon-collapsed.png",
   wordmarkSrc: "/brand/riffony-wordmark.png",
-  contactEmail: "hello@riffony.app",
+  contactEmail: "riffonymusic@gmail.com",
 } as const;
