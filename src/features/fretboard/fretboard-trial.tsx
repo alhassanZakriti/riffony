@@ -9,6 +9,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { authHref } from "@/lib/auth/callback";
 import { useAppStore } from "@/lib/store";
+import { countStep } from "@/lib/visits/track";
 import type { SessionRecord } from "@/types";
 import { FretboardLoading } from "./fretboard-page";
 import { FretboardSession } from "./fretboard-session";
@@ -30,6 +31,7 @@ function TrialIntro({ onStart }: { onStart: () => void }) {
         actionLabel={`Start ${QUESTIONS} questions`}
         onContinue={() => {
           setOnboarded("fretboard", true);
+          countStep("try_started", "fretboard");
           onStart();
         }}
       />
@@ -37,7 +39,11 @@ function TrialIntro({ onStart }: { onStart: () => void }) {
   );
 }
 
-const TRIAL = { questions: QUESTIONS, Intro: TrialIntro };
+const TRIAL = {
+  questions: QUESTIONS,
+  Intro: TrialIntro,
+  onFinish: () => countStep("try_finished", "fretboard"),
+};
 
 const answered = (s: SessionRecord) => s.correct + s.errors;
 

@@ -76,6 +76,7 @@ const MODE_STAT: Record<FretboardMode, number> = {
 /** A short first go. The caller shows its own way in, and its own results once the session is recorded. */
 export interface FretboardTrialOptions {
   questions: number;
+  onFinish: () => void;
   Intro: ComponentType<{ onStart: () => void }>;
 }
 
@@ -212,6 +213,7 @@ export function FretboardSession({
       setQuestion(null);
       return;
     }
+    trial?.onFinish();
     const scored = scoreFretboard(trials);
     const correct = trials.filter((t) => t.correct);
     const rts = correct.map((t) => t.reactionMs!).filter((n) => n != null);

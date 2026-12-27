@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fillDays, firstDay, readRange } from "@/features/admin/range";
 import { readOrigin } from "@/lib/visits/origin";
-import { readOriginRequest } from "@/lib/visits/record";
+import { readOriginRequest, readStepRequest } from "@/lib/visits/record";
 
 const at = "https://riffony.example/";
 
@@ -25,6 +25,32 @@ describe("where a visit came from", () => {
   it("treats our own pages, sign-in redirects and nothing at all as direct", () => {
     for (const from of ["", `${at}pricing`, "https://accounts.google.com/", "https://x.neonauth.eu.aws.neon.tech/", "junk"])
       expect(readOrigin(at, from).source).toBe("Direct");
+  });
+});
+
+describe("visits from inside an app", () => {
+  const instagram = "Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 390.0";
+
+  it("uses the app only when nothing else says where they came from", () => {
+    expect(readOrigin(at, "", instagram).source).toBe("Instagram");
+    expect(readOrigin(`${at}?utm_source=youtube`, "", instagram).source).toBe("YouTube");
+    expect(readOrigin(at, "", "Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) Mobile").source).toBe("Direct");
+  });
+});
+
+describe("recording a step", () => {
+  const request = (body: unknown, agent = "Mozilla/5.0 (iPhone) Mobile") =>
+    new Request(`${at}api/funnel`, { method: "POST", headers: { "user-agent": agent }, body: JSON.stringify(body) });
+  const step = { step: "try_started", tried: "fretboard", source: "YouTube" };
+
+  it("keeps the step, the try, the source and the device", async () => {
+    expect(await readStepRequest(request(step))).toEqual({ ...step, device: "Phone" });
+  });
+
+  it("ignores bots and steps we don't know", async () => {
+    expect(await readStepRequest(request(step, "Googlebot/2.1"))).toBeNull();
+    expect(await readStepRequest(request({ ...step, step: "account" }))).toBeNull();
+    expect(await readStepRequest(request({ ...step, tried: "other" }))).toBeNull();
   });
 });
 

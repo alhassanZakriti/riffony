@@ -29,7 +29,8 @@ export default function PrivacyPage() {
       </p>
       <p className="mt-3 text-base text-muted">
         We count visits to see how people find RIFFONY. For each visit we note the site or link that led here, the first
-        page opened, the country, and whether it was a phone, tablet or computer. Visits are not tied to you, and we don’t
+        page opened, the country, and whether it was a phone, tablet or computer. We also count
+        how many visits start or finish a free try or open the sign-up page. Visits are not tied to you, and we don’t
         use tracking cookies. If you create an account during a visit, we save those same details with your account.
         We also look at how the app is used, such as sign-ups and exercises completed, to improve it.
       </p>

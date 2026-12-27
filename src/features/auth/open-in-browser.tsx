@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { AuthDivider } from "@/features/auth/social-buttons";
 import { linkForBrowser } from "@/lib/in-app-browser";
-import { storedOrigin } from "@/lib/visits/stored-origin";
+import { storedOrigin } from "@/lib/visits/track";
 
 /** Takes the place of the Google button inside apps such as Instagram, where Google refuses to open. */
 export function OpenInBrowser({ app }: { app: string }) {

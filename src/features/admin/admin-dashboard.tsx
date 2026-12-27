@@ -3,7 +3,7 @@ import { StatRow, StatTile } from "@/components/dashboard/stat-tile";
 import { Caps } from "@/components/training/caps";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EXERCISE_LABEL } from "@/features/gamification/stats";
-import { USER_LIMIT, type AdminStats, type Place, type Share, type UserRow } from "@/lib/db/admin-stats";
+import { USER_LIMIT, type AdminStats, type FunnelRow, type Place, type Share, type UserRow } from "@/lib/db/admin-stats";
 import { formatDuration, formatPercent } from "@/lib/utils";
 import type { ExerciseId } from "@/types";
 import { DayChart } from "./day-chart";
@@ -61,6 +61,16 @@ export function AdminDashboard({ stats, range }: { stats: AdminStats; range: Ran
             <Empty>No visits counted in this period.</Empty>
           )}
         </Panel>
+
+        <Card className="min-w-0 lg:col-span-2">
+          <CardHeader
+            title={<Caps>From visit to account</Caps>}
+            description="How far people get while signed out. A free try is the homepage timing test or five Fretboard questions."
+          />
+          <CardBody>
+            <Funnel rows={stats.funnel} />
+          </CardBody>
+        </Card>
 
         <Panel title="Where people come from" description="The site or link that led them here.">
           <Places
@@ -161,6 +171,65 @@ function Places({
       </table>
       {note && rows.some((r) => r.name === null) && <p className="mt-3 text-sm text-subtle">{note}</p>}
     </>
+  );
+}
+
+const FUNNEL = [
+  ["visits", "Visits"],
+  ["started", "Try started"],
+  ["finished", "Try finished"],
+  ["viewed", "Sign-up opened"],
+  ["accounts", "Account created"],
+] as const;
+
+function Funnel({ rows }: { rows: FunnelRow[] }) {
+  const all = rows.find((r) => r.total);
+  if (!all || !FUNNEL.some(([key]) => all[key])) return <Empty>Nothing in this period yet.</Empty>;
+  return (
+    <div className="space-y-6">
+      <Bars
+        rows={FUNNEL.map(([key, name]) => ({
+          key,
+          name,
+          count: all[key],
+          detail: key !== "visits" && all.visits ? `${formatPercent(all[key] / all.visits)} of visits` : undefined,
+        }))}
+      />
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Steps by source">
+        <table className="w-full min-w-[34rem] text-left text-sm">
+          <thead className="text-subtle">
+            <tr className="border-b border-line">
+              <th className="pb-2 font-medium">Source</th>
+              {FUNNEL.map(([key, name]) => (
+                <th key={key} className="pb-2 pl-3 text-right font-medium">
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows
+              .filter((r) => !r.total)
+              .map((r) => (
+                <tr key={r.source ?? ""} className="border-b border-line last:border-0">
+                  <th scope="row" className="py-2.5 font-medium [overflow-wrap:anywhere]">
+                    {r.source ?? "Unknown"}
+                  </th>
+                  {FUNNEL.map(([key]) => (
+                    <td key={key} className="tabular py-2.5 pl-3 text-right text-muted last:font-semibold last:text-fg">
+                      {r[key]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-subtle">
+        Each step counts once per visit. Visits were counted before the steps in between, so older periods look emptier
+        there.
+      </p>
+    </div>
   );
 }
 

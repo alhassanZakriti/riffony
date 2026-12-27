@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { signUpWithEmail, type AuthFormState } from "@/features/auth/actions";
@@ -8,6 +8,7 @@ import { AuthField, FormError, PasswordField } from "@/features/auth/auth-fields
 import { OpenInBrowser } from "@/features/auth/open-in-browser";
 import { SocialButtons } from "@/features/auth/social-buttons";
 import { authHref } from "@/lib/auth/callback";
+import { countStep } from "@/lib/visits/track";
 
 export function RegisterForm({
   callbackUrl = "/app",
@@ -24,6 +25,7 @@ export function RegisterForm({
   const [state, action, pending] = useActionState(signUpWithEmail, null as AuthFormState);
   // Controlled, so a failed attempt doesn't make you type it again.
   const [email, setEmail] = useState("");
+  useEffect(() => countStep("signup_viewed"), []);
 
   return (
     <div className="space-y-6">

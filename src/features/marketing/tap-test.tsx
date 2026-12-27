@@ -14,6 +14,7 @@ import { BRAND } from "@/lib/product/brand";
 import { analyzeTempo, type TempoAnalysis } from "@/lib/scoring/tempo";
 import { keepScore, timingTestSession } from "@/lib/store/pending-score";
 import { cn } from "@/lib/utils";
+import { countStep } from "@/lib/visits/track";
 import { LaneBackdrop } from "./lane-backdrop";
 
 const BPM = 100;
@@ -22,6 +23,9 @@ const HEARD = 4;
 const SILENT = 8;
 /** People keep tapping past the last beat, so the result ignores taps for this long. */
 const SETTLE_MS = 1000;
+
+/** Enough beats were tapped to say anything about someone's timing. */
+const scored = (a: TempoAnalysis) => a.hits.length >= SILENT / 2;
 
 type Phase = "idle" | "listen" | "tap" | "done";
 
@@ -68,6 +72,7 @@ export function TapTest({ children }: { children: ReactNode }) {
       setSettling(false);
       setBeat(0);
       setPhase("listen");
+      countStep("try_started", "timing_test");
 
       scheduler.current ??= new LookaheadScheduler();
       scheduler.current.start(
@@ -82,13 +87,13 @@ export function TapTest({ children }: { children: ReactNode }) {
       for (let i = 0; i < HEARD; i++) later(at(i), () => setBeat(i + 1));
       later(at(HEARD) - INTERVAL / 2, () => setPhase("tap"));
       later(at(HEARD + SILENT - 1) + INTERVAL * 0.6, () => {
-        setResult(
-          analyzeTempo(
-            expected.current.map((time) => ({ time, segment: 0 })),
-            taps.current.map((time) => ({ time, segment: 0 })),
-            INTERVAL,
-          ),
+        const analysis = analyzeTempo(
+          expected.current.map((time) => ({ time, segment: 0 })),
+          taps.current.map((time) => ({ time, segment: 0 })),
+          INTERVAL,
         );
+        setResult(analysis);
+        if (scored(analysis)) countStep("try_finished", "timing_test");
         setPhase("done");
         setSettling(true);
       });
@@ -132,7 +137,7 @@ export function TapTest({ children }: { children: ReactNode }) {
     if (phase === "done") stage.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [phase]);
 
-  const heardEnough = result != null && result.hits.length >= SILENT / 2;
+  const heardEnough = result != null && scored(result);
   const ms = result ? Math.round(result.meanAbsDeviation) : 0;
   const lean = result ? Math.round(result.meanSignedDeviation) : 0;
 

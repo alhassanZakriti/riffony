@@ -44,6 +44,18 @@ CREATE TABLE IF NOT EXISTS signup_sources (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Steps people take while signed out, on the way to an account. Holds nothing that identifies the visitor.
+CREATE TABLE IF NOT EXISTS funnel_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  happened_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  step TEXT NOT NULL,
+  tried TEXT,
+  source TEXT NOT NULL,
+  device TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS funnel_events_happened_at_idx ON funnel_events (happened_at);
+
 -- Accounts that can open /admin. Rows are only ever added by hand.
 CREATE TABLE IF NOT EXISTS admins (
   user_id TEXT PRIMARY KEY,

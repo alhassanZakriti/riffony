@@ -1,3 +1,5 @@
+import { inAppBrowser, UNNAMED_APP } from "@/lib/in-app-browser";
+
 /** Where a visit started: the site or campaign link that led here, and the first page seen. */
 export interface Origin {
   source: string;
@@ -39,12 +41,14 @@ function hostOf(url: string) {
   }
 }
 
-export function readOrigin(href: string, referrer: string): Origin {
+/** `agent` helps because apps such as Instagram often open links without saying they did. */
+export function readOrigin(href: string, referrer: string, agent = ""): Origin {
   const url = new URL(href);
   const tagged = clean(url.searchParams.get("utm_source")) ?? clean(url.searchParams.get("ref"));
   const host = hostOf(referrer);
   const linked = host && host !== url.hostname && !SIGN_IN_HOSTS.test(host) ? host.slice(0, 60) : null;
-  const found = tagged ?? linked;
+  const app = inAppBrowser(agent);
+  const found = tagged ?? linked ?? (app === UNNAMED_APP ? null : app);
   return {
     source: found ? sourceName(found) : "Direct",
     campaign: clean(url.searchParams.get("utm_campaign")),

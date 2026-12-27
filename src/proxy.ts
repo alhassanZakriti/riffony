@@ -21,6 +21,7 @@ const guard = auth.middleware({
     "/forgot-password",
     "/api/daily-puzzle",
     "/api/visits",
+    "/api/funnel",
   ],
 });
 

@@ -1,3 +1,6 @@
+/** Stands in for the name of an app we don't recognise. */
+export const UNNAMED_APP = "this app";
+
 const APPS: [RegExp, string][] = [
   [/Instagram/i, "Instagram"],
   [/FBAN|FBAV|FB_IAB|Messenger/i, "Facebook"],
@@ -15,7 +18,7 @@ const APPS: [RegExp, string][] = [
 export function inAppBrowser(agent: string): string | null {
   const app = APPS.find(([pattern]) => pattern.test(agent))?.[1];
   // Android marks every other built-in browser with "wv".
-  return app ?? (/Android.*; wv\)/.test(agent) ? "this app" : null);
+  return app ?? (/Android.*; wv\)/.test(agent) ? UNNAMED_APP : null);
 }
 
 /** This page's address for another browser, still saying where the visitor first came from. */
