@@ -116,6 +116,18 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-27",
   },
   {
+    path: "/songs",
+    name: "Songs",
+    title: "Song Chord Finder: Play It, See the Chords",
+    description:
+      "Play a song out loud and see its chords for guitar, piano, ukulele and more. It makes mistakes, and you can fix them. Works in your browser. No account.",
+    social: {
+      title: "Play a song, see its chords",
+      description: "Riffony listens on your device and shows the chords, one by one. Fix any it gets wrong. No account needed.",
+    },
+    updated: "2026-12-28",
+  },
+  {
     path: "/daily-puzzle",
     name: "Daily puzzle",
     title: "Daily Music Puzzle for Guitar Players",
@@ -161,7 +173,7 @@ export const PUBLIC_PAGES = [
     name: "Privacy",
     title: "Privacy Policy",
     description: "What RIFFONY saves when you practice, where it is kept, and why your microphone sound never leaves your device.",
-    updated: "2026-12-27",
+    updated: "2026-12-28",
   },
   {
     path: "/terms",

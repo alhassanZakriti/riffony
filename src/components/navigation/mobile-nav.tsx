@@ -10,9 +10,10 @@ import { SkillIcon } from "@/components/ui/skill-icon";
 import { BRAND } from "@/lib/product/brand";
 import { SKILLS_META } from "@/lib/product/skills";
 import { cn } from "@/lib/utils";
-import { HOME_ITEM, NECK_RUN_ITEM, PUZZLE_ITEM, SKILL_ITEMS, STATS_ITEM, TUNER_ITEM, type NavItem } from "./nav-items";
+import { HOME_ITEM, NECK_RUN_ITEM, PUZZLE_ITEM, SKILL_ITEMS, SONGS_ITEM, STATS_ITEM, TUNER_ITEM, type NavItem } from "./nav-items";
 
-const GAMES = [
+const PLAY = [
+  { item: SONGS_ITEM, blurb: "See the chords of a song and play along." },
   { item: NECK_RUN_ITEM, blurb: "Fly the fretboard in 3D and find each note in time." },
   { item: PUZZLE_ITEM, blurb: "One new puzzle every day." },
 ];
@@ -161,9 +162,9 @@ export function MobileBottomNav() {
       <SheetTab
         label="Play"
         icon={Gamepad2}
-        active={GAMES.some((g) => g.item.match(pathname))}
+        active={PLAY.some((g) => g.item.match(pathname))}
         title="What do you want to play?"
-        links={GAMES.map(({ item, blurb }) => ({
+        links={PLAY.map(({ item, blurb }) => ({
           href: item.href,
           name: item.label,
           blurb,

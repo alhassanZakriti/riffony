@@ -1,0 +1,410 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useReducedMotion } from "framer-motion";
+import { ArrowLeft, Pause, Pencil, Play, Repeat, SkipBack, Trash2 } from "lucide-react";
+import { ChordCard } from "@/components/chords/chord-card";
+import { Caps } from "@/components/training/caps";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Field, Select, Slider, Switch } from "@/components/ui/controls";
+import { Segmented } from "@/components/ui/segmented";
+import { toast } from "@/components/ui/toast";
+import {
+  accidentalsForKey,
+  bestCapo,
+  chordName,
+  needsBarre,
+  simplify,
+  spokenChordName,
+  transpose,
+  transposeTimeline,
+} from "@/lib/chords/theory";
+import { type Chord, type ChordInstrumentId, LOW_CONFIDENCE, type Song } from "@/lib/chords/types";
+import { useAppStore } from "@/lib/store";
+import { formatClock } from "@/lib/utils";
+import { ChordLane, type LaneHandle } from "./chord-lane";
+import { useLibrary } from "./library";
+import { fileFor } from "./open-files";
+import type { Sound } from "./player";
+import { INSTRUMENTS, rememberedInstrument, rememberInstrument } from "./preferences";
+import { CorrectDialog, RenameDialog } from "./song-dialogs";
+import { meterOf } from "./starters";
+import { chordsUsed, correctChord, type Loop, loopBetween, nextChange, sameChord } from "./timeline";
+import { usePlayback } from "./use-playback";
+import { useWakeLock } from "./use-wake-lock";
+
+const NUDGE_MS = 100;
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
+  const router = useRouter();
+  const save = useLibrary((s) => s.save);
+  const remove = useLibrary((s) => s.remove);
+  const settings = useAppStore((s) => s.settings);
+  const updateFretboard = useAppStore((s) => s.updateFretboardSettings);
+  const systemStill = useReducedMotion();
+  const still = systemStill || settings.reducedMotion;
+  const leftHanded = settings.fretboard.handedness === "left";
+  const { timeline } = song;
+
+  const [instrument, setInstrument] = useState<ChordInstrumentId>(rememberedInstrument);
+  const [capoFret, setCapo] = useState(0);
+  const [steps, setSteps] = useState(0);
+  const [easy, setEasy] = useState(false);
+  const [fileUrl] = useState(() => fileFor(song.id));
+  const [sound, setSound] = useState<Sound>(fileUrl ? "file" : "chords");
+  const [speed, setSpeed] = useState(1);
+  const [loop, setLoop] = useState<Loop | null>(null);
+  /** Choosing a part to loop: waiting for the first chord, then for the last. */
+  const [picking, setPicking] = useState<"first" | number | null>(null);
+  const [fixing, setFixing] = useState<number | null>(null);
+  const [renaming, setRenaming] = useState(false);
+
+  const takesCapo = INSTRUMENTS.find((i) => i.id === instrument)!.capo;
+  const capo = takesCapo ? capoFret : 0;
+  const meter = meterOf(song.id);
+
+  /** What the song sounds like, and what the player's hands do, which differ once a capo is on. */
+  const sounding = useMemo(() => transposeTimeline(timeline, steps), [steps, timeline]);
+  const hands = useCallback((c: Chord) => transpose(c, steps - capo), [capo, steps]);
+  const shown = useMemo(
+    () => timeline.spans.map(({ chord }) => chord && (easy ? simplify(hands(chord)) : hands(chord))),
+    [easy, hands, timeline.spans],
+  );
+  const accidentals = accidentalsForKey(
+    sounding.key && { ...sounding.key, root: (sounding.key.root - capo + 12) % 12 },
+    settings.fretboard.accidentalPreference,
+  );
+  const soundingAccidentals = accidentalsForKey(sounding.key, settings.fretboard.accidentalPreference);
+
+  const lane = useRef<LaneHandle | null>(null);
+  const { spans } = timeline;
+  const onMove = useCallback(
+    (ms: number) => {
+      // Without motion the lane steps from chord to chord.
+      const start = still ? spans.findLast((s) => s.startMs <= ms)?.startMs : undefined;
+      lane.current?.follow(start ?? ms);
+    },
+    [spans, still],
+  );
+  const { playing, index, shownMs, count, toggle, jump, nudge } = usePlayback({
+    timeline: sounding,
+    sound,
+    fileUrl,
+    speed,
+    loop,
+    countIn: meter?.beats === 3 ? 3 : 4,
+    onMove,
+  });
+  useWakeLock(playing);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+
+  const now = shown[index] ?? null;
+  const next = nextChange(spans, index);
+  const nextChord = next < 0 ? null : shown[next];
+  // Before the first chord sounds, it is the one to get ready.
+  const drawn = now ?? nextChord;
+  const isGuess = (i: number) => spans[i]?.chord != null && spans[i].confidence < LOW_CONFIDENCE;
+  const guesses = spans.some((_, i) => isGuess(i));
+
+  const used = useMemo(() => chordsUsed(timeline), [timeline]);
+  const suggestion = useMemo(() => {
+    if (!easy || instrument !== "guitar") return null;
+    const plain = used.map((c) => simplify(transpose(c, steps)));
+    const best = bestCapo(plain);
+    const barres = plain.filter((c) => needsBarre(transpose(c, -capo))).length;
+    return best.barres < barres ? best : null;
+  }, [capo, easy, instrument, steps, used]);
+
+  const change = (patch: Partial<Song>, message: string) => {
+    const wasSaved = saved;
+    save({ ...song, createdAt: song.createdAt || Date.now(), ...patch, updatedAt: Date.now() });
+    toast(message, { label: "Undo", onClick: () => (wasSaved ? save(song) : remove(song.id)) });
+  };
+
+  const onPick = (i: number) => {
+    if (picking === null) return setFixing(i);
+    if (picking === "first") return setPicking(i);
+    const part = loopBetween(spans, picking, i);
+    setPicking(null);
+    setLoop(part);
+    jump(part.startMs);
+  };
+
+  const onDelete = () => {
+    remove(song.id);
+    toast(song.source === "starter" ? "Back to the original chords." : "Song deleted.", {
+      label: "Undo",
+      onClick: () => save(song),
+    });
+    if (song.source !== "starter") router.push("/songs");
+  };
+
+  const facts = [
+    song.artist,
+    sounding.key && `Key of ${chordName({ root: sounding.key.root, quality: "maj" }, soundingAccidentals)} ${sounding.key.mode}`,
+    timeline.bpm && `${Math.round(timeline.bpm)} BPM`,
+    meter?.name,
+  ].filter(Boolean);
+
+  const sounds: { value: Sound; label: string }[] = [
+    ...(fileUrl ? [{ value: "file" as const, label: "Your file" }] : []),
+    { value: "chords", label: "Chords" },
+    { value: "silent", label: "Play along" },
+  ];
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-4">
+      <ButtonLink href="/songs" variant="ghost" className="-ml-4">
+        <ArrowLeft />
+        All songs
+      </ButtonLink>
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold break-words outline-none sm:text-3xl">
+            {song.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted">{facts.join(" · ")}</p>
+        </div>
+        {saved && (
+          <div className="flex gap-1">
+            {song.source !== "starter" && (
+              <Button variant="ghost" onClick={() => setRenaming(true)}>
+                <Pencil />
+                Rename
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onDelete}>
+              <Trash2 />
+              {song.source === "starter" ? "Undo my changes" : "Delete"}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card className="min-w-0">
+          <CardBody className="space-y-5">
+            <div className="grid min-h-28 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-end gap-4">
+              <div className="min-w-0">
+                <p className="text-sm text-muted">{count > 0 ? "Starts in" : "Now"}</p>
+                <p className="mt-1 truncate font-display text-5xl leading-tight font-bold sm:text-6xl sm:leading-tight">
+                  {count > 0 ? count : now ? chordName(now, accidentals) + (isGuess(index) ? "?" : "") : "–"}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm text-muted">Next</p>
+                <p className="mt-1 truncate font-display text-3xl leading-tight font-semibold text-muted sm:text-4xl sm:leading-tight">
+                  {nextChord ? chordName(nextChord, accidentals) : "–"}
+                </p>
+              </div>
+            </div>
+
+            <ChordLane
+              timeline={timeline}
+              shown={shown}
+              current={index}
+              loop={loop}
+              accidentals={accidentals}
+              onPick={onPick}
+              ref={lane}
+            />
+
+            <p className="text-sm text-muted" role="status">
+              {picking === "first"
+                ? "Tap the first chord of the part."
+                : picking !== null
+                  ? "Now tap the last chord of the part."
+                  : guesses
+                    ? "Dashed chords with a ? are guesses. Tap any chord to fix it."
+                    : "Tap any chord to change it."}
+            </p>
+
+            <Slider
+              label="Place in the song, in seconds"
+              min={0}
+              max={Math.max(1, Math.floor(timeline.durationMs / 1000))}
+              value={Math.floor(shownMs / 1000)}
+              onChange={(s) => jump(s * 1000)}
+              format={() => formatClock(shownMs)}
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="lg" className="min-w-28 px-4" onClick={toggle}>
+                {playing ? <Pause /> : <Play />}
+                {playing ? "Pause" : "Play"}
+              </Button>
+              <Button size="lg" className="px-4" aria-label="Back to the start" onClick={() => jump(loop?.startMs ?? 0)}>
+                <SkipBack />
+              </Button>
+              <Button
+                size="lg"
+                className="px-4"
+                aria-pressed={loop !== null}
+                onClick={() => {
+                  setPicking(loop || picking !== null ? null : "first");
+                  setLoop(null);
+                }}
+              >
+                <Repeat />
+                {loop ? "Stop loop" : picking !== null ? "Cancel" : "Loop"}
+              </Button>
+            </div>
+
+            {sound === "silent" && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted">
+                  Press Play, then start the song on your other device right after the count. If the chords drift from the song,
+                  move them.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={!playing} onClick={() => nudge(NUDGE_MS)}>
+                    Chords earlier
+                  </Button>
+                  <Button disabled={!playing} onClick={() => nudge(-NUDGE_MS)}>
+                    Chords later
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+
+        <div className="min-w-0 space-y-3">
+          {drawn && <ChordCard chord={drawn} instrument={instrument} leftHanded={leftHanded} accidentals={accidentals} />}
+          {capo > 0 && drawn && (
+            <p className="text-sm text-muted">
+              With the capo on fret {capo}, this sounds as {spokenChordName(transpose(drawn, capo), soundingAccidentals)}.
+            </p>
+          )}
+          <Select
+            aria-label="Instrument"
+            className="w-full"
+            value={instrument}
+            onChange={(e) => {
+              const id = e.target.value as ChordInstrumentId;
+              setInstrument(id);
+              rememberInstrument(id);
+            }}
+          >
+            {INSTRUMENTS.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader title={<Caps>Practice options</Caps>} />
+        <CardBody className="divide-y divide-line pt-0">
+          <Field
+            label="What you hear"
+            description={sound === "silent" ? "Nothing but a count, while the song plays on another device." : undefined}
+          >
+            <Segmented label="What you hear" value={sound} options={sounds} onChange={setSound} />
+          </Field>
+          <Field label="Speed" description={sound === "silent" ? "Set the same speed where the song plays." : undefined}>
+            <Segmented
+              label="Speed"
+              value={speed}
+              options={[0.5, 0.75, 1].map((v) => ({ value: v, label: `${v * 100}%` }))}
+              onChange={setSpeed}
+            />
+          </Field>
+          <Field label="Easy chords" description="Plain major and minor chords in place of the richer ones.">
+            <Switch label="Easy chords" checked={easy} onChange={setEasy} />
+          </Field>
+          {suggestion && (
+            <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <p className="text-base">
+                {suggestion.fret === 0 ? "Without a capo" : `With a capo on fret ${suggestion.fret}`} you need{" "}
+                {suggestion.barres === 0 ? "no barre chords" : `fewer barre chords (${suggestion.barres})`}.
+              </p>
+              <Button onClick={() => setCapo(suggestion.fret)}>{suggestion.fret === 0 ? "Take it off" : "Use this capo"}</Button>
+            </div>
+          )}
+          {takesCapo && (
+            <Field label="Capo" description="Shows the shapes to play with a capo on. The song sounds the same.">
+              <Slider
+                className="w-56"
+                label="Capo fret"
+                min={0}
+                max={7}
+                value={capoFret}
+                onChange={setCapo}
+                format={(v) => (v === 0 ? "None" : `Fret ${v}`)}
+              />
+            </Field>
+          )}
+          <Field
+            label="Transpose"
+            description={
+              sound === "file" && steps !== 0
+                ? "Your file still plays in its own key. Pick Chords above to hear the new one."
+                : "Moves every chord up or down, in half steps, to suit your voice."
+            }
+          >
+            <Slider className="w-56" label="Transpose, in half steps" min={-6} max={6} value={steps} onChange={setSteps} format={signed} />
+          </Field>
+          {instrument !== "piano" && (
+            <Field label="Left-handed" description="Mirrors the chord drawings and the fretboard.">
+              <Switch
+                label="Left-handed"
+                checked={leftHanded}
+                onChange={(v) => updateFretboard({ handedness: v ? "left" : "right" })}
+              />
+            </Field>
+          )}
+        </CardBody>
+      </Card>
+
+      <p className="text-sm text-muted">
+        {song.source === "listen" || song.source === "file"
+          ? "These chords were worked out by listening, so some will be wrong. The ones you fix are saved."
+          : song.source === "starter"
+            ? "A traditional song with simple chords. Other versions may use different ones."
+            : null}{" "}
+        Songs are saved in this browser, on this device only.
+      </p>
+
+      {fixing !== null && spans[fixing] && (
+        <CorrectDialog
+          chord={spans[fixing].chord && hands(spans[fixing].chord)}
+          choices={used.slice(0, 8).map(hands)}
+          count={spans.filter((s) => sameChord(s.chord, spans[fixing].chord)).length}
+          guess={isGuess(fixing)}
+          accidentals={accidentals}
+          onClose={() => setFixing(null)}
+          onPlayFrom={() => {
+            setLoop(null);
+            jump(spans[fixing].startMs);
+            if (!playing) toggle();
+            setFixing(null);
+          }}
+          onSave={(chord, everywhere) => {
+            const heard = chord && transpose(chord, capo - steps);
+            change({ timeline: correctChord(timeline, fixing, heard, everywhere) }, "Chord changed.");
+            setFixing(null);
+          }}
+        />
+      )}
+      {renaming && (
+        <RenameDialog
+          song={song}
+          onClose={() => setRenaming(false)}
+          onSave={(title, artist) => {
+            change({ title, artist }, "Song renamed.");
+            setRenaming(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

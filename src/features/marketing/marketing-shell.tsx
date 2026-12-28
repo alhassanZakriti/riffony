@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/#features", label: "What you train" },
   { href: "/daily-puzzle", label: "Daily puzzle" },
+  { href: "/songs", label: "Songs" },
   { href: "/tuner", label: "Tuner" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
@@ -58,7 +59,11 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
                 key={l.href}
                 href={l.href}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className="flex h-11 items-center rounded-md text-sm font-medium text-muted transition-colors hover:text-fg aria-[current=page]:text-fg"
+                className={cn(
+                  "flex h-11 items-center rounded-md text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-fg aria-[current=page]:text-fg",
+                  // The narrowest screens with this menu have no room for a link to a part of the homepage.
+                  l.href.includes("#") && "max-lg:hidden",
+                )}
               >
                 {l.label}
               </Link>
