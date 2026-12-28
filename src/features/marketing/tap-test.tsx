@@ -32,7 +32,7 @@ type Phase = "idle" | "listen" | "tap" | "done";
 
 /**
  * The landing stage, and the product in fifteen seconds: four clicks, then eight beats on your own.
- * Children are the page headline; it gives up the stage while you play. `join` adds the way to an account.
+ * Children are the page headline; it gives up the stage while you play. `join` puts an account first and the test second.
  */
 export function TapTest({ children, intro, join }: { children: ReactNode; intro: string; join?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -176,8 +176,8 @@ export function TapTest({ children, intro, join }: { children: ReactNode; intro:
           <div
             className={cn(
               "relative shrink-0 sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-1/2",
-              // Both buttons fit on a small phone without scrolling.
-              join ? "h-40" : "h-56",
+              // On phones the lines fill whatever the text leaves, so both buttons fit without scrolling.
+              join ? "min-h-28 flex-1 sm:flex-none" : "h-56",
             )}
           >
             <LaneBackdrop className="bottom-10 lg:bottom-16" />
@@ -188,7 +188,12 @@ export function TapTest({ children, intro, join }: { children: ReactNode; intro:
             </div>
           </div>
         )}
-        <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-6 pb-10 sm:px-6 lg:py-16">
+        <div
+          className={cn(
+            "relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-6 pb-10 sm:px-6 lg:py-16",
+            join && "max-sm:flex-none",
+          )}
+        >
           <div className="lg:w-1/2 lg:pr-10">
             {children}
             {phase === "idle" && (
@@ -196,17 +201,22 @@ export function TapTest({ children, intro, join }: { children: ReactNode; intro:
                 {/* The largest text on the page, so it shows at once instead of fading in. */}
                 <p className="mt-5 max-w-lg text-lg text-muted">{intro}</p>
                 <div className="rise mt-7 flex flex-wrap gap-2" style={{ ["--i" as string]: 12 }}>
-                  <Button variant="primary" size="lg" className="max-sm:w-full" onClick={() => void start()}>
-                    <Play />
-                    Start the click
-                  </Button>
                   {join && <JoinButton />}
+                  <Button
+                    variant={join ? "secondary" : "primary"}
+                    size="lg"
+                    className="max-sm:w-full"
+                    onClick={() => void start()}
+                  >
+                    <Play />
+                    {join ? "Try the timing test" : "Start the click"}
+                  </Button>
                 </div>
                 <p className="mt-3 min-h-5 text-sm text-muted" role={failed ? "alert" : undefined}>
                   {failed
                     ? "Your browser wouldn’t play sound. Check it isn’t blocked, then try again."
                     : join
-                      ? "The test needs no account. Turn your sound on."
+                      ? "The test: hear four clicks, then tap the next eight beats. No account needed. Turn\u00a0your\u00a0sound\u00a0on."
                       : "No account needed. Turn your sound on."}
                 </p>
                 {join && <JoinSignIn />}
