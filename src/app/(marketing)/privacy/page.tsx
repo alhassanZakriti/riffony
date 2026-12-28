@@ -24,8 +24,10 @@ export default function PrivacyPage() {
       <p className="mt-3 text-base text-muted">
         Microphone and MIDI access are requested only when you open modules that need them, and audio processing happens
         in your browser. Clearing site data removes the copy in this browser, but not the progress saved to your account.
-        On the Songs page, songs are analysed on your device, their sound is never saved or sent, and the chords and names
-        you save stay in this browser only.
+        On the Songs page, sound from the microphone, a file or a tab you share is analysed on your device and never saved
+        or sent, and the chords, names and links you save stay in this browser only. If you choose to play a song’s video
+        there, the player loads from YouTube or TikTok, and their own privacy policies apply. A link to an audio file is
+        fetched from its site when you ask for it.
       </p>
       <p className="mt-3 text-base text-muted">
         We count visits to see how people find RIFFONY. For each visit we note the site or link that led here, the first

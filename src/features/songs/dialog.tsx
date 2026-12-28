@@ -2,20 +2,35 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-/** A question over the page: a sheet from the bottom on phones, a box in the middle on larger screens. */
-export function Dialog({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+/**
+ * A question over the page: a sheet from the bottom on phones, a box in the middle on larger screens.
+ * `inline` puts it in the page instead, for when something on the page may not be covered.
+ */
+export function Dialog({
+  title,
+  onClose,
+  inline = false,
+  children,
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  inline?: boolean;
+  children: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     const element = dialog.current;
-    element?.showModal();
+    if (inline) element?.show();
+    else element?.showModal();
     // Start at the title, so a phone doesn't open its keyboard over the choices.
     heading.current?.focus();
     return () => element?.close();
-  }, []);
+  }, [inline]);
 
   return (
     <dialog
@@ -27,7 +42,13 @@ export function Dialog({ title, onClose, children }: { title: ReactNode; onClose
       }}
       // A click on the backdrop targets the dialog itself.
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-2xl bg-surface text-fg ring-1 ring-line ring-inset backdrop:bg-black/70 sm:m-auto sm:max-w-md sm:rounded-2xl"
+      onKeyDown={(e) => inline && e.key === "Escape" && onClose()}
+      className={cn(
+        "w-full max-w-none text-fg ring-1 ring-line ring-inset",
+        inline
+          ? "static mx-0 mt-0 mb-5 rounded-xl bg-bg"
+          : "mx-0 mt-auto mb-0 rounded-t-2xl bg-surface backdrop:bg-black/70 sm:m-auto sm:max-w-md sm:rounded-2xl",
+      )}
     >
       <div className="px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-3">

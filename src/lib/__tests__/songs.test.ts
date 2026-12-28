@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { titleFromFile } from "@/features/songs/audio-file";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchAudioFile, SongError, titleFromFile } from "@/features/songs/audio-file";
 import { strums } from "@/features/songs/player";
+import { practiceFor, rememberPractice } from "@/features/songs/preferences";
 import { joinChunks, packChunk, soundStart } from "@/features/songs/samples";
-import { findLink, findSongs, songsterrSearch } from "@/features/songs/search";
+import { VideoClock, readTikTok, youtubeProblem } from "@/features/songs/embed";
+import { findLink, linkOf, songForLink } from "@/features/songs/links";
+import { findSongs, songsterrSearch } from "@/features/songs/search";
 import { meterOf, STARTER_SONGS } from "@/features/songs/starters";
 import { dropSong, keepSong, loadSongs, type SongBackend } from "@/features/songs/storage";
+import { canHearTabs, describeTabError, tabProblem } from "@/features/songs/tab-audio";
 import {
   beatAt,
   beatGrid,
@@ -51,8 +55,11 @@ describe("finding a song", () => {
 
 describe("links", () => {
   it("accepts web links, on their own or in shared text", () => {
-    expect(findLink("https://www.youtube.com/watch?v=abc")).toEqual({ href: "https://www.youtube.com/watch?v=abc", site: "youtube.com" });
-    expect(findLink("Listen to this! https://vm.tiktok.com/xyz/")?.site).toBe("vm.tiktok.com");
+    expect(findLink("https://www.youtube.com/watch?v=abc")).toMatchObject({
+      href: "https://www.youtube.com/watch?v=abc",
+      site: "YouTube",
+    });
+    expect(findLink("Listen to this! https://vm.tiktok.com/xyz/")?.site).toBe("TikTok");
     expect(findLink("youtu.be/abc")?.href).toBe("https://youtu.be/abc");
   });
 
@@ -253,5 +260,207 @@ describe("sound", () => {
   it("makes a title out of a file name", () => {
     expect(titleFromFile("02 - My_song.mp3")).toBe("My song");
     expect(titleFromFile("99 Red Balloons.m4a")).toBe("99 Red Balloons");
+  });
+});
+
+describe("the same song, however its link is written", () => {
+  const key = (text: string) => findLink(text)?.key;
+
+  it.each([
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s&si=abc",
+    "https://youtu.be/dQw4w9WgXcQ?si=xyz",
+    "https://m.youtube.com/shorts/dQw4w9WgXcQ?feature=share",
+    "https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RD",
+    "youtube.com/embed/dQw4w9WgXcQ",
+  ])("YouTube: %s", (text) => {
+    expect(findLink(text)).toMatchObject({
+      href: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      site: "YouTube",
+      embed: { site: "youtube", id: "dQw4w9WgXcQ" },
+    });
+  });
+
+  it("TikTok, Instagram and Spotify", () => {
+    expect(findLink("https://www.tiktok.com/@some.one/video/7212345678901234567?is_from_webapp=1&_r=1")).toMatchObject({
+      href: "https://www.tiktok.com/@some.one/video/7212345678901234567",
+      embed: { site: "tiktok", id: "7212345678901234567" },
+    });
+    expect(key("https://m.tiktok.com/v/7212345678901234567.html")).toBe("tiktok:7212345678901234567");
+    // A short link doesn't say which video it is.
+    expect(findLink("https://vm.tiktok.com/ZMabc/?k=1")).toMatchObject({ href: "https://vm.tiktok.com/ZMabc/", embed: null });
+    expect(key("https://www.instagram.com/reel/Cabc_1-2/?igsh=xx")).toBe(key("https://instagram.com/p/Cabc_1-2"));
+    expect(key("https://open.spotify.com/intl-de/track/4uLU6?si=1")).toBe(key("https://open.spotify.com/track/4uLU6"));
+  });
+
+  it("other sites lose what only tracks people and keep the rest", () => {
+    expect(findLink("https://songs.example/play?utm_source=x&b=2&a=1&fbclid=9")?.href).toBe("https://songs.example/play?b=2&a=1");
+    expect(key("http://www.songs.example/play/?b=2&a=1")).toBe(key("https://songs.example/play?a=1&b=2"));
+    expect(key("https://songs.example/play?id=1")).not.toBe(key("https://songs.example/play?id=2"));
+  });
+
+  it("isn't fooled by a name that only looks like a known site", () => {
+    expect(findLink("https://notyoutube.com/watch?v=dQw4w9WgXcQ")).toMatchObject({ site: "notyoutube.com", embed: null });
+    expect(findLink("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ")?.embed).toBeNull();
+    expect(findLink("https://www.youtube.com/watch?v=short")?.embed).toBeNull();
+  });
+
+  it("knows a link to an audio file", () => {
+    expect(findLink("https://files.example/a/song.MP3?x=1")?.isAudio).toBe(true);
+    expect(findLink("https://files.example/song.mp3/page")?.isAudio).toBe(false);
+  });
+
+  it("finds the song saved for a link, past older songs without one", () => {
+    const old = STARTER_SONGS[0];
+    const linked: Song = { ...old, id: "linked", link: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" };
+    const bad = { ...old, id: "bad", link: "javascript:alert(1)" };
+    expect(songForLink(findLink("https://youtu.be/dQw4w9WgXcQ")!, [old, bad, linked])).toBe(linked);
+    expect(songForLink(findLink("https://youtu.be/aaaaaaaaaaa")!, [old, bad, linked])).toBeNull();
+    expect(linkOf(bad)).toBeNull();
+  });
+
+  it("still loads songs saved before links were kept", async () => {
+    const old = { ...STARTER_SONGS[0], id: "old" };
+    const backend: SongBackend = { all: async () => [old], put: async () => {}, remove: async () => {} };
+    const [loaded] = await loadSongs(backend);
+    expect(loaded).toEqual(old);
+    expect(linkOf(loaded)).toBeNull();
+  });
+});
+
+describe("sharing a tab", () => {
+  const stream = (audio: string | null, surface = "browser") =>
+    ({
+      getAudioTracks: () => (audio ? [{ readyState: audio }] : []),
+      getVideoTracks: () => [{ getSettings: () => ({ displaySurface: surface }) }],
+    }) as unknown as MediaStream;
+
+  it("says what to do when there is no sound", () => {
+    expect(tabProblem(stream("live"))).toBeNull();
+    expect(tabProblem(stream(null))).toContain("Also share tab audio");
+    expect(tabProblem(stream("ended"))).toContain("Also share tab audio");
+    expect(tabProblem(stream(null, "window"))).toContain("pick the browser tab");
+    expect(tabProblem(stream(null, "monitor"))).toContain("pick the browser tab");
+  });
+
+  it("explains a cancelled or refused request", () => {
+    expect(describeTabError(new DOMException("", "NotAllowedError"))).toContain("No tab was shared");
+    expect(describeTabError(new DOMException("", "NotReadableError"))).toContain("screen recording");
+    expect(describeTabError(new SongError("As it is."))).toBe("As it is.");
+    expect(describeTabError(new Error("?"))).toContain("try again");
+  });
+
+  it("is only offered where a tab's sound can be heard", () => {
+    const nav = (userAgent: string, constraints: object, getDisplayMedia: unknown = () => {}) =>
+      ({ userAgent, mediaDevices: { getDisplayMedia, getSupportedConstraints: () => constraints } }) as unknown as Navigator;
+    const chrome = { suppressLocalAudioPlayback: true };
+    expect(canHearTabs(nav("Chrome", chrome))).toBe(true);
+    expect(canHearTabs(nav("Firefox", {}))).toBe(false);
+    expect(canHearTabs(nav("Android Mobile Chrome", chrome))).toBe(false);
+    expect(canHearTabs({ userAgent: "Old" } as Navigator)).toBe(false);
+  });
+});
+
+describe("following a video", () => {
+  it("runs smoothly between reports and stops with the video", () => {
+    let now = 0;
+    const clock = new VideoClock(() => now);
+    clock.report(10);
+    expect(clock.read()).toBe(10);
+    clock.setPlaying(true);
+    now = 200;
+    expect(clock.read()).toBeCloseTo(10.2);
+    // A slightly late report bends the clock and doesn't jerk it back.
+    clock.report(10.1);
+    expect(clock.read()).toBeCloseTo(10.18);
+    clock.setPlaying(false);
+    now = 5000;
+    expect(clock.read()).toBeCloseTo(10.18);
+  });
+
+  it("keeps to the speed, takes real jumps, and waits for a stalled player", () => {
+    let now = 0;
+    const clock = new VideoClock(() => now);
+    clock.setPlaying(true);
+    clock.setSpeed(0.5);
+    now = 1000;
+    expect(clock.read()).toBeCloseTo(0.5);
+    clock.report(60);
+    expect(clock.read()).toBe(60);
+    now = 60_000;
+    expect(clock.read()).toBeCloseTo(60.75);
+  });
+
+  it("ignores the old place just after a jump", () => {
+    let now = 0;
+    const clock = new VideoClock(() => now);
+    clock.report(50);
+    clock.jump(5);
+    now = 100;
+    clock.report(50.1);
+    expect(clock.read()).toBe(5);
+    now = 3000;
+    clock.report(50.2);
+    expect(clock.read()).toBe(50.2);
+  });
+
+  it("reads TikTok's messages and nothing else", () => {
+    const from = (type: string, value?: unknown) => readTikTok({ "x-tiktok-player": true, type, value });
+    expect(from("onPlayerReady")).toEqual({ type: "ready" });
+    expect(from("onCurrentTime", { currentTime: 1.5, duration: 9 })).toEqual({ type: "time", seconds: 1.5 });
+    expect(from("onStateChange", 1)).toEqual({ type: "state", state: 1 });
+    expect(from("onPlayerError", { errorCode: 1001 })).toMatchObject({ type: "problem" });
+    expect(from("onPlayerError", { errorCode: 3002 })).toBeNull();
+    expect(from("onCurrentTime", null)).toBeNull();
+    for (const other of [null, "text", 4, {}, { type: "onPlayerReady" }]) expect(readTikTok(other)).toBeNull();
+  });
+
+  it("says why a YouTube video can't be played", () => {
+    expect(youtubeProblem(150)).toContain("owner");
+    expect(youtubeProblem(100)).toContain("removed");
+    expect(youtubeProblem(153)).toContain("could not play");
+  });
+});
+
+describe("how a song is practised", () => {
+  const usual = { capo: 0, steps: 0, speed: 1, videoStartMs: 0 };
+
+  it("is remembered for each song, and survives storage that refuses or holds nonsense", () => {
+    expect(practiceFor("a")).toEqual(usual);
+    rememberPractice("a", { ...usual, capo: 3 });
+    const disk = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => disk.set(k, v) });
+    const mine = { capo: 2, steps: -3, speed: 0.75, videoStartMs: -400 };
+    rememberPractice("a", mine);
+    rememberPractice("b", { ...usual, capo: 1 });
+    expect(practiceFor("a")).toEqual(mine);
+    expect(practiceFor("c")).toEqual(usual);
+    rememberPractice("a", usual);
+    expect(JSON.parse([...disk.values()][0])).toHaveLength(1);
+    disk.set("riffony-songs-practice", '[["a",{"capo":99,"speed":"fast","steps":null}],7]');
+    expect(practiceFor("a")).toEqual(usual);
+    disk.set("riffony-songs-practice", "{oops");
+    expect(practiceFor("a")).toEqual(usual);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("a link to an audio file", () => {
+  const signal = new AbortController().signal;
+  const answer = (make: () => Promise<Response>) => vi.stubGlobal("fetch", make);
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it("becomes a file where the site allows it", async () => {
+    answer(async () => new Response("abc", { headers: { "content-type": "audio/mpeg" } }));
+    const file = await fetchAudioFile("https://files.example/My%20song.mp3", signal);
+    expect([file.name, file.size, file.type]).toEqual(["My song.mp3", 3, "audio/mpeg"]);
+  });
+
+  it("is given up where the site refuses, or answers with a page", async () => {
+    answer(() => Promise.reject(new TypeError("Failed to fetch")));
+    await expect(fetchAudioFile("https://files.example/a.mp3", signal)).rejects.toBeInstanceOf(SongError);
+    answer(async () => new Response("<html>", { headers: { "content-type": "text/html" } }));
+    await expect(fetchAudioFile("https://files.example/a.mp3", signal)).rejects.toThrow("other ways");
+    answer(async () => new Response("", { status: 404 }));
+    await expect(fetchAudioFile("https://files.example/a.mp3", signal)).rejects.toThrow("other ways");
   });
 });

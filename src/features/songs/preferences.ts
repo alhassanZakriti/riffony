@@ -9,21 +9,68 @@ export const INSTRUMENTS: { id: ChordInstrumentId; name: string; capo: boolean }
   { id: "banjo", name: "Banjo", capo: true },
 ];
 
-const KEY = "riffony-songs-instrument";
+const INSTRUMENT_KEY = "riffony-songs-instrument";
+const PRACTICE_KEY = "riffony-songs-practice";
 
-export function rememberedInstrument(): ChordInstrumentId {
+function read(key: string): string | null {
   try {
-    const saved = localStorage.getItem(KEY);
-    return INSTRUMENTS.find((i) => i.id === saved)?.id ?? "guitar";
+    return localStorage.getItem(key);
   } catch {
-    return "guitar";
+    return null;
   }
 }
 
-export function rememberInstrument(id: ChordInstrumentId) {
+function write(key: string, value: string) {
   try {
-    localStorage.setItem(KEY, id);
+    localStorage.setItem(key, value);
   } catch {
     // Nothing to do: the choice lasts until the page closes.
   }
+}
+
+export const rememberedInstrument = (): ChordInstrumentId =>
+  INSTRUMENTS.find((i) => i.id === read(INSTRUMENT_KEY))?.id ?? "guitar";
+
+export const rememberInstrument = (id: ChordInstrumentId) => write(INSTRUMENT_KEY, id);
+
+/** How someone plays one song. Kept apart from the song, so starter songs have it too. */
+export interface Practice {
+  capo: number;
+  /** Half steps up or down. */
+  steps: number;
+  speed: number;
+  /** How far into its video the first chord comes. */
+  videoStartMs: number;
+}
+
+export const SPEEDS = [0.5, 0.75, 1];
+const USUAL: Practice = { capo: 0, steps: 0, speed: 1, videoStartMs: 0 };
+/** Songs remembered, latest last, so this never grows without end. */
+const MOST = 300;
+
+function readAll(): [string, Partial<Practice>][] {
+  try {
+    const all: unknown = JSON.parse(read(PRACTICE_KEY) ?? "[]");
+    return Array.isArray(all) ? all.filter((e) => Array.isArray(e) && typeof e[1] === "object" && e[1]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function practiceFor(songId: string): Practice {
+  const saved = readAll().find(([id]) => id === songId)?.[1] ?? {};
+  const whole = (value: unknown, low: number, high: number) =>
+    Number.isInteger(value) && (value as number) >= low && (value as number) <= high ? (value as number) : 0;
+  return {
+    capo: whole(saved.capo, 0, 7),
+    steps: whole(saved.steps, -6, 6),
+    speed: SPEEDS.includes(saved.speed!) ? saved.speed! : USUAL.speed,
+    videoStartMs: whole(saved.videoStartMs, -3_600_000, 3_600_000),
+  };
+}
+
+export function rememberPractice(songId: string, practice: Practice) {
+  const others = readAll().filter(([id]) => id !== songId);
+  const changed = (Object.keys(USUAL) as (keyof Practice)[]).some((k) => practice[k] !== USUAL[k]);
+  write(PRACTICE_KEY, JSON.stringify(changed ? [...others, [songId, practice]].slice(-MOST) : others));
 }

@@ -7,11 +7,13 @@ import type { MetronomeSound } from "@/types";
 import { foldLoop, type Loop, spanAt } from "./timeline";
 
 /** The visitor's own file, the app's plain chord sound, or nothing while the song plays somewhere else. */
-export type Sound = "file" | "chords" | "silent";
+type OwnSound = "file" | "chords" | "silent";
+/** Also the song's video in its site's player, which plays itself. */
+export type Sound = OwnSound | "video";
 
 export interface PlayOptions {
   timeline: Timeline;
-  sound: Sound;
+  sound: OwnSound;
   fileUrl: string | null;
   fromMs: number;
   /** 0.5 to 1. */

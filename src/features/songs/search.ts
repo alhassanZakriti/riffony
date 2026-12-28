@@ -30,28 +30,4 @@ export function findSongs<T extends Pick<Song, "title" | "artist">>(query: strin
     .map((r) => r.song);
 }
 
-export interface SongLink {
-  href: string;
-  /** Where it leads, as the visitor would read it. */
-  site: string;
-}
-
-/**
- * The first web link in what was typed. Phones often share a link with words around it, and people
- * leave out the https. Any other kind of address is treated as a song name.
- */
-export function findLink(text: string): SongLink | null {
-  const written = /https?:\/\/\S+/i.exec(text)?.[0];
-  const bare = /^(?:[\w-]+\.)+[a-z]{2,}\/\S*$/i.test(text.trim()) ? `https://${text.trim()}` : null;
-  const address = written ?? bare;
-  if (!address) return null;
-  try {
-    const url = new URL(address);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    return { href: url.href, site: url.hostname.replace(/^www\./, "") };
-  } catch {
-    return null;
-  }
-}
-
 export const songsterrSearch = (title: string) => `https://www.songsterr.com/?pattern=${encodeURIComponent(title.trim())}`;

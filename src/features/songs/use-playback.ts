@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import type { Timeline } from "@/lib/chords/types";
 import { useAppStore } from "@/lib/store";
+import type { EmbedPlayer } from "./embed";
 import { SongPlayer, type Sound } from "./player";
 import { type Loop, spanAt } from "./timeline";
 
@@ -15,6 +16,8 @@ export function usePlayback({
   speed,
   loop,
   countIn,
+  video,
+  videoStartMs,
   onMove,
 }: {
   timeline: Timeline;
@@ -23,6 +26,9 @@ export function usePlayback({
   speed: number;
   loop: Loop | null;
   countIn: number;
+  /** The site's own player, while the song plays from its video. It keeps the time, and we follow. */
+  video: EmbedPlayer | null;
+  videoStartMs: number;
   onMove: (ms: number) => void;
 }) {
   const volume = useAppStore((s) => s.settings.masterVolume);
@@ -61,7 +67,7 @@ export function usePlayback({
   }, [place]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || sound === "video") return;
     const clicks = countNext.current && sound === "silent" ? countIn : 0;
     countNext.current = false;
     const from = position.current;
@@ -100,15 +106,32 @@ export function usePlayback({
     };
   }, [bpm, click, countIn, durationMs, fileUrl, jumps, loop, played, player, playing, sound, speed, volume]);
 
+  // The video can be started, stopped and moved from its own controls, so it is followed even while paused.
+  useEffect(() => {
+    if (sound !== "video" || !video) return;
+    let last = NaN;
+    const follow = () => {
+      const ms = video.time() * 1000 - videoStartMs;
+      if (loop && ms >= loop.endMs) video.seek((loop.startMs + videoStartMs) / 1000);
+      else if (ms !== last) latestPlace.current((last = ms));
+      frame = requestAnimationFrame(follow);
+    };
+    let frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [loop, sound, video, videoStartMs]);
+
+  useEffect(() => video?.setSpeed?.(speed), [speed, video]);
+
   // Leaving the page hides it rather than unmounting it, and it should not start by itself on the way back.
   useEffect(() => () => setPlaying(false), []);
 
   const jump = useCallback(
     (ms: number) => {
       place(ms);
-      setJumps((n) => n + 1);
+      if (sound === "video") video?.seek(Math.max(0, ms + videoStartMs) / 1000);
+      else setJumps((n) => n + 1);
     },
-    [place],
+    [place, sound, video, videoStartMs],
   );
 
   return {
@@ -116,7 +139,10 @@ export function usePlayback({
     index,
     shownMs,
     count,
+    /** For a video, which says for itself when it plays. */
+    setPlaying,
     toggle: () => {
+      if (sound === "video") return playing ? video?.pause() : video?.play();
       countNext.current = !playing;
       setPlaying(!playing);
     },

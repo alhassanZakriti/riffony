@@ -40,14 +40,18 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   return (
-    <div className="min-h-dvh">
+    <div className="group/shell min-h-dvh">
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-brand-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
-      <header className={cn("hold-still sticky top-0 z-40 border-b border-line bg-bg", focusMode && "hidden")}>
+      <header className={cn(
+          // An embedded video may not be covered, so beside one the header scrolls away.
+          "hold-still sticky top-0 z-40 border-b border-line bg-bg group-has-data-embed/shell:relative",
+          focusMode && "hidden",
+        )}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 md:gap-8 px-4 sm:px-6">
           <Link href="/" onClick={close} aria-label={`${BRAND.name} home`} className="flex h-11 items-center">
             <BrandLockup height={22} />

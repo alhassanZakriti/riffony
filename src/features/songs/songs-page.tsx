@@ -8,11 +8,16 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import type { Song } from "@/lib/chords/types";
 import { Listen, OpenFile } from "./capture";
 import { songById, useLibrary } from "./library";
+import { findLink, type SongLink, songForLink } from "./links";
 import { SongHome, SongsHeader } from "./song-home";
 import { SongScreen } from "./song-screen";
 import { TypeChords } from "./type-chords";
 
-type Task = { kind: "listen"; title: string } | { kind: "file"; title: string; file: File } | { kind: "type"; title: string };
+type Task = { title: string; link: SongLink | null } & (
+  | { kind: "listen"; from: "microphone" | "tab" }
+  | { kind: "file"; file: File }
+  | { kind: "type" }
+);
 
 /** The page before the browser takes over, and what search engines read. `children` is the guide. */
 export function SongsFallback({ children }: { children: ReactNode }) {
@@ -42,12 +47,23 @@ export function SongsPage({ children }: { children: ReactNode }) {
   }, [load]);
 
   const back = () => setTask(null);
-  const open = (song: Song) => {
-    save(song);
+  const show = (song: Song) => {
     setTask(null);
     setQuery("");
     setLinkTitle("");
     router.push(`/songs?song=${encodeURIComponent(song.id)}`);
+  };
+  const add = (song: Song) => {
+    const saved = task?.link ? { ...song, link: task.link.href } : song;
+    save(saved);
+    show(saved);
+  };
+  /** A link that has been here before goes straight to its song. */
+  const search = (text: string) => {
+    const link = findLink(text);
+    const known = link && songForLink(link, songs);
+    if (known) show(known);
+    else setQuery(text);
   };
 
   // A starter song needs nothing from the device, but it may have been corrected there.
@@ -69,22 +85,23 @@ export function SongsPage({ children }: { children: ReactNode }) {
     );
   }
 
-  if (task?.kind === "listen") return <Listen title={task.title} onDone={open} onBack={back} />;
-  if (task?.kind === "type") return <TypeChords title={task.title} onDone={open} onBack={back} />;
+  if (task?.kind === "listen") return <Listen from={task.from} title={task.title} link={task.link} onDone={add} onBack={back} />;
+  if (task?.kind === "type") return <TypeChords title={task.title} onDone={add} onBack={back} />;
   if (task?.kind === "file")
-    return <OpenFile file={task.file} title={task.title} onFile={(file) => setTask({ ...task, file })} onDone={open} onBack={back} />;
+    return <OpenFile file={task.file} title={task.title} onFile={(file) => setTask({ ...task, file })} onDone={add} onBack={back} />;
 
   return (
     <>
       <SongHome
         query={query}
         linkTitle={linkTitle}
-        onQuery={setQuery}
+        onQuery={search}
         onLinkTitle={setLinkTitle}
         songs={songs}
-        onListen={(title) => setTask({ kind: "listen", title })}
-        onFile={(file, title) => setTask({ kind: "file", file, title })}
-        onType={(title) => setTask({ kind: "type", title })}
+        onListen={(title, link) => setTask({ kind: "listen", from: "microphone", title, link })}
+        onTab={(title, link) => setTask({ kind: "listen", from: "tab", title, link })}
+        onFile={(file, title, link) => setTask({ kind: "file", file, title, link })}
+        onType={(title, link) => setTask({ kind: "type", title, link })}
       />
       {children}
     </>

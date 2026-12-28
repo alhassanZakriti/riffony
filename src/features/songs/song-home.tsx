@@ -2,25 +2,28 @@
 
 import { useId, type ReactNode } from "react";
 import Link from "next/link";
-import { ExternalLink, FileAudio, Mic, Music, Pencil, Search } from "lucide-react";
+import { AppWindow, ExternalLink, FileAudio, Mic, Music, Pencil, Search } from "lucide-react";
 import { Caps } from "@/components/training/caps";
 import { PageHeader } from "@/components/training/page-header";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { accidentalsForKey, chordName } from "@/lib/chords/theory";
 import type { Song } from "@/lib/chords/types";
 import { useAppStore } from "@/lib/store";
-import { inputClass, TextField } from "./dialog";
+import { inputClass } from "./dialog";
 import { FileButton } from "./file-button";
-import { findLink, findSongs, songsterrSearch } from "./search";
+import { findLink, type SongLink } from "./links";
+import { LinkPanel } from "./link-panel";
+import { findSongs, songsterrSearch } from "./search";
 import { STARTER_SONGS } from "./starters";
+import { canHearTabs } from "./tab-audio";
 import { chordsUsed } from "./timeline";
 
 export function SongsHeader() {
   return (
     <PageHeader
       title="Learn the chords of a song"
-      description="Look up a song, or play it out loud and see its chords. Riffony works them out on this device and makes some mistakes, which you can fix."
+      description="Look up a song or paste its link, play it through once, and see its chords. Riffony works them out on this device and makes some mistakes, which you can fix."
     />
   );
 }
@@ -32,6 +35,7 @@ export function SongHome({
   onLinkTitle,
   songs,
   onListen,
+  onTab,
   onFile,
   onType,
 }: {
@@ -41,12 +45,14 @@ export function SongHome({
   onQuery: (v: string) => void;
   onLinkTitle: (v: string) => void;
   songs: Song[];
-  onListen: (title: string) => void;
-  onFile: (file: File, title: string) => void;
-  onType: (title: string) => void;
+  onListen: (title: string, link: SongLink | null) => void;
+  onTab: (title: string, link: SongLink | null) => void;
+  onFile: (file: File, title: string, link: SongLink | null) => void;
+  onType: (title: string, link: SongLink | null) => void;
 }) {
   const id = useId();
   const link = findLink(query);
+  const hearsTabs = canHearTabs();
   const title = (link ? linkTitle : query).trim();
   const starters = STARTER_SONGS.filter((s) => !songs.some((own) => own.id === s.id));
   const found = findSongs(title, [...songs, ...starters]);
@@ -70,30 +76,12 @@ export function SongHome({
                 placeholder="Amazing Grace"
                 autoComplete="off"
                 enterKeyHint="search"
-                maxLength={500}
+                maxLength={2000}
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
               />
             </div>
           </form>
-          {link && (
-            <div className="space-y-4">
-              <p className="text-base text-muted">
-                Riffony can’t read songs from links. Open the song on {link.site}, then type its name here.
-              </p>
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ className: "max-w-full" })}
-              >
-                <ExternalLink />
-                <span className="truncate">Open on {link.site}</span>
-                <span className="sr-only">, in a new tab</span>
-              </a>
-              <TextField label="Name of the song" maxLength={120} value={linkTitle} onChange={onLinkTitle} />
-            </div>
-          )}
         </CardBody>
         <p role="status" className="sr-only">
           {title && (found.length ? `${found.length} ${found.length === 1 ? "song" : "songs"} found` : "No songs found")}
@@ -102,26 +90,49 @@ export function SongHome({
 
       {title && found.length > 0 && <SongList heading="Songs found" songs={found} />}
 
+      {link && (
+        <LinkPanel
+          key={link.key}
+          link={link}
+          title={linkTitle}
+          hearsTabs={hearsTabs}
+          onTitle={onLinkTitle}
+          onTab={() => onTab(title, link)}
+          onFile={(file) => onFile(file, title, link)}
+        />
+      )}
+
       <Card>
         <CardHeader
-          title={title ? <span className="break-words">Get the chords for “{title}”</span> : <Caps>Get the chords of any song</Caps>}
-          description={title && !found.length ? "It isn’t in your songs or the starter songs yet." : undefined}
+          title={link ? <Caps>{hearsTabs ? "Other ways" : "Ways to get the chords"}</Caps> : title ? <span className="break-words">Get the chords for “{title}”</span> : <Caps>Get the chords of any song</Caps>}
+          description={!link && title && !found.length ? "It isn’t in your songs or the starter songs yet." : undefined}
         />
         <CardBody className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             <Choice
               text="Play the song from a speaker or another device."
               button={
-                <Button variant="primary" className="w-full" onClick={() => onListen(title)}>
+                <Button variant={hearsTabs ? "secondary" : "primary"} className="w-full" onClick={() => onListen(title, link)}>
                   <Mic />
                   Listen
                 </Button>
               }
             />
+            {hearsTabs && !link && (
+              <Choice
+                text="Play the song in another tab of this browser."
+                button={
+                  <Button variant="primary" className="w-full" onClick={() => onTab(title, null)}>
+                    <AppWindow />
+                    Listen to a tab
+                  </Button>
+                }
+              />
+            )}
             <Choice
               text="Use a song file you have on this device."
               button={
-                <FileButton className="w-full" onFile={(file) => onFile(file, title)}>
+                <FileButton className="w-full" onFile={(file) => onFile(file, title, link)}>
                   <FileAudio />
                   Open an audio file
                 </FileButton>
@@ -130,7 +141,7 @@ export function SongHome({
             <Choice
               text="Write them down if you already know them."
               button={
-                <Button className="w-full" onClick={() => onType(title)}>
+                <Button className="w-full" onClick={() => onType(title, link)}>
                   <Pencil />
                   Type the chords
                 </Button>

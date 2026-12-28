@@ -9,7 +9,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const focusMode = useAppStore((s) => s.focusMode);
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="group/shell flex min-h-dvh">
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-brand-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

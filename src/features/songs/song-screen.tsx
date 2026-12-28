@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
-import { ArrowLeft, Pause, Pencil, Play, Repeat, SkipBack, Trash2 } from "lucide-react";
+import { ArrowLeft, Pause, Pencil, Play, Repeat, SkipBack, Trash2, TvMinimalPlay } from "lucide-react";
 import { ChordCard } from "@/components/chords/chord-card";
 import { Caps } from "@/components/training/caps";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -25,15 +25,27 @@ import { type Chord, type ChordInstrumentId, LOW_CONFIDENCE, type Song } from "@
 import { useAppStore } from "@/lib/store";
 import { formatClock } from "@/lib/utils";
 import { ChordLane, type LaneHandle } from "./chord-lane";
+import type { EmbedPlayer } from "./embed";
 import { useLibrary } from "./library";
+import { linkOf } from "./links";
 import { fileFor } from "./open-files";
+import { OpenLink } from "./open-link";
 import type { Sound } from "./player";
-import { INSTRUMENTS, rememberedInstrument, rememberInstrument } from "./preferences";
+import {
+  INSTRUMENTS,
+  type Practice,
+  practiceFor,
+  rememberedInstrument,
+  rememberInstrument,
+  rememberPractice,
+  SPEEDS,
+} from "./preferences";
 import { CorrectDialog, RenameDialog } from "./song-dialogs";
 import { meterOf } from "./starters";
 import { chordsUsed, correctChord, type Loop, loopBetween, nextChange, sameChord } from "./timeline";
 import { usePlayback } from "./use-playback";
 import { useWakeLock } from "./use-wake-lock";
+import { VideoBox } from "./video-box";
 
 const NUDGE_MS = 100;
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -50,12 +62,23 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
   const { timeline } = song;
 
   const [instrument, setInstrument] = useState<ChordInstrumentId>(rememberedInstrument);
-  const [capoFret, setCapo] = useState(0);
-  const [steps, setSteps] = useState(0);
+  const [practice, setPractice] = useState(() => practiceFor(song.id));
+  const { capo: capoFret, steps, speed, videoStartMs } = practice;
+  const adjust = (patch: Partial<Practice>) => {
+    const next = { ...practice, ...patch };
+    setPractice(next);
+    rememberPractice(song.id, next);
+  };
   const [easy, setEasy] = useState(false);
   const [fileUrl] = useState(() => fileFor(song.id));
   const [sound, setSound] = useState<Sound>(fileUrl ? "file" : "chords");
-  const [speed, setSpeed] = useState(1);
+  const link = useMemo(() => linkOf(song), [song]);
+  const embed = link?.embed ?? null;
+  const [video, setVideo] = useState<EmbedPlayer | null>(null);
+  const [videoProblem, setVideoProblem] = useState<string | null>(null);
+  const withVideo = sound === "video";
+  /** What just changed, where a message over the page could cover the video. */
+  const [notice, setNotice] = useState<{ message: string; undo: () => void } | null>(null);
   const [loop, setLoop] = useState<Loop | null>(null);
   /** Choosing a part to loop: waiting for the first chord, then for the last. */
   const [picking, setPicking] = useState<"first" | number | null>(null);
@@ -89,13 +112,15 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
     },
     [spans, still],
   );
-  const { playing, index, shownMs, count, toggle, jump, nudge } = usePlayback({
+  const { playing, index, shownMs, count, setPlaying, toggle, jump, nudge } = usePlayback({
     timeline: sounding,
     sound,
     fileUrl,
     speed,
     loop,
     countIn: meter?.beats === 3 ? 3 : 4,
+    video,
+    videoStartMs,
     onMove,
   });
   useWakeLock(playing);
@@ -123,8 +148,20 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
   const change = (patch: Partial<Song>, message: string) => {
     const wasSaved = saved;
     save({ ...song, createdAt: song.createdAt || Date.now(), ...patch, updatedAt: Date.now() });
-    toast(message, { label: "Undo", onClick: () => (wasSaved ? save(song) : remove(song.id)) });
+    const undo = () => (wasSaved ? save(song) : remove(song.id));
+    if (withVideo) setNotice({ message, undo });
+    else toast(message, { label: "Undo", onClick: undo });
   };
+
+  const chooseSound = (next: Sound) => {
+    setPlaying(false);
+    setVideoProblem(null);
+    setNotice(null);
+    setSound(next);
+  };
+
+  /** Moves the chords against a song that keeps its own time. Positive shows them sooner. */
+  const shift = (ms: number) => (withVideo ? adjust({ videoStartMs: videoStartMs - ms }) : nudge(ms));
 
   const onPick = (i: number) => {
     if (picking === null) return setFixing(i);
@@ -153,9 +190,49 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
 
   const sounds: { value: Sound; label: string }[] = [
     ...(fileUrl ? [{ value: "file" as const, label: "Your file" }] : []),
+    ...(embed ? [{ value: "video" as const, label: "Video" }] : []),
     { value: "chords", label: "Chords" },
     { value: "silent", label: "Play along" },
   ];
+
+  const dialogs = (
+    <>
+      {fixing !== null && spans[fixing] && (
+        <CorrectDialog
+          key={fixing}
+          inline={withVideo}
+          chord={spans[fixing].chord && hands(spans[fixing].chord)}
+          choices={used.slice(0, 8).map(hands)}
+          count={spans.filter((s) => sameChord(s.chord, spans[fixing].chord)).length}
+          guess={isGuess(fixing)}
+          accidentals={accidentals}
+          onClose={() => setFixing(null)}
+          onPlayFrom={() => {
+            setLoop(null);
+            jump(spans[fixing].startMs);
+            if (!playing) toggle();
+            setFixing(null);
+          }}
+          onSave={(chord, everywhere) => {
+            const heard = chord && transpose(chord, capo - steps);
+            change({ timeline: correctChord(timeline, fixing, heard, everywhere) }, "Chord changed.");
+            setFixing(null);
+          }}
+        />
+      )}
+      {renaming && (
+        <RenameDialog
+          inline={withVideo}
+          song={song}
+          onClose={() => setRenaming(false)}
+          onSave={(title, artist) => {
+            change({ title, artist }, "Song renamed.");
+            setRenaming(false);
+          }}
+        />
+      )}
+    </>
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -170,6 +247,17 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
             {song.title}
           </h1>
           <p className="mt-1 text-sm text-muted">{facts.join(" · ")}</p>
+          {link && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {embed && !withVideo && (
+                <Button onClick={() => chooseSound("video")}>
+                  <TvMinimalPlay />
+                  Play with video
+                </Button>
+              )}
+              <OpenLink link={link} />
+            </div>
+          )}
         </div>
         {saved && (
           <div className="flex gap-1">
@@ -190,6 +278,21 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="min-w-0">
           <CardBody className="space-y-5">
+            {withVideo && embed && link && (
+              videoProblem ? (
+                <div className="space-y-3">
+                  <p role="alert" className="text-base">
+                    {videoProblem} Open it on {link.site} and use Play along instead.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <OpenLink link={link} />
+                    <Button onClick={() => chooseSound("silent")}>Use Play along</Button>
+                  </div>
+                </div>
+              ) : (
+                <VideoBox embed={embed} onPlayer={setVideo} onPlaying={setPlaying} onProblem={setVideoProblem} />
+              )
+            )}
             <div className="grid min-h-28 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-end gap-4">
               <div className="min-w-0">
                 <p className="text-sm text-muted">{count > 0 ? "Starts in" : "Now"}</p>
@@ -225,6 +328,23 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
                     : "Tap any chord to change it."}
             </p>
 
+            {notice && (
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-elevated py-1.5 pr-1.5 pl-4 text-sm" role="status">
+                {notice.message}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    notice.undo();
+                    setNotice(null);
+                  }}
+                >
+                  Undo
+                </Button>
+              </div>
+            )}
+            {withVideo && dialogs}
+
             <Slider
               label="Place in the song, in seconds"
               min={0}
@@ -235,7 +355,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
             />
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="lg" className="min-w-28 px-4" onClick={toggle}>
+              <Button variant="primary" size="lg" className="min-w-28 px-4" disabled={withVideo && !video} onClick={toggle}>
                 {playing ? <Pause /> : <Play />}
                 {playing ? "Pause" : "Play"}
               </Button>
@@ -256,19 +376,24 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
               </Button>
             </div>
 
-            {sound === "silent" && (
+            {(sound === "silent" || (withVideo && !videoProblem)) && (
               <div className="space-y-3">
                 <p className="text-sm text-muted">
-                  Press Play, then start the song on your other device right after the count. If the chords drift from the song,
-                  move them.
+                  {withVideo
+                    ? "If the chords and the video don’t line up, move the chords. This is remembered for the song."
+                    : "Press Play, then start the song on your other device right after the count. If the chords drift from the song, move them."}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button disabled={!playing} onClick={() => nudge(NUDGE_MS)}>
-                    Chords earlier
-                  </Button>
-                  <Button disabled={!playing} onClick={() => nudge(-NUDGE_MS)}>
-                    Chords later
-                  </Button>
+                  {(withVideo ? [1000, NUDGE_MS] : [NUDGE_MS]).map((ms) => (
+                    <div key={ms} className="flex gap-2">
+                      <Button disabled={!withVideo && !playing} onClick={() => shift(ms)}>
+                        {ms === 1000 ? "1 second earlier" : "Chords earlier"}
+                      </Button>
+                      <Button disabled={!withVideo && !playing} onClick={() => shift(-ms)}>
+                        {ms === 1000 ? "1 second later" : "Chords later"}
+                      </Button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -306,18 +431,25 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
         <CardBody className="divide-y divide-line pt-0">
           <Field
             label="What you hear"
-            description={sound === "silent" ? "Nothing but a count, while the song plays on another device." : undefined}
+            description={
+              sound === "silent"
+                ? "Nothing but a count, while the song plays on another device."
+                : embed && `Video loads ${link?.site}’s own player, which may set its own cookies.`
+            }
           >
-            <Segmented label="What you hear" value={sound} options={sounds} onChange={setSound} />
+            <Segmented label="What you hear" value={sound} options={sounds} onChange={chooseSound} />
           </Field>
-          <Field label="Speed" description={sound === "silent" ? "Set the same speed where the song plays." : undefined}>
-            <Segmented
-              label="Speed"
-              value={speed}
-              options={[0.5, 0.75, 1].map((v) => ({ value: v, label: `${v * 100}%` }))}
-              onChange={setSpeed}
-            />
-          </Field>
+          {/* TikTok's player has only one speed. */}
+          {!(withVideo && embed?.site === "tiktok") && (
+            <Field label="Speed" description={sound === "silent" ? "Set the same speed where the song plays." : undefined}>
+              <Segmented
+                label="Speed"
+                value={speed}
+                options={SPEEDS.map((v) => ({ value: v, label: `${v * 100}%` }))}
+                onChange={(v) => adjust({ speed: v })}
+              />
+            </Field>
+          )}
           <Field label="Easy chords" description="Plain major and minor chords in place of the richer ones.">
             <Switch label="Easy chords" checked={easy} onChange={setEasy} />
           </Field>
@@ -327,7 +459,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
                 {suggestion.fret === 0 ? "Without a capo" : `With a capo on fret ${suggestion.fret}`} you need{" "}
                 {suggestion.barres === 0 ? "no barre chords" : `fewer barre chords (${suggestion.barres})`}.
               </p>
-              <Button onClick={() => setCapo(suggestion.fret)}>{suggestion.fret === 0 ? "Take it off" : "Use this capo"}</Button>
+              <Button onClick={() => adjust({ capo: suggestion.fret })}>{suggestion.fret === 0 ? "Take it off" : "Use this capo"}</Button>
             </div>
           )}
           {takesCapo && (
@@ -338,7 +470,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
                 min={0}
                 max={7}
                 value={capoFret}
-                onChange={setCapo}
+                onChange={(v) => adjust({ capo: v })}
                 format={(v) => (v === 0 ? "None" : `Fret ${v}`)}
               />
             </Field>
@@ -346,12 +478,12 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
           <Field
             label="Transpose"
             description={
-              sound === "file" && steps !== 0
-                ? "Your file still plays in its own key. Pick Chords above to hear the new one."
+              (sound === "file" || withVideo) && steps !== 0
+                ? `The ${withVideo ? "video" : "file"} still plays in its own key. Pick Chords above to hear the new one.`
                 : "Moves every chord up or down, in half steps, to suit your voice."
             }
           >
-            <Slider className="w-56" label="Transpose, in half steps" min={-6} max={6} value={steps} onChange={setSteps} format={signed} />
+            <Slider className="w-56" label="Transpose, in half steps" min={-6} max={6} value={steps} onChange={(v) => adjust({ steps: v })} format={signed} />
           </Field>
           {instrument !== "piano" && (
             <Field label="Left-handed" description="Mirrors the chord drawings and the fretboard.">
@@ -374,37 +506,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
         Songs are saved in this browser, on this device only.
       </p>
 
-      {fixing !== null && spans[fixing] && (
-        <CorrectDialog
-          chord={spans[fixing].chord && hands(spans[fixing].chord)}
-          choices={used.slice(0, 8).map(hands)}
-          count={spans.filter((s) => sameChord(s.chord, spans[fixing].chord)).length}
-          guess={isGuess(fixing)}
-          accidentals={accidentals}
-          onClose={() => setFixing(null)}
-          onPlayFrom={() => {
-            setLoop(null);
-            jump(spans[fixing].startMs);
-            if (!playing) toggle();
-            setFixing(null);
-          }}
-          onSave={(chord, everywhere) => {
-            const heard = chord && transpose(chord, capo - steps);
-            change({ timeline: correctChord(timeline, fixing, heard, everywhere) }, "Chord changed.");
-            setFixing(null);
-          }}
-        />
-      )}
-      {renaming && (
-        <RenameDialog
-          song={song}
-          onClose={() => setRenaming(false)}
-          onSave={(title, artist) => {
-            change({ title, artist }, "Song renamed.");
-            setRenaming(false);
-          }}
-        />
-      )}
+      {!withVideo && dialogs}
     </div>
   );
 }

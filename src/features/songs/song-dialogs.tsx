@@ -19,6 +19,7 @@ export function CorrectDialog({
   onSave,
   onPlayFrom,
   onClose,
+  inline,
 }: {
   chord: Chord | null;
   choices: Chord[];
@@ -29,6 +30,7 @@ export function CorrectDialog({
   onSave: (chord: Chord | null, everywhere: boolean) => void;
   onPlayFrom: () => void;
   onClose: () => void;
+  inline: boolean;
 }) {
   const [text, setText] = useState("");
   const [everywhere, setEverywhere] = useState(false);
@@ -42,7 +44,7 @@ export function CorrectDialog({
   };
 
   return (
-    <Dialog title={guess ? `${name}, a guess` : name} onClose={onClose}>
+    <Dialog title={guess ? `${name}, a guess` : name} onClose={onClose} inline={inline}>
       <p className="mt-1 text-sm text-muted">Not right? Pick the chord you hear, or type it.</p>
 
       {count > 1 && (
@@ -112,15 +114,17 @@ export function RenameDialog({
   song,
   onSave,
   onClose,
+  inline,
 }: {
   song: Song;
   onSave: (title: string, artist: string) => void;
   onClose: () => void;
+  inline: boolean;
 }) {
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
   return (
-    <Dialog title="Rename song" onClose={onClose}>
+    <Dialog title="Rename song" onClose={onClose} inline={inline}>
       <form
         className="mt-3 space-y-4"
         onSubmit={(e) => {

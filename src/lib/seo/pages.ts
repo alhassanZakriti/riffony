@@ -120,7 +120,7 @@ export const PUBLIC_PAGES = [
     name: "Songs",
     title: "Song Chord Finder: Play It, See the Chords",
     description:
-      "Play a song out loud and see its chords for guitar, piano, ukulele and more. It makes mistakes, and you can fix them. Works in your browser. No account.",
+      "Paste a song’s link or type its name, play it once, and see its chords for guitar, piano and more. It makes mistakes you can fix. No account.",
     social: {
       title: "Play a song, see its chords",
       description: "Riffony listens on your device and shows the chords, one by one. Fix any it gets wrong. No account needed.",

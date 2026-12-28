@@ -1,6 +1,8 @@
 import { INSTRUMENTS } from "@/lib/audio/instruments";
 import { MicrophoneInput } from "@/lib/audio/microphone";
+import { MAX_MINUTES } from "./audio-file";
 import { joinChunks, packChunk, type Sound, TARGET_RATE } from "./samples";
+import { openTab } from "./tab-audio";
 
 const BLOCK = 2048;
 
@@ -39,8 +41,15 @@ async function loadWorklet(context: AudioContext) {
   }
 }
 
+/** Something that can be listened to: the microphone, or a tab the visitor shared. */
+interface Source {
+  stream: MediaStream;
+  context: AudioContext;
+  close(): void;
+}
+
 /**
- * Records from the microphone into memory: one channel, at a low rate, as 16-bit numbers. Ten minutes
+ * Records from the microphone or a shared tab into memory: one channel, at a low rate, as 16-bit numbers. Ten minutes
  * take about 25 MB. Nothing is written to disk or sent.
  */
 export class SongRecorder {
@@ -52,16 +61,25 @@ export class SongRecorder {
   level = 0;
   peak = 0;
 
-  private constructor(private readonly mic: MicrophoneInput) {
-    this.ratio = Math.ceil(mic.context.sampleRate / TARGET_RATE);
+  private constructor(
+    private readonly source: Source,
+    /** Called when the sound ends by itself: unplugged, no longer shared, or as long as we can keep. */
+    private readonly onEnd: () => void,
+  ) {
+    this.ratio = Math.ceil(source.context.sampleRate / TARGET_RATE);
   }
 
-  static async open(deviceId: string | undefined, onLost: () => void): Promise<SongRecorder> {
-    const mic = await MicrophoneInput.open(INSTRUMENTS.piano, deviceId);
-    const recorder = new SongRecorder(mic);
+  static fromMicrophone = async (deviceId: string | undefined, onEnd: () => void) =>
+    SongRecorder.start(await MicrophoneInput.open(INSTRUMENTS.piano, deviceId), onEnd);
+
+  /** Must be called straight from a click. */
+  static fromTab = async (onEnd: () => void) => SongRecorder.start(await openTab(), onEnd);
+
+  private static async start(source: Source, onEnd: () => void): Promise<SongRecorder> {
+    const recorder = new SongRecorder(source, onEnd);
     try {
       await recorder.connect();
-      mic.stream.getAudioTracks()[0]?.addEventListener("ended", onLost);
+      source.stream.getAudioTracks()[0]?.addEventListener("ended", onEnd);
       return recorder;
     } catch (error) {
       recorder.close();
@@ -70,7 +88,7 @@ export class SongRecorder {
   }
 
   get sampleRate() {
-    return this.mic.context.sampleRate / this.ratio;
+    return this.source.context.sampleRate / this.ratio;
   }
 
   get seconds() {
@@ -78,7 +96,7 @@ export class SongRecorder {
   }
 
   private async connect() {
-    const { context, stream } = this.mic;
+    const { context, stream } = this.source;
     const source = context.createMediaStreamSource(stream);
     // Sound above half the new rate would fold back down as wrong notes.
     const filters = [0, 1].map(() => {
@@ -137,9 +155,17 @@ export class SongRecorder {
     this.peak = Math.max(this.level, this.peak * 0.97);
     this.chunks.push(packChunk(block));
     this.length += block.length;
+    // Counted here because timers slow down while another tab is in front.
+    if (this.seconds >= MAX_MINUTES * 60) this.onEnd();
   }
 
-  /** Turns the microphone off and hands over what was heard. */
+  /** Forgets what was heard so far and carries on. */
+  restart() {
+    this.chunks = [];
+    this.length = 0;
+  }
+
+  /** Stops listening and hands over what was heard. */
   finish(): Sound {
     const { sampleRate } = this;
     const chunks = this.chunks;
@@ -147,11 +173,11 @@ export class SongRecorder {
     return { samples: joinChunks(chunks), sampleRate };
   }
 
-  /** Turns the microphone off and forgets anything not handed over. Safe to call twice. */
+  /** Stops listening and forgets anything not handed over. Safe to call twice. */
   close() {
     for (const node of this.nodes) node.disconnect();
     this.nodes = [];
     this.chunks = [];
-    this.mic.close();
+    this.source.close();
   }
 }

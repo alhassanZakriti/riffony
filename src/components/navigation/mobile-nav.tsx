@@ -148,7 +148,8 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="hold-still fixed inset-x-0 bottom-0 isolate z-40 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+      // An embedded video may not be covered, so beside one the bar waits at the end of the page.
+      className="group-has-data-embed/shell:static hold-still fixed inset-x-0 bottom-0 isolate z-40 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <Glider watch={pathname} className="rounded-lg bg-elevated" />
       {tab(HOME_ITEM)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Mic, Square } from "lucide-react";
+import { AppWindow, ArrowLeft, Mic, Square } from "lucide-react";
 import { MicMeter } from "@/components/audio/mic-meter";
 import { Caps } from "@/components/training/caps";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,11 @@ import { MAX_MINUTES, readAudioFile, SongError, titleFromFile } from "./audio-fi
 import { TextField } from "./dialog";
 import { FileButton } from "./file-button";
 import { rememberFile } from "./open-files";
+import type { SongLink } from "./links";
+import { OpenLink } from "./open-link";
 import { SongRecorder } from "./recorder";
 import type { Sound } from "./samples";
+import { describeTabError } from "./tab-audio";
 import { useWakeLock } from "./use-wake-lock";
 
 /** Quieter than this for a while means the song isn't reaching the microphone. */
@@ -95,7 +98,24 @@ export const BackButton = ({ onClick }: { onClick: () => void }) => (
   </Button>
 );
 
-export function Listen({ title: asked, onDone, onBack }: { title: string; onDone: (song: Song) => void; onBack: () => void }) {
+const STEPS = "list-decimal space-y-3 pl-5 text-base text-muted marker:font-semibold marker:text-fg";
+
+/** Hears a song through the microphone, or straight from another tab of this browser. */
+export function Listen({
+  from,
+  title: asked,
+  link,
+  onDone,
+  onBack,
+}: {
+  from: "microphone" | "tab";
+  title: string;
+  /** Where the song plays, if the visitor gave a link. */
+  link: SongLink | null;
+  onDone: (song: Song) => void;
+  onBack: () => void;
+}) {
+  const tab = from === "tab";
   const deviceId = useAppStore((s) => s.settings.audioInputDeviceId);
   const [title, setTitle] = useState(asked);
   const [state, setState] = useState<"ready" | "starting" | "listening">("ready");
@@ -127,8 +147,8 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
     release();
     if (!sound) return;
     const timeline = await run(() => sound, true);
-    if (timeline) onDone(newSong(title, "listen", timeline));
-  }, [onDone, release, run, title]);
+    if (timeline) onDone(newSong(title || (link ? `Song from ${link.site}` : ""), "listen", timeline));
+  }, [link, onDone, release, run, title]);
   const latestStop = useRef(stop);
   useEffect(() => {
     latestStop.current = stop;
@@ -140,7 +160,8 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
     setState("starting");
     const mine = turn.current;
     try {
-      const opened = await SongRecorder.open(deviceId || undefined, () => void latestStop.current());
+      const onEnd = () => void latestStop.current();
+      const opened = await (tab ? SongRecorder.fromTab(onEnd) : SongRecorder.fromMicrophone(deviceId || undefined, onEnd));
       if (mine !== turn.current) return opened.close();
       recorder.current = opened;
       setHeard({ level: 0, peak: 0, seconds: 0, faint: false });
@@ -148,7 +169,7 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
     } catch (e) {
       if (mine !== turn.current) return;
       setState("ready");
-      setError(describeMicError(e));
+      setError(tab ? describeTabError(e) : describeMicError(e));
     }
   };
 
@@ -158,9 +179,8 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
     const timer = setInterval(() => {
       const r = recorder.current;
       if (!r) return;
-      if (r.level > FAINT) lastLoud = r.seconds;
+      if (r.level > FAINT || r.seconds < lastLoud) lastLoud = r.seconds;
       setHeard({ level: r.level, peak: r.peak, seconds: r.seconds, faint: r.seconds - lastLoud > 4 });
-      if (r.seconds >= MAX_MINUTES * 60) void latestStop.current();
     }, 100);
     return () => clearInterval(timer);
   }, [state]);
@@ -169,7 +189,7 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
     <div className="mx-auto max-w-3xl space-y-4">
       <BackButton onClick={onBack} />
       <Card>
-        <CardHeader title={<Caps>Listen to a song</Caps>} />
+        <CardHeader title={<Caps>{tab ? "Listen to a tab" : "Listen to a song"}</Caps>} />
         <CardBody className="space-y-6">
           {progress !== null ? (
             <Working progress={progress} onCancel={cancel} />
@@ -180,11 +200,16 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
                   {formatClock(heard.seconds * 1000)}
                 </p>
                 <p className="mt-2 text-base text-muted" role="status">
-                  {heard.faint ? "It is very quiet. Turn the song up or move closer to the speaker." : "Listening. Let the song play."}
+                  {!heard.faint
+                    ? "Listening. Let the song play."
+                    : tab
+                      ? "No sound yet. Press play in the song’s tab and check that it isn’t muted."
+                      : "It is very quiet. Turn the song up or move closer to the speaker."}
                 </p>
               </div>
               <MicMeter level={heard.level} peak={heard.peak} gate={FAINT} />
               <p className="text-sm text-muted">
+                {tab && "Play the song from the start in its own tab, then come back here. If an ad played first, press Start over when the song begins. "}
                 Stop when the song ends, or once you have the part you want. It stops by itself after {MAX_MINUTES} minutes.
               </p>
               <div className="flex flex-wrap gap-2">
@@ -192,25 +217,60 @@ export function Listen({ title: asked, onDone, onBack }: { title: string; onDone
                   <Square />
                   Stop and show chords
                 </Button>
-                <Button size="lg" onClick={release}>
+                <Button size="lg" onClick={() => recorder.current?.restart()}>
+                  Start over
+                </Button>
+                <Button variant="ghost" size="lg" onClick={release}>
                   Cancel
                 </Button>
               </div>
             </>
           ) : (
             <>
-              <TextField label="Song name" placeholder="Untitled song" maxLength={120} value={title} onChange={setTitle} />
-              <ol className="list-decimal space-y-2 pl-5 text-base text-muted marker:font-semibold marker:text-fg">
-                <li>Play it from a speaker or another device. A phone hears its own sound poorly.</li>
-                <li>Put this device close to the speaker, in a quiet room.</li>
-                <li>Press Start listening, then start the song from the beginning.</li>
-              </ol>
+              <TextField label="Song name" placeholder={link ? `Song from ${link.site}` : "Untitled song"} maxLength={120} value={title} onChange={setTitle} />
+              {tab ? (
+                <ol className={STEPS}>
+                  <li>
+                    {link ? (
+                      <>
+                        Open the song in another tab. If it starts, pause it, let any ad finish, and go back to the start.
+                        <span className="mt-2 block">
+                          <OpenLink link={link} />
+                        </span>
+                      </>
+                    ) : (
+                      "Open the song in another tab of this browser, let any ad finish, and pause it at the start."
+                    )}
+                  </li>
+                  <li>
+                    Come back here and press Share the song’s tab. Pick that tab, and leave “Also share tab audio” switched on.
+                  </li>
+                  <li>Play the song from the start. It has to play through once, at normal speed.</li>
+                </ol>
+              ) : (
+                <ol className={STEPS}>
+                  <li>Play it from a speaker or another device. A phone hears its own sound poorly.</li>
+                  <li>Put this device close to the speaker, in a quiet room.</li>
+                  <li>Press Start listening, then start the song from the beginning.</li>
+                </ol>
+              )}
               {error && <Problem>{error}</Problem>}
               <Button variant="primary" size="lg" disabled={state === "starting"} onClick={() => void start()}>
-                <Mic />
-                {state === "starting" ? "Turning on the microphone" : error ? "Try again" : "Start listening"}
+                {tab ? <AppWindow /> : <Mic />}
+                {tab
+                  ? state === "starting"
+                    ? "Waiting for a tab"
+                    : "Share the song’s tab"
+                  : state === "starting"
+                    ? "Turning on the microphone"
+                    : error
+                      ? "Try again"
+                      : "Start listening"}
               </Button>
-              <p className="text-sm text-muted">The sound is used on this device to find the chords, then forgotten. It is never saved or sent.</p>
+              <p className="text-sm text-muted">
+                The sound is used on this device to find the chords, then forgotten. It is never saved or sent.
+                {tab && " Only the tab’s sound is used, never its picture."}
+              </p>
             </>
           )}
         </CardBody>

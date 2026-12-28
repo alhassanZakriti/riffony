@@ -6,8 +6,44 @@ const MAX_BYTES = 120 * 1024 * 1024;
 /** Something the visitor can act on. Its message is shown as it is. */
 export class SongError extends Error {}
 
+const TOO_BIG = "This file is too big. Choose one of up to 120 MB.";
 const UNREADABLE = "This file could not be opened. It may be copy-protected, damaged, or a type your browser can’t play. Try an MP3, M4A or WAV file.";
 const TOO_LONG = `This file is too long. Choose one of up to ${MAX_MINUTES} minutes.`;
+
+/**
+ * Fetches a link that is itself an audio file, if the site it is on allows other pages to. The browser
+ * enforces that, and a refusal is final.
+ */
+export async function fetchAudioFile(address: string, signal: AbortSignal): Promise<File> {
+  const refused = new SongError("That site doesn’t let other pages open the file. Use one of the other ways instead.");
+  let response: Response;
+  try {
+    response = await fetch(address, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+  } catch {
+    throw refused;
+  }
+  const type = response.headers.get("content-type") ?? "";
+  if (!response.ok || !response.body || /^text\//i.test(type)) throw refused;
+
+  const parts: BlobPart[] = [];
+  let size = 0;
+  const reader = response.body.getReader();
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    size += next.value.length;
+    if (size > MAX_BYTES) {
+      void reader.cancel();
+      throw new SongError(TOO_BIG);
+    }
+    parts.push(next.value);
+  }
+  let name = new URL(address).pathname.split("/").pop() ?? "";
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    // An odd name is still a name.
+  }
+  return new File(parts, name, { type });
+}
 
 /** Asks the browser how long the file is, before unpacking all of it. Null where it won't say. */
 function duration(file: File): Promise<number | null> {
@@ -30,7 +66,7 @@ function duration(file: File): Promise<number | null> {
 
 /** Unpacks an audio file on this device into one channel at a low rate. */
 export async function readAudioFile(file: File): Promise<Sound> {
-  if (file.size > MAX_BYTES) throw new SongError("This file is too big. Choose one of up to 120 MB.");
+  if (file.size > MAX_BYTES) throw new SongError(TOO_BIG);
   const seconds = await duration(file);
   if (seconds !== null && seconds > MAX_MINUTES * 60) throw new SongError(TOO_LONG);
 

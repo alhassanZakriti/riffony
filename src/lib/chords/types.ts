@@ -55,6 +55,8 @@ export interface Song {
   artist: string;
   source: SongSource;
   timeline: Timeline;
+  /** Where the song plays, tidied. Songs saved before links were kept have none. */
+  link?: string;
   createdAt: number;
   updatedAt: number;
 }
