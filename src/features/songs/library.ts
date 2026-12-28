@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "@/components/ui/toast";
 import type { Song } from "@/lib/chords/types";
+import { HIT_SONGS } from "./hits";
 import { STARTER_SONGS } from "./starters";
 import { dropSong, keepSong, loadSongs } from "./storage";
 
@@ -39,6 +40,6 @@ export const useLibrary = create<Library>((set, get) => ({
   },
 }));
 
-/** A starter song someone has corrected is saved under the same id, and theirs wins. */
+/** A shared song someone has corrected is saved under the same id, and theirs wins. */
 export const songById = (id: string, saved: Song[]) =>
-  saved.find((s) => s.id === id) ?? STARTER_SONGS.find((s) => s.id === id) ?? null;
+  saved.find((s) => s.id === id) ?? HIT_SONGS.find((s) => s.id === id) ?? STARTER_SONGS.find((s) => s.id === id) ?? null;

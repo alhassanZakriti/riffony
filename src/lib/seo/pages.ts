@@ -118,12 +118,12 @@ export const PUBLIC_PAGES = [
   {
     path: "/songs",
     name: "Songs",
-    title: "Song Chord Finder: Play It, See the Chords",
+    title: "Song Chord Finder: Paste a Link, Get Chords",
     description:
-      "Paste a song’s link or type its name, play it once, and see its chords for guitar, piano and more. It makes mistakes you can fix. No account.",
+      "Paste a song’s link or type its name and play along with its chords on guitar, piano, ukulele and more. Request songs we don’t have. No account.",
     social: {
-      title: "Play a song, see its chords",
-      description: "Riffony listens on your device and shows the chords, one by one. Fix any it gets wrong. No account needed.",
+      title: "Paste a song, see its chords",
+      description: "Popular songs open at once, with chords for guitar, piano, ukulele and more. No account needed.",
     },
     updated: "2026-12-28",
   },

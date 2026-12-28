@@ -61,3 +61,40 @@ CREATE TABLE IF NOT EXISTS admins (
   user_id TEXT PRIMARY KEY,
   added_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Songs everyone can open. Holds chords and their times, never any sound or words. Only published songs are shown.
+CREATE TABLE IF NOT EXISTS library_songs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  artist TEXT NOT NULL DEFAULT '',
+  -- Lower case, without accents or punctuation, to look songs up by.
+  title_search TEXT NOT NULL,
+  search_text TEXT NOT NULL,
+  timeline JSONB NOT NULL,
+  -- The chords used, most played first, so a list doesn't have to read every timeline.
+  chords JSONB NOT NULL DEFAULT '[]'::jsonb,
+  -- Set for charts written by the bar. Empty for songs timed to a recording.
+  meter TEXT,
+  links TEXT[] NOT NULL DEFAULT '{}',
+  link_keys TEXT[] NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+  added_by TEXT,
+  checked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS library_songs_status_title_idx ON library_songs (status, title_search);
+CREATE INDEX IF NOT EXISTS library_songs_link_keys_idx ON library_songs USING GIN (link_keys);
+
+-- Songs people asked for, counted together. Holds nothing about who asked.
+CREATE TABLE IF NOT EXISTS song_requests (
+  search_key TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  artist TEXT NOT NULL DEFAULT '',
+  times INTEGER NOT NULL DEFAULT 1,
+  first_asked TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_asked TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS song_requests_times_idx ON song_requests (times DESC, last_asked DESC);

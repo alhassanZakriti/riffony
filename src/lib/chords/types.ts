@@ -47,7 +47,7 @@ export interface Timeline {
   spans: ChordSpan[];
 }
 
-export type SongSource = "listen" | "file" | "manual" | "starter";
+export type SongSource = "listen" | "file" | "manual" | "starter" | "chart" | "library";
 
 export interface Song {
   id: string;
@@ -57,6 +57,10 @@ export interface Song {
   timeline: Timeline;
   /** Where the song plays, tidied. Songs saved before links were kept have none. */
   link?: string;
+  /** Beats in a bar over the kind of beat, where someone wrote it down. */
+  meter?: string;
+  /** For shared songs: whether a person has checked the chords. */
+  checked?: boolean;
   createdAt: number;
   updatedAt: number;
 }

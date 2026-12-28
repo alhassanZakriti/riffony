@@ -7,21 +7,22 @@ export const songsGuide: SkillGuide = {
       heading: "How to get the chords of a song",
       steps: [
         "Paste a link to the song, or type its name.",
-        "On a computer with Chrome, Edge or Opera, open the song in another tab and share that tab’s sound. Anywhere else, press Listen and play the song from a speaker or another device.",
-        "Let the song play through once. Riffony has to hear it to find its chords.",
-        "Press Stop and show chords, then wait while your device works them out.",
+        "If we have the song, its chords open at once.",
+        "If we don’t, press Request this song, so we know people want it.",
+        "Don’t want to wait? Add it yourself from an audio file or by playing it once, and Riffony works out the chords on your device.",
         "Play along. Tap any chord that sounds wrong and put in the right one.",
       ],
     },
     {
       heading: "What it gets right, and what it doesn’t",
       text: [
-        "Riffony listens for which notes sound together and names the chord that fits best. It makes mistakes, more so with busy mixes, distorted guitars and unusual chords. Chords it isn’t sure about are dashed and marked with a question mark.",
-        "It works from sound, so a link alone isn’t enough: the song has to play through once. After that the chords are saved, and pasting the same link in the same browser opens them at once.",
+        "Popular songs come as written charts: the main chords at the song’s usual speed. Charts marked “Chords not checked yet” were written without a musician going through them, so expect some mistakes.",
+        "When you add a song yourself, Riffony listens for which notes sound together and names the chord that fits best. It makes mistakes, more so with busy mixes, distorted guitars and unusual chords. Chords it isn’t sure about are dashed and marked with a question mark.",
+        "A link tells us which song you want. If we don’t have it, the link alone isn’t enough: the song has to play through once. After that the chords are saved, and pasting the same link in the same browser opens them at once.",
       ],
     },
     {
-      heading: "Tips for a better result",
+      heading: "Tips for adding a song yourself",
       points: [
         { title: "Share a tab if you can", text: "On a computer, sound straight from a tab has no room noise. Let any ad finish before the song starts." },
         { title: "Use a second device", text: "A phone hears its own speaker poorly. Play the song on something else." },
@@ -39,14 +40,18 @@ export const songsGuide: SkillGuide = {
   questions: [
     {
       q: "Can I paste a YouTube link?",
-      a: "Yes. The first time, the video has to play through once so Riffony can hear it. Nothing is downloaded from YouTube. Next time, the same link opens your saved chords, and you can play along with the video on the page if its owner allows that.",
+      a: "Yes. We ask YouTube what the video is called and look for that song. If we have it, the chords open. If we don’t, you can request it, or play it through once so Riffony can hear it. The video’s sound is never downloaded.",
     },
     {
       q: "Which other links work?",
-      a: "Any site that plays the song in your browser, such as TikTok, Instagram, SoundCloud or Spotify. YouTube and TikTok videos can also play next to the chords. The rest open in their own tab.",
+      a: "Links from YouTube, TikTok, Spotify and SoundCloud tell us the song’s name. For Instagram and other sites, we ask you to type it.",
     },
     {
-      q: "Can I do this on my phone?",
+      q: "What happens when I request a song?",
+      a: "We count it, together with everyone else who asked for the same song. We don’t keep who asked, so we can’t tell you when it is ready.",
+    },
+    {
+      q: "Can I add a song on my phone?",
       a: "Phone browsers can’t hear another tab or app. Play the song on another device or a speaker and press Listen, or open an audio file.",
     },
     {
@@ -55,7 +60,7 @@ export const songsGuide: SkillGuide = {
     },
     {
       q: "Where are my songs kept?",
-      a: "In this browser, on this device only. They don’t follow you to another device, and clearing your browser’s data removes them.",
+      a: "Songs you add or change are kept in this browser, on this device only. They don’t follow you to another device, and clearing your browser’s data removes them.",
     },
     {
       q: "Does it show lyrics or tabs?",

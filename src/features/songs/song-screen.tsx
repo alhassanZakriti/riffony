@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 import { ArrowLeft, Pause, Pencil, Play, Repeat, SkipBack, Trash2, TvMinimalPlay } from "lucide-react";
@@ -8,7 +8,7 @@ import { ChordCard } from "@/components/chords/chord-card";
 import { Caps } from "@/components/training/caps";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field, Select, Slider, Switch } from "@/components/ui/controls";
+import { Badge, Field, Select, Slider, Switch } from "@/components/ui/controls";
 import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import {
@@ -24,8 +24,10 @@ import {
 import { type Chord, type ChordInstrumentId, LOW_CONFIDENCE, type Song } from "@/lib/chords/types";
 import { useAppStore } from "@/lib/store";
 import { formatClock } from "@/lib/utils";
+import { isShared, isUnchecked, meterOfSong } from "./catalog";
 import { ChordLane, type LaneHandle } from "./chord-lane";
 import type { EmbedPlayer } from "./embed";
+import { partOfHit } from "./hits";
 import { useLibrary } from "./library";
 import { linkOf } from "./links";
 import { fileFor } from "./open-files";
@@ -41,7 +43,6 @@ import {
   SPEEDS,
 } from "./preferences";
 import { CorrectDialog, RenameDialog } from "./song-dialogs";
-import { meterOf } from "./starters";
 import { chordsUsed, correctChord, type Loop, loopBetween, nextChange, sameChord } from "./timeline";
 import { usePlayback } from "./use-playback";
 import { useWakeLock } from "./use-wake-lock";
@@ -50,9 +51,22 @@ import { VideoBox } from "./video-box";
 const NUDGE_MS = 100;
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
+export function SongScreen({
+  song,
+  saved,
+  banner,
+  editor,
+}: {
+  song: Song;
+  saved: boolean;
+  /** Something to say about how the song was opened. */
+  banner?: ReactNode;
+  /** For admins working on a shared song: where changes go in place of this device, and the form around it. */
+  editor?: { onChange: (song: Song) => void; onBack: () => void; form: ReactNode };
+}) {
   const router = useRouter();
-  const save = useLibrary((s) => s.save);
+  const keep = useLibrary((s) => s.save);
+  const save = editor?.onChange ?? keep;
   const remove = useLibrary((s) => s.remove);
   const settings = useAppStore((s) => s.settings);
   const updateFretboard = useAppStore((s) => s.updateFretboardSettings);
@@ -60,6 +74,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
   const still = systemStill || settings.reducedMotion;
   const leftHanded = settings.fretboard.handedness === "left";
   const { timeline } = song;
+  const shared = isShared(song);
 
   const [instrument, setInstrument] = useState<ChordInstrumentId>(rememberedInstrument);
   const [practice, setPractice] = useState(() => practiceFor(song.id));
@@ -73,7 +88,8 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
   const [fileUrl] = useState(() => fileFor(song.id));
   const [sound, setSound] = useState<Sound>(fileUrl ? "file" : "chords");
   const link = useMemo(() => linkOf(song), [song]);
-  const embed = link?.embed ?? null;
+  // A chart written by the bar keeps its own time, so it can't follow a video.
+  const embed = isShared(song) && meterOfSong(song) ? null : (link?.embed ?? null);
   const [video, setVideo] = useState<EmbedPlayer | null>(null);
   const [videoProblem, setVideoProblem] = useState<string | null>(null);
   const withVideo = sound === "video";
@@ -87,7 +103,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
 
   const takesCapo = INSTRUMENTS.find((i) => i.id === instrument)!.capo;
   const capo = takesCapo ? capoFret : 0;
-  const meter = meterOf(song.id);
+  const meter = meterOfSong(song);
 
   /** What the song sounds like, and what the player's hands do, which differ once a capo is on. */
   const sounding = useMemo(() => transposeTimeline(timeline, steps), [steps, timeline]);
@@ -146,7 +162,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
   }, [capo, easy, instrument, steps, used]);
 
   const change = (patch: Partial<Song>, message: string) => {
-    const wasSaved = saved;
+    const wasSaved = saved || !!editor;
     save({ ...song, createdAt: song.createdAt || Date.now(), ...patch, updatedAt: Date.now() });
     const undo = () => (wasSaved ? save(song) : remove(song.id));
     if (withVideo) setNotice({ message, undo });
@@ -174,11 +190,11 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
 
   const onDelete = () => {
     remove(song.id);
-    toast(song.source === "starter" ? "Back to the original chords." : "Song deleted.", {
+    toast(shared ? "Back to the original chords." : "Song deleted.", {
       label: "Undo",
       onClick: () => save(song),
     });
-    if (song.source !== "starter") router.push("/songs");
+    if (!shared) router.push("/songs");
   };
 
   const facts = [
@@ -186,6 +202,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
     sounding.key && `Key of ${chordName({ root: sounding.key.root, quality: "maj" }, soundingAccidentals)} ${sounding.key.mode}`,
     timeline.bpm && `${Math.round(timeline.bpm)} BPM`,
     meter?.name,
+    partOfHit(song.id),
   ].filter(Boolean);
 
   const sounds: { value: Sound; label: string }[] = [
@@ -236,10 +253,18 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <ButtonLink href="/songs" variant="ghost" className="-ml-4">
-        <ArrowLeft />
-        All songs
-      </ButtonLink>
+      {editor ? (
+        <Button variant="ghost" className="-ml-4" onClick={editor.onBack}>
+          <ArrowLeft />
+          Back to the library
+        </Button>
+      ) : (
+        <ButtonLink href="/songs" variant="ghost" className="-ml-4">
+          <ArrowLeft />
+          All songs
+        </ButtonLink>
+      )}
+      {banner}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -247,6 +272,7 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
             {song.title}
           </h1>
           <p className="mt-1 text-sm text-muted">{facts.join(" · ")}</p>
+          {isUnchecked(song) && !editor && <Badge className="mt-2">Chords not checked yet</Badge>}
           {link && (
             <div className="mt-3 flex flex-wrap gap-2">
               {embed && !withVideo && (
@@ -259,9 +285,9 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
             </div>
           )}
         </div>
-        {saved && (
+        {saved && !editor && (
           <div className="flex gap-1">
-            {song.source !== "starter" && (
+            {!shared && (
               <Button variant="ghost" onClick={() => setRenaming(true)}>
                 <Pencil />
                 Rename
@@ -269,11 +295,13 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
             )}
             <Button variant="ghost" onClick={onDelete}>
               <Trash2 />
-              {song.source === "starter" ? "Undo my changes" : "Delete"}
+              {shared ? "Undo my changes" : "Delete"}
             </Button>
           </div>
         )}
       </div>
+
+      {editor?.form}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="min-w-0">
@@ -502,8 +530,10 @@ export function SongScreen({ song, saved }: { song: Song; saved: boolean }) {
           ? "These chords were worked out by listening, so some will be wrong. The ones you fix are saved."
           : song.source === "starter"
             ? "A traditional song with simple chords. Other versions may use different ones."
-            : null}{" "}
-        Songs are saved in this browser, on this device only.
+            : song.source === "chart"
+              ? "The song’s main chords at its usual speed. The chart isn’t timed to a recording, and other versions may use other chords."
+              : null}{" "}
+        {editor ? "Changes here are saved when you press Save." : "What you change is saved in this browser, on this device only."}
       </p>
 
       {!withVideo && dialogs}

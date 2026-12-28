@@ -30,6 +30,11 @@ export default function PrivacyPage() {
         fetched from its site when you ask for it.
       </p>
       <p className="mt-3 text-base text-muted">
+        When you paste a link to a song, it is sent to our server, which asks YouTube, TikTok, Spotify or SoundCloud what
+        the page is called. We don’t keep the link. When you request a song, we store its name, how many times it was asked
+        for and when it was last asked for, but not who asked.
+      </p>
+      <p className="mt-3 text-base text-muted">
         We count visits to see how people find RIFFONY. For each visit we note the site or link that led here, the first
         page opened, the country, and whether it was a phone, tablet or computer. We also count
         how many visits start or finish a free try or open the sign-up page. Visits are not tied to you, and we don’t

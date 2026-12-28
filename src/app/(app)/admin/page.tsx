@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/training/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { AdminDashboard } from "@/features/admin/admin-dashboard";
 import { readRange } from "@/features/admin/range";
@@ -35,7 +36,13 @@ async function Dashboard({ searchParams }: { searchParams: Params }) {
 
   return (
     <>
-      <PageHeader title="Admin" description="Who is joining, and how they use RIFFONY." action={<RangePicker value={range.value} />} />
+      <PageHeader title="Admin" description="Who is joining, and how they use RIFFONY." action={
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink href="/admin/songs">Song library</ButtonLink>
+            <RangePicker value={range.value} />
+          </div>
+        }
+      />
       <AdminDashboard stats={stats} range={range} />
     </>
   );
