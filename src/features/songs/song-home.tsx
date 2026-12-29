@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/training/page-header";
 import { Card, CardBody } from "@/components/ui/card";
 import type { Song } from "@/lib/chords/types";
 import { AddItYourself, type AddActions } from "./add-it-yourself";
-import { HITS_LISTED, joinLists, listed, type ListedSong, STARTERS_LISTED } from "./catalog";
+import { HITS_LISTED, joinLists, listed, type ListedSong, STARTERS_LISTED, VIDEO_SONGS_LISTED } from "./catalog";
 import { inputClass } from "./dialog";
 import { searchLibrary } from "./library-api";
 import { findLink, type SongLink } from "./links";
@@ -87,6 +87,7 @@ export function SongHome({
         <NameSearch key="name" title={title} own={songs} actions={actionsFor(title, null)} />
       ) : (
         <>
+          <SongList heading="From our videos" note="Pick one and play along. No account needed." songs={VIDEO_SONGS_LISTED} />
           <PopularSongs />
           <SongList heading="Starter songs" note="Traditional songs with simple chords." songs={STARTERS_LISTED} />
           {songs.length > 0 && <SongList heading="Your songs" songs={songs.map(listed)} />}

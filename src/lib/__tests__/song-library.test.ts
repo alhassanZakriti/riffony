@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { audioOnly } from "@/features/admin/songs/dropped";
 import { nameOfFile, readFileName, readId3 } from "@/features/admin/songs/names";
 import { guessShare } from "@/features/admin/songs/use-importer";
-import { HITS_LISTED, joinLists, keepOnly, listed, type ListedSong, meterOfSong, popularSongs } from "@/features/songs/catalog";
+import { HITS_LISTED, joinLists, keepOnly, listed, type ListedSong, meterOfSong, popularSongs, VIDEO_SONGS_LISTED } from "@/features/songs/catalog";
 import { songSearchText } from "@/features/songs/library-text";
 import { matchSongs } from "@/features/songs/match";
 import { oembedAddress } from "@/features/songs/oembed-address";
@@ -372,5 +372,13 @@ describe("how sure the app was", () => {
     const timeline = { ...song.timeline, spans: [span(0, 3000, 0.9), span(3000, 4000, 0.2), span(4000, 9000, 0, false)] };
     expect(guessShare(timeline)).toBe(0.25);
     expect(guessShare({ ...timeline, spans: [] })).toBe(0);
+  });
+});
+
+describe("songs from our videos", () => {
+  it("lists every one, with chords, Creep first", () => {
+    expect(VIDEO_SONGS_LISTED).toHaveLength(7);
+    expect(VIDEO_SONGS_LISTED[0].title).toBe("Creep");
+    for (const song of VIDEO_SONGS_LISTED) expect(song.chords.length).toBeGreaterThan(2);
   });
 });

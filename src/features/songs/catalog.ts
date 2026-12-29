@@ -42,6 +42,18 @@ export const listed = (song: Song): ListedSong => ({
 export const HITS_LISTED = HIT_SONGS.map(listed);
 export const STARTERS_LISTED = STARTER_SONGS.map(listed);
 
+/** The songs taught in Riffony's own videos, newest first, so a visitor who comes from one finds it at once. */
+const IN_VIDEOS = [
+  "hit-creep",
+  "hit-knockin-on-heavens-door",
+  "hit-wish-you-were-here",
+  "hit-nothing-else-matters",
+  "hit-stairway-to-heaven",
+  "hit-zombie",
+  "hit-let-it-be",
+];
+export const VIDEO_SONGS_LISTED = IN_VIDEOS.flatMap((id) => HITS_LISTED.find((s) => s.id === id) ?? []);
+
 const nameOf = (song: ListedSong) => songSearchText(song.title, song.source === "starter" ? "" : song.artist);
 
 /** Joins lists into one. A song that is in several is taken from the first. */
