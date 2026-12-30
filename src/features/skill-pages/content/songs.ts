@@ -64,7 +64,7 @@ export const songsGuide: SkillGuide = {
     },
     {
       q: "Does it show lyrics or tabs?",
-      a: "No, only chords. For tabs, the link on this page looks the song up on Songsterr.",
+      a: "Traditional songs show their words, timed to the chords. Other songs show chords only. For tabs, the link on this page looks the song up on Songsterr.",
     },
     { q: "Do I need an account?", a: "No. Everything on this page works without one." },
   ],
