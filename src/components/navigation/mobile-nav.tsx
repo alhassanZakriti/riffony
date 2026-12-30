@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { HOME_ITEM, NECK_RUN_ITEM, PUZZLE_ITEM, SKILL_ITEMS, SONGS_ITEM, STATS_ITEM, TUNER_ITEM, type NavItem } from "./nav-items";
 
 const PLAY = [
-  { item: SONGS_ITEM, blurb: "See the chords of a song and play along." },
   { item: NECK_RUN_ITEM, blurb: "Fly the fretboard in 3D and find each note in time." },
   { item: PUZZLE_ITEM, blurb: "One new puzzle every day." },
 ];
@@ -179,6 +178,7 @@ export function MobileBottomNav() {
           ),
         }))}
       />
+      {tab(SONGS_ITEM)}
       {tab(TUNER_ITEM)}
       {tab(STATS_ITEM, "Stats")}
     </nav>

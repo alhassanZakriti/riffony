@@ -54,7 +54,13 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
         )}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 md:gap-8 px-4 sm:px-6">
           <Link href="/" onClick={close} aria-label={`${BRAND.name} home`} className="flex h-11 items-center">
-            <BrandLockup height={22} />
+            {/* Smaller on phones, which leaves room for Songs beside the button. */}
+            <span className="sm:hidden">
+              <BrandLockup height={18} />
+            </span>
+            <span className="max-sm:hidden">
+              <BrandLockup height={22} />
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
@@ -74,7 +80,16 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-5">
+          <div className="ml-auto flex items-center gap-3 md:gap-5">
+            {/* What most visitors on phones come for, so it doesn't wait in the menu. */}
+            <Link
+              href="/songs"
+              onClick={close}
+              aria-current={pathname === "/songs" ? "page" : undefined}
+              className="flex h-11 items-center rounded-md px-1 text-sm font-semibold text-fg aria-[current=page]:text-accent md:hidden"
+            >
+              Songs
+            </Link>
             {signedIn ? (
               <ButtonLink key="open-app" href="/app" variant="primary" size="sm" className="max-[349px]:hidden">
                 Open app
@@ -101,7 +116,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
 
           <Button
             variant="ghost"
-            className="size-11 px-0 md:hidden [&_svg]:size-5"
+            className="-mr-2 size-11 px-0 md:hidden [&_svg]:size-5"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"

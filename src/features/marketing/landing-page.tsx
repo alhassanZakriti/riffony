@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { Music } from "lucide-react";
 import { LitLink } from "@/components/motion/lit-link";
 import { RiseWords } from "@/components/motion/rise-words";
 import { Strings } from "@/components/motion/strings";
@@ -7,6 +9,7 @@ import { Skeleton } from "@/components/ui/controls";
 import { DailyPuzzleTeaser } from "@/features/daily-puzzle/daily-puzzle-teaser";
 import { timingGuide } from "@/features/skill-pages/content/timing";
 import { GuideText, TrainNext } from "@/features/skill-pages/guide";
+import { VIDEO_SONGS_LISTED } from "@/features/songs/catalog";
 import { SKILLS_META } from "@/lib/product/skills";
 import { cn } from "@/lib/utils";
 import { PricingSection } from "./pricing-section";
@@ -43,7 +46,35 @@ export function LandingPage() {
 
       <Strings className="mt-10 text-brand sm:mt-14" />
 
-      <section id="features" className={`${section} pt-12 sm:pt-16`}>
+      <section id="songs" className={`${section} pt-12 sm:pt-16`}>
+        <h2 className={heading}>Play a song</h2>
+        <p className="mt-3 text-lg text-muted">
+          See each chord and every strum, with drums and bass behind you. Slow it down to half speed while you learn.
+        </p>
+        <ul className="reveal mt-8 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {VIDEO_SONGS_LISTED.slice(0, 6).map((song, i) => (
+            <li key={song.id} className={cn(i > 3 && "max-sm:hidden")}>
+              <Link
+                href={`/songs?song=${encodeURIComponent(song.id)}`}
+                className="flex h-full items-center gap-3 rounded-xl bg-surface p-3 ring-1 ring-line transition-colors ring-inset hover:bg-elevated"
+              >
+                <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent/16 text-accent">
+                  <Music className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-base font-semibold">{song.title}</span>
+                  <span className="block truncate text-sm text-muted">{song.artist}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ButtonLink href="/songs" variant="primary" size="lg" className="mt-4 max-sm:w-full">
+          See all songs
+        </ButtonLink>
+      </section>
+
+      <section id="features" className={section}>
         <h2 className={heading}>Five skills</h2>
         <p className="mt-3 text-lg text-muted">Pick one and train it for a few minutes a day.</p>
         {/* Phones scroll sideways, with the next tile cut off at the edge. */}
