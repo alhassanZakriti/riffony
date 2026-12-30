@@ -3,11 +3,10 @@
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { AuthDivider } from "@/features/auth/social-buttons";
 import { linkForBrowser } from "@/lib/in-app-browser";
 import { storedOrigin } from "@/lib/visits/track";
 
-/** Takes the place of the Google button inside apps such as Instagram, where Google refuses to open. */
+/** Shown once the Google button has asked an app such as Instagram for the real browser, in case it stayed put. */
 export function OpenInBrowser({ app }: { app: string }) {
   const copy = async () => {
     try {
@@ -19,19 +18,16 @@ export function OpenInBrowser({ app }: { app: string }) {
   };
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-lg bg-surface p-4 ring-1 ring-line ring-inset">
-        <h2 className="text-base font-semibold">Open in your browser to use Google</h2>
-        <p className="mt-1.5 text-sm text-muted">
-          Google sign-in doesn’t work inside {app}. Open the menu at the top of the screen and choose to open this page
-          in your browser, or copy the link and paste it into Safari or Chrome.
-        </p>
-        <Button size="lg" className="mt-4 w-full" onClick={() => void copy()}>
-          <Copy />
-          Copy link
-        </Button>
-      </section>
-      <AuthDivider />
-    </div>
+    <section role="status" className="rounded-lg bg-surface p-4 ring-1 ring-line ring-inset">
+      <h2 className="text-base font-semibold">Finish in your browser</h2>
+      <p className="mt-1.5 text-sm text-muted">
+        Google sign-in doesn’t work inside {app}, so it continues in your browser. If that didn’t open, copy the link and
+        paste it into Safari or Chrome.
+      </p>
+      <Button size="lg" className="mt-4 w-full" onClick={() => void copy()}>
+        <Copy />
+        Copy link
+      </Button>
+    </section>
   );
 }

@@ -1,28 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { FormError } from "@/features/auth/auth-fields";
+import { OpenInBrowser } from "@/features/auth/open-in-browser";
 import { authHref } from "@/lib/auth/callback";
+import { browserHref, GOOGLE_PARAM, linkForBrowser } from "@/lib/in-app-browser";
+import { storedOrigin } from "@/lib/visits/track";
 
 /** Rendered only when Google sign-in is switched on, together with its divider. */
 export function SocialButtons({
   callbackUrl = "/app",
   page,
   failed = false,
+  inApp = null,
 }: {
   callbackUrl?: string;
   /** The form this sits on, shown again if Google fails. */
   page: "/login" | "/register";
   /** Google sent the user back without signing them in. */
   failed?: boolean;
+  /** The app whose built-in browser this is. Google refuses to open there, so the real browser takes over. */
+  inApp?: string | null;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(
     failed ? "Google sign-in didn’t finish. Try again, or use your email below." : undefined,
   );
+
+  const [leftApp, setLeftApp] = useState(false);
 
   const signIn = async () => {
     setPending(true);
@@ -42,6 +50,33 @@ export function SocialButtons({
     setPending(false);
   };
 
+  const leaveApp = () => {
+    setLeftApp(true);
+    const href = browserHref(linkForBrowser(location.href, storedOrigin()), navigator.userAgent);
+    if (href) location.href = href;
+  };
+
+  // Arriving from an app's browser: the button was already pressed there.
+  const resume = useEffectEvent(() => {
+    const url = new URL(location.href);
+    if (inApp || !url.searchParams.has(GOOGLE_PARAM)) return;
+    // Taken off first, so coming back to this page doesn't send anyone to Google again.
+    url.searchParams.delete(GOOGLE_PARAM);
+    history.replaceState(null, "", url);
+    void signIn();
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => resume());
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Going back from Google can restore this page as it was left, with the button still busy.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => event.persisted && setPending(false);
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
+
   return (
     <div className="space-y-6">
       <Button
@@ -49,7 +84,7 @@ export function SocialButtons({
         size="lg"
         className="relative w-full"
         disabled={pending}
-        onClick={() => void signIn()}
+        onClick={() => (inApp ? leaveApp() : void signIn())}
       >
         <GoogleIcon />
         {pending ? "Opening Google…" : "Continue with Google"}
@@ -60,13 +95,14 @@ export function SocialButtons({
           <TextLink href="/privacy">Privacy Policy</TextLink>.
         </p>
       )}
+      {inApp && leftApp && <OpenInBrowser app={inApp} />}
       <FormError>{error}</FormError>
       <AuthDivider />
     </div>
   );
 }
 
-export function AuthDivider() {
+function AuthDivider() {
   return (
     <div className="flex items-center gap-3 text-sm text-muted">
       <div className="h-px flex-1 bg-line" />
