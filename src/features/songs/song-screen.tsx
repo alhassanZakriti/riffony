@@ -46,7 +46,7 @@ import {
 import { CorrectDialog, RenameDialog } from "./song-dialogs";
 import { chordsUsed, correctChord, type Loop, loopBetween, nextChange, sameChord } from "./timeline";
 import { StarCard, Stars } from "./star-card";
-import { starsOf } from "./stars";
+import { speedsIn, STARS_PARAM, starsOf } from "./stars";
 import { usePlayback } from "./use-playback";
 import { useWakeLock } from "./use-wake-lock";
 import { VideoBox } from "./video-box";
@@ -160,6 +160,16 @@ export function SongScreen({
     toggle();
   };
   useWakeLock(playing);
+
+  // Stars earned in another browser, such as Instagram's, arrive in the address.
+  const { id: songId, title: songTitle } = song;
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (editor || !url.searchParams.has(STARS_PARAM)) return;
+    for (const s of speedsIn(url.searchParams.get(STARS_PARAM))) earnStar({ id: songId, title: songTitle }, s);
+    url.searchParams.delete(STARS_PARAM);
+    history.replaceState(null, "", url);
+  }, [earnStar, editor, songId, songTitle]);
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);

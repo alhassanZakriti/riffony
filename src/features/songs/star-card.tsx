@@ -6,7 +6,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { authHref } from "@/lib/auth/callback";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { nextSpeed, STAR_SPEEDS, starsOf } from "./stars";
+import { hrefWithStars, nextSpeed, STAR_SPEEDS, starsOf } from "./stars";
 
 export function Stars({ earned, className }: { earned: number; className?: string }) {
   return (
@@ -34,7 +34,7 @@ export function StarCard({
   const signedIn = useAppStore((s) => s.progressOwnerId !== null);
   const earned = starsOf(stars, song.id);
   const next = nextSpeed(stars, song.id);
-  const here = `/songs?song=${encodeURIComponent(song.id)}`;
+  const here = hrefWithStars(stars, song.id);
 
   return (
     <section aria-labelledby="stars-heading" className="score-in rounded-2xl bg-surface p-5 ring-1 ring-line ring-inset sm:p-6">

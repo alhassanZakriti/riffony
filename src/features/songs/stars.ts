@@ -45,3 +45,15 @@ export function unfinishedSong(stars: StarMap) {
   open.sort(([, a], [, b]) => b.at.localeCompare(a.at));
   return open[0] ? { id: open[0][0], ...open[0][1], next: nextSpeed(stars, open[0][0])! } : null;
 }
+
+/** In the address of a song: the stars to add when it opens, as percentages. */
+export const STARS_PARAM = "stars";
+
+/** The song's address with its stars in it, so they survive a change of browser on the way to an account. */
+export function hrefWithStars(stars: StarMap, songId: string) {
+  const done = (stars[songId]?.done ?? []).map((s) => s * 100).join("-");
+  return `/songs?song=${encodeURIComponent(songId)}${done && `&${STARS_PARAM}=${done}`}`;
+}
+
+export const speedsIn = (param: string | null) =>
+  STAR_SPEEDS.filter((s) => param?.split("-").includes(String(s * 100)));

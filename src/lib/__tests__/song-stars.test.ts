@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { joinStars, nextSpeed, starsOf, unfinishedSong, withStar } from "@/features/songs/stars";
+import { hrefWithStars, joinStars, nextSpeed, speedsIn, starsOf, unfinishedSong, withStar } from "@/features/songs/stars";
+import { safeCallback } from "@/lib/auth/callback";
 import { blankProgress } from "@/lib/store";
 import { cloudSnapshot, reconcileProgress } from "@/lib/store/progress-sync";
 
@@ -39,6 +40,16 @@ describe("song stars", () => {
     const old: Partial<typeof cloud> = { ...cloud };
     delete old.songStars;
     expect(starsOf(reconcileProgress(local, { ...account, payload: old }).songStars, creep.id)).toBe(1);
+  });
+
+  it("carries a song's stars through the address, sign-up included", () => {
+    const s = withStar(withStar({}, creep, 0.5, "a"), creep, 1, "b");
+    expect(hrefWithStars(s, creep.id)).toBe("/songs?song=hit-creep&stars=50-100");
+    expect(hrefWithStars({}, creep.id)).toBe("/songs?song=hit-creep");
+    const back = new URL(safeCallback(hrefWithStars(s, creep.id)), "http://x");
+    expect(speedsIn(back.searchParams.get("stars"))).toEqual([0.5, 1]);
+    expect(speedsIn("60-abc-75")).toEqual([0.75]);
+    expect(speedsIn(null)).toEqual([]);
   });
 
   it("never gives one account another's stars", () => {
