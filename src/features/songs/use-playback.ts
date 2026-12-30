@@ -8,6 +8,11 @@ import type { EmbedPlayer } from "./embed";
 import { SongPlayer, type Sound } from "./player";
 import { type Loop, spanAt } from "./timeline";
 
+/** A song counts as played when nearly all of it went by. */
+const PLAYED_SHARE = 0.9;
+/** A tab in the background is given fewer frames, which still count. */
+const MOST_BETWEEN_FRAMES_MS = 2000;
+
 /** Plays a song and says where in it we are. `onMove` runs on every frame, so it must not set state. */
 export function usePlayback({
   timeline,
@@ -19,6 +24,7 @@ export function usePlayback({
   video,
   videoStartMs,
   onMove,
+  onFinish,
 }: {
   timeline: Timeline;
   sound: Sound;
@@ -30,6 +36,8 @@ export function usePlayback({
   video: EmbedPlayer | null;
   videoStartMs: number;
   onMove: (ms: number) => void;
+  /** The song was played to its end without skipping most of it. */
+  onFinish?: () => void;
 }) {
   const volume = useAppStore((s) => s.settings.masterVolume);
   const click = useAppStore((s) => s.settings.metronomeSound);
@@ -43,6 +51,12 @@ export function usePlayback({
   const [jumps, setJumps] = useState(0);
   const position = useRef(0);
   const countNext = useRef(false);
+  /** How much of the song has gone by since it last began, so skipping to the end is not playing it. */
+  const heard = useRef(0);
+  const finished = useRef(onFinish);
+  useEffect(() => {
+    finished.current = onFinish;
+  }, [onFinish]);
 
   const { spans, durationMs, bpm } = timeline;
   // Only the chord sound depends on the chords, so fixing one doesn't interrupt anything else.
@@ -73,13 +87,18 @@ export function usePlayback({
     const from = position.current;
     let frame = 0;
     let over = false;
+    let last = from;
+    if (from === 0) heard.current = 0;
 
     const step = () => {
       const ms = player.position();
+      if (ms > last) heard.current += Math.min(ms - last, MOST_BETWEEN_FRAMES_MS);
+      last = Math.max(last, ms);
       if (player.interrupted) return setPlaying(false);
       if (!loop && ms >= durationMs) {
         setPlaying(false);
         latestPlace.current(0);
+        if (heard.current >= durationMs * PLAYED_SHARE) finished.current?.();
         return;
       }
       const early = clicks ? from - ms : 0;

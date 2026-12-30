@@ -1,3 +1,4 @@
+import { joinStars } from "@/features/songs/stars";
 import { blankProgress, useAppStore, type PersistedState } from "@/lib/store";
 
 /** What is stored in the cloud. The owner is local bookkeeping; the server keys rows by account. */
@@ -27,6 +28,7 @@ export function cloudSnapshot(s: PersistedState): CloudPayload {
     noteStringMastery: s.noteStringMastery,
     voiceProgress: s.voiceProgress,
     dailyPuzzleAttempts: s.dailyPuzzleAttempts,
+    songStars: s.songStars,
     localProfileCreatedAt: s.localProfileCreatedAt,
   };
 }
@@ -56,6 +58,7 @@ export function reconcileProgress(
 
   const cloud = account.payload;
   if (!cloud) return next;
+  next.songStars = joinStars(next.songStars, cloud.songStars);
 
   // Prefer cloud when it has more history; otherwise keep local and upload.
   const cloudSessions = Array.isArray(cloud.sessions) ? cloud.sessions.length : 0;
@@ -75,6 +78,7 @@ export function reconcileProgress(
     noteStringMastery: cloud.noteStringMastery ?? next.noteStringMastery,
     voiceProgress: cloud.voiceProgress ?? next.voiceProgress,
     dailyPuzzleAttempts: cloud.dailyPuzzleAttempts ?? next.dailyPuzzleAttempts,
+    songStars: next.songStars,
     localProfileCreatedAt: cloud.localProfileCreatedAt ?? next.localProfileCreatedAt,
     progressOwnerId: account.userId,
   };

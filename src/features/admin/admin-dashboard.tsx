@@ -65,7 +65,7 @@ export function AdminDashboard({ stats, range }: { stats: AdminStats; range: Ran
         <Card className="min-w-0 lg:col-span-2">
           <CardHeader
             title={<Caps>From visit to account</Caps>}
-            description="How far people get while signed out. A free try is the homepage timing test or five Fretboard questions."
+            description="How far people get while signed out. A free try is the homepage timing test, five Fretboard questions or a song played to the end."
           />
           <CardBody>
             <Funnel rows={stats.funnel} />

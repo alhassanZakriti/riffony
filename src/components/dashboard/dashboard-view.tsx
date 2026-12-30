@@ -18,6 +18,8 @@ import {
   recommendNext,
   todayMinutes,
 } from "@/features/gamification/stats";
+import { unfinishedSong } from "@/features/songs/stars";
+import { Stars } from "@/features/songs/star-card";
 import { puzzleDayKey } from "@/features/daily-puzzle/date";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { SKILL_BY_ID, SKILLS_META } from "@/lib/product/skills";
@@ -33,6 +35,7 @@ export function DashboardView() {
   const sessions = useAppStore((s) => s.sessions);
   const settings = useAppStore((s) => s.settings);
   const dailyPuzzleAttempts = useAppStore((s) => s.dailyPuzzleAttempts);
+  const songStars = useAppStore((s) => s.songStars);
 
   if (!hydrated) {
     return (
@@ -49,6 +52,7 @@ export function DashboardView() {
   const rec = recommendNext(sessions);
   const skill = SKILL_BY_ID[sessionSkill(rec.exercise)];
   const recent = [...sessions].reverse().slice(0, 5);
+  const song = unfinishedSong(songStars);
   const puzzleDone = dailyPuzzleAttempts[puzzleDayKey()];
 
   return (
@@ -79,6 +83,20 @@ export function DashboardView() {
           </div>
         </div>
       </section>
+
+      {song && (
+        <LitLink
+          href={`/songs?song=${encodeURIComponent(song.id)}`}
+          className="flex items-center gap-4 rounded-xl bg-surface p-5 ring-1 ring-inset ring-line transition-colors hover:bg-elevated"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="heading-caps block truncate text-base">{song.title}</span>
+            <span className="mt-1 block text-sm text-muted">Play it at {song.next * 100}% speed for your next star.</span>
+          </span>
+          <Stars earned={song.done.length} className="shrink-0 text-xl" />
+          <ChevronRight className="size-5 shrink-0 text-subtle" aria-hidden />
+        </LitLink>
+      )}
 
       <Today
         sessions={sessions}

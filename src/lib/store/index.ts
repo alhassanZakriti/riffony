@@ -9,6 +9,7 @@ import { computeStreak, bestScore } from "@/features/gamification/stats";
 import { computeXp, levelFromXp } from "@/features/gamification/xp";
 import type { PositionMastery } from "@/features/fretboard/types";
 import type { NoteMasteryMap } from "@/features/note-recognition/progression";
+import { type StarMap, withStar } from "@/features/songs/stars";
 import { emptyVoiceProgress, type VoiceProgress } from "@/features/voice-training/types";
 import { dayKey, mean, uid } from "@/lib/utils";
 import { DEFAULT_FRETBOARD, DEFAULT_SETTINGS, LEGACY_STORAGE_KEY, STORAGE_KEY } from "./defaults";
@@ -52,6 +53,8 @@ export interface PersistedState {
   voiceProgress: VoiceProgress;
   /** UTC date key → first completed daily puzzle attempt. */
   dailyPuzzleAttempts: Record<string, DailyPuzzleAttempt>;
+  /** Songs played to the end, by song. */
+  songStars: StarMap;
   /** Local profile created via /register (no cloud auth yet). */
   localProfileCreatedAt: string | null;
   /** Account this progress belongs to. Null until it is first synced to one. */
@@ -69,6 +72,7 @@ interface StoreState extends PersistedState {
   setFretboardMastery: (map: Record<string, PositionMastery>) => void;
   setNoteStringMastery: (map: NoteMasteryMap) => void;
   setVoiceProgress: (progress: VoiceProgress) => void;
+  earnStar: (song: { id: string; title: string }, speed: number) => void;
   recordSession: (draft: SessionDraft) => RecordOutcome;
   deleteSession: (id: string) => SessionRecord | undefined;
   restoreSession: (record: SessionRecord) => void;
@@ -109,6 +113,7 @@ export const blankProgress = (): PersistedState => ({
   noteStringMastery: {},
   voiceProgress: emptyVoiceProgress(),
   dailyPuzzleAttempts: {},
+  songStars: {},
   localProfileCreatedAt: null,
   progressOwnerId: null,
 });
@@ -163,6 +168,9 @@ export const useAppStore = create<StoreState>()(
       setFretboardMastery: (map) => set({ fretboardMastery: map }),
       setNoteStringMastery: (map) => set({ noteStringMastery: map }),
       setVoiceProgress: (progress) => set({ voiceProgress: progress }),
+
+      earnStar: (song, speed) =>
+        set((s) => ({ songStars: withStar(s.songStars, song, speed, new Date().toISOString()) })),
 
       recordSession: (draft) => {
         const { sessions, achievements } = get();
@@ -228,6 +236,7 @@ export const useAppStore = create<StoreState>()(
           noteStringMastery,
           voiceProgress,
           dailyPuzzleAttempts,
+          songStars,
           localProfileCreatedAt,
           progressOwnerId,
         } = get();
@@ -242,6 +251,7 @@ export const useAppStore = create<StoreState>()(
           noteStringMastery,
           voiceProgress,
           dailyPuzzleAttempts,
+          songStars,
           localProfileCreatedAt,
           progressOwnerId,
         };
@@ -254,6 +264,7 @@ export const useAppStore = create<StoreState>()(
           noteStringMastery: {},
           voiceProgress: emptyVoiceProgress(),
           dailyPuzzleAttempts: {},
+          songStars: {},
         });
         return snapshot;
       },
@@ -280,6 +291,7 @@ export const useAppStore = create<StoreState>()(
         noteStringMastery,
         voiceProgress,
         dailyPuzzleAttempts,
+        songStars,
         localProfileCreatedAt,
         progressOwnerId,
       }) => ({
@@ -293,6 +305,7 @@ export const useAppStore = create<StoreState>()(
         noteStringMastery,
         voiceProgress,
         dailyPuzzleAttempts,
+        songStars,
         localProfileCreatedAt,
         progressOwnerId,
       }),

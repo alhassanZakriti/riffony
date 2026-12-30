@@ -6,6 +6,8 @@ import { Music } from "lucide-react";
 import { accidentalsForKey, chordName } from "@/lib/chords/theory";
 import { useAppStore } from "@/lib/store";
 import type { ListedSong } from "./catalog";
+import { Stars } from "./star-card";
+import { starsOf } from "./stars";
 
 /** Songs to open, under a heading. */
 export function SongList({
@@ -23,6 +25,7 @@ export function SongList({
   children?: ReactNode;
 }) {
   const preference = useAppStore((s) => s.settings.fretboard.accidentalPreference);
+  const stars = useAppStore((s) => s.songStars);
   const id = useId();
   return (
     <section aria-labelledby={id} className="pt-4">
@@ -45,7 +48,7 @@ export function SongList({
                 <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent/16 text-accent">
                   <Music className="size-5" />
                 </span>
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-semibold">{song.title}</span>
                   {song.artist && <span className="block truncate text-sm text-muted">{song.artist}</span>}
                   <span className="block truncate text-sm text-subtle">
@@ -53,6 +56,7 @@ export function SongList({
                     {rest > 0 && ` and ${rest} more`}
                   </span>
                 </span>
+                {starsOf(stars, song.id) > 0 && <Stars earned={starsOf(stars, song.id)} className="shrink-0 text-base" />}
               </Link>
             </li>
           );

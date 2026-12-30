@@ -23,6 +23,7 @@ import {
 } from "@/lib/chords/theory";
 import { type Chord, type ChordInstrumentId, LOW_CONFIDENCE, type Song } from "@/lib/chords/types";
 import { useAppStore } from "@/lib/store";
+import { countStep } from "@/lib/visits/track";
 import { formatClock } from "@/lib/utils";
 import { isShared, isUnchecked, meterOfSong } from "./catalog";
 import { ChordLane, type LaneHandle } from "./chord-lane";
@@ -44,6 +45,8 @@ import {
 } from "./preferences";
 import { CorrectDialog, RenameDialog } from "./song-dialogs";
 import { chordsUsed, correctChord, type Loop, loopBetween, nextChange, sameChord } from "./timeline";
+import { StarCard, Stars } from "./star-card";
+import { starsOf } from "./stars";
 import { usePlayback } from "./use-playback";
 import { useWakeLock } from "./use-wake-lock";
 import { VideoBox } from "./video-box";
@@ -100,6 +103,10 @@ export function SongScreen({
   const [picking, setPicking] = useState<"first" | number | null>(null);
   const [fixing, setFixing] = useState<number | null>(null);
   const [renaming, setRenaming] = useState(false);
+  /** The song has just been played to the end. */
+  const [ended, setEnded] = useState(false);
+  const earned = useAppStore((s) => starsOf(s.songStars, song.id));
+  const earnStar = useAppStore((s) => s.earnStar);
 
   const takesCapo = INSTRUMENTS.find((i) => i.id === instrument)!.capo;
   const capo = takesCapo ? capoFret : 0;
@@ -138,7 +145,20 @@ export function SongScreen({
     video,
     videoStartMs,
     onMove,
+    onFinish: () => {
+      if (editor) return;
+      earnStar(song, speed);
+      countStep("try_finished", "song");
+      setEnded(true);
+    },
   });
+  const start = () => {
+    if (!playing && !editor) {
+      countStep("try_started", "song");
+      setEnded(false);
+    }
+    toggle();
+  };
   useWakeLock(playing);
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -272,6 +292,12 @@ export function SongScreen({
             {song.title}
           </h1>
           <p className="mt-1 text-sm text-muted">{facts.join(" · ")}</p>
+          {!editor && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Stars earned={earned} className="text-xl" />
+              {earned === 0 && <p className="text-sm text-muted">Play it to the end for your first star.</p>}
+            </div>
+          )}
           {isUnchecked(song) && !editor && <Badge className="mt-2">Chords not checked yet</Badge>}
           {link && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -302,6 +328,19 @@ export function SongScreen({
       </div>
 
       {editor?.form}
+
+      {ended && (
+        <StarCard
+          song={song}
+          speed={speed}
+          onNext={(next) => {
+            setEnded(false);
+            adjust({ speed: next });
+            jump(0);
+            if (!playing) toggle();
+          }}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="min-w-0">
@@ -383,7 +422,7 @@ export function SongScreen({
             />
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="lg" className="min-w-28 px-4" disabled={withVideo && !video} onClick={toggle}>
+              <Button variant="primary" size="lg" className="min-w-28 px-4" disabled={withVideo && !video} onClick={start}>
                 {playing ? <Pause /> : <Play />}
                 {playing ? "Pause" : "Play"}
               </Button>
