@@ -61,7 +61,7 @@ export function playClick(time: number, opts: { accent?: boolean; sound: Metrono
   return osc;
 }
 
-export type DrumVoice = "kick" | "snare" | "hat" | "rim";
+export type DrumVoice = "kick" | "snare" | "hat" | "rim" | "crash";
 
 export function playDrum(voice: DrumVoice, time: number, volume: number): Stoppable {
   const c = getAudioContext();

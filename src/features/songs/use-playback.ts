@@ -6,6 +6,7 @@ import type { Timeline } from "@/lib/chords/types";
 import { useAppStore } from "@/lib/store";
 import type { EmbedPlayer } from "./embed";
 import { SongPlayer, type Sound } from "./player";
+import type { Groove } from "./strumming";
 import { type Loop, spanAt } from "./timeline";
 
 /** A song counts as played when nearly all of it went by. */
@@ -16,6 +17,8 @@ const MOST_BETWEEN_FRAMES_MS = 2000;
 /** Plays a song and says where in it we are. `onMove` runs on every frame, so it must not set state. */
 export function usePlayback({
   timeline,
+  groove,
+  band,
   sound,
   fileUrl,
   speed,
@@ -27,6 +30,8 @@ export function usePlayback({
   onFinish,
 }: {
   timeline: Timeline;
+  groove: Groove | null;
+  band: boolean;
   sound: Sound;
   fileUrl: string | null;
   speed: number;
@@ -107,7 +112,7 @@ export function usePlayback({
       frame = requestAnimationFrame(step);
     };
 
-    player.play({ timeline: played, sound, fileUrl, fromMs: from, speed, loop, volume, countIn: clicks, click }).then(
+    player.play({ timeline: played, groove, band, sound, fileUrl, fromMs: from, speed, loop, volume, countIn: clicks, click }).then(
       () => {
         if (!over) frame = requestAnimationFrame(step);
       },
@@ -123,7 +128,7 @@ export function usePlayback({
       player.stop();
       setCount(0);
     };
-  }, [bpm, click, countIn, durationMs, fileUrl, jumps, loop, played, player, playing, sound, speed, volume]);
+  }, [band, bpm, click, countIn, durationMs, fileUrl, groove, jumps, loop, played, player, playing, sound, speed, volume]);
 
   // The video can be started, stopped and moved from its own controls, so it is followed even while paused.
   useEffect(() => {

@@ -6,3 +6,11 @@ import { normalize } from "./search";
 export const songSearchText = (title: string, artist: string) => `${titleKey(title)} ${normalize(artist)}`.trim();
 
 export const linkKeys = (links: readonly string[]) => [...new Set(links.flatMap((l) => readLink(l)?.key ?? []))];
+
+/** A title as it is written in an address. */
+export const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[’'.]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");

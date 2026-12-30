@@ -1,9 +1,11 @@
+import { playBass, playKit, playStrum, tuneStrings } from "@/lib/audio/band";
 import { contextToPerformanceOffset, getAudioContext, resumeAudio } from "@/lib/audio/context";
 import { LookaheadScheduler, type ScheduledEvent } from "@/lib/audio/scheduler";
 import { playClick, playTone } from "@/lib/audio/sounds";
 import { pianoNotes } from "@/lib/chords/shapes";
 import type { Chord, Timeline } from "@/lib/chords/types";
 import type { MetronomeSound } from "@/types";
+import { bandHits, type BandHit, type Groove, guitarNotes } from "./strumming";
 import { foldLoop, type Loop, spanAt } from "./timeline";
 
 /** The visitor's own file, the app's plain chord sound, or nothing while the song plays somewhere else. */
@@ -13,6 +15,10 @@ export type Sound = OwnSound | "video";
 
 export interface PlayOptions {
   timeline: Timeline;
+  /** How the chords are strummed. Without it they sound plainly, on the beat. */
+  groove: Groove | null;
+  /** Drums and bass as well. */
+  band: boolean;
   sound: OwnSound;
   fileUrl: string | null;
   fromMs: number;
@@ -65,6 +71,13 @@ function playChord(chord: Chord, time: number, seconds: number, volume: number) 
   return { stop: (when?: number) => notes.forEach((n) => n.stop(when)) };
 }
 
+function playHit(hit: BandHit, time: number, speed: number, volume: number) {
+  if (hit.part === "drum") return playKit(hit.voice, time, volume * hit.level * 0.55);
+  const seconds = hit.holdMs / 1000 / speed;
+  if (hit.part === "bass") return playBass(hit.midi, time, seconds, volume * 0.5);
+  return playStrum(hit.mark, guitarNotes(hit.chord), time, seconds, volume * 0.8);
+}
+
 /** Plays a song in one of three ways and always knows where in it we are. */
 export class SongPlayer {
   private readonly scheduler = new LookaheadScheduler();
@@ -100,6 +113,9 @@ export class SongPlayer {
 
     const context = await resumeAudio();
     if (turn !== this.turn) return;
+    // Before the clock is read, as it takes a slow phone a moment.
+    if (sound === "chords" && options.groove)
+      tuneStrings(new Set(options.timeline.spans.flatMap((s) => (s.chord ? guitarNotes(s.chord) : []))));
     const beatSeconds = (options.timeline.bpm ? 60 / options.timeline.bpm : 0.6) / options.speed;
     const first = context.currentTime + LEAD_SECONDS;
     const start = first + (sound === "silent" ? options.countIn * beatSeconds : 0);
@@ -126,8 +142,17 @@ export class SongPlayer {
     };
   }
 
-  private addChords(events: ScheduledEvent[], { timeline, fromMs, loop, speed, volume }: PlayOptions, start: number) {
+  private addChords(events: ScheduledEvent[], options: PlayOptions, start: number) {
+    const { timeline, fromMs, loop, speed, volume, groove, band } = options;
     const add = (from: number, to: number, elapsedMs: number) => {
+      if (groove) {
+        for (const hit of bandHits(timeline, groove, from, to, band))
+          events.push({
+            time: start + (elapsedMs + Math.max(0, hit.ms - from)) / 1000 / speed,
+            play: (time) => playHit(hit, time, speed, volume),
+          });
+        return;
+      }
       for (const s of strums(timeline, from, to))
         events.push({
           time: start + (elapsedMs + s.ms - from) / 1000 / speed,

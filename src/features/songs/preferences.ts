@@ -10,6 +10,7 @@ export const INSTRUMENTS: { id: ChordInstrumentId; name: string; capo: boolean }
 ];
 
 const INSTRUMENT_KEY = "riffony-songs-instrument";
+const BAND_KEY = "riffony-songs-band";
 const PRACTICE_KEY = "riffony-songs-practice";
 
 function read(key: string): string | null {
@@ -32,6 +33,10 @@ export const rememberedInstrument = (): ChordInstrumentId =>
   INSTRUMENTS.find((i) => i.id === read(INSTRUMENT_KEY))?.id ?? "guitar";
 
 export const rememberInstrument = (id: ChordInstrumentId) => write(INSTRUMENT_KEY, id);
+
+/** Drums and bass, on until someone turns them off. */
+export const rememberedBand = () => read(BAND_KEY) !== "off";
+export const rememberBand = (on: boolean) => write(BAND_KEY, on ? "on" : "off");
 
 /** How someone plays one song. Kept apart from the song, so starter songs have it too. */
 export interface Practice {

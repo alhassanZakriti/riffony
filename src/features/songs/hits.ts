@@ -1,5 +1,6 @@
 import { parseChord } from "@/lib/chords/theory";
 import type { Song, Timeline } from "@/lib/chords/types";
+import { slug } from "./library-text";
 import { readBars, timelineFromBars } from "./timeline";
 
 /*
@@ -164,13 +165,6 @@ const HITS: Hit[] = [
   { title: "Despacito", artist: "Luis Fonsi", style: "pop", key: "Bm", bpm: 89, repeat: 8,
     bars: "Bm | G | D | A" },
 ];
-
-const slug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[’'.]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 
 const idOf = (h: Hit) => `hit-${slug(h.title)}`;
 

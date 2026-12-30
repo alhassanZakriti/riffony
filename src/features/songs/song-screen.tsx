@@ -38,6 +38,8 @@ import {
   INSTRUMENTS,
   type Practice,
   practiceFor,
+  rememberBand,
+  rememberedBand,
   rememberedInstrument,
   rememberInstrument,
   rememberPractice,
@@ -45,6 +47,8 @@ import {
 } from "./preferences";
 import { CorrectDialog, RenameDialog } from "./song-dialogs";
 import { chordsUsed, correctChord, type Loop, loopBetween, nextChange, sameChord } from "./timeline";
+import { StrumRow, type StrumHandle } from "./strum-row";
+import { grooveFor } from "./strumming";
 import { StarCard, Stars } from "./star-card";
 import { speedsIn, STARS_PARAM, starsOf } from "./stars";
 import { usePlayback } from "./use-playback";
@@ -88,6 +92,7 @@ export function SongScreen({
     rememberPractice(song.id, next);
   };
   const [easy, setEasy] = useState(false);
+  const [band, setBand] = useState(rememberedBand);
   const [fileUrl] = useState(() => fileFor(song.id));
   const [sound, setSound] = useState<Sound>(fileUrl ? "file" : "chords");
   const link = useMemo(() => linkOf(song), [song]);
@@ -111,6 +116,11 @@ export function SongScreen({
   const takesCapo = INSTRUMENTS.find((i) => i.id === instrument)!.capo;
   const capo = takesCapo ? capoFret : 0;
   const meter = meterOfSong(song);
+  // Only a chart written by the bar says where the bars are.
+  const groove = useMemo(() => {
+    const written = isShared(song) || song.meter ? meterOfSong(song) : null;
+    return written && song.timeline.bpm ? grooveFor(song.title, written, song.timeline.bpm) : null;
+  }, [song]);
 
   /** What the song sounds like, and what the player's hands do, which differ once a capo is on. */
   const sounding = useMemo(() => transposeTimeline(timeline, steps), [steps, timeline]);
@@ -126,17 +136,21 @@ export function SongScreen({
   const soundingAccidentals = accidentalsForKey(sounding.key, settings.fretboard.accidentalPreference);
 
   const lane = useRef<LaneHandle | null>(null);
+  const strumRow = useRef<StrumHandle | null>(null);
   const { spans } = timeline;
   const onMove = useCallback(
     (ms: number) => {
       // Without motion the lane steps from chord to chord.
       const start = still ? spans.findLast((s) => s.startMs <= ms)?.startMs : undefined;
       lane.current?.follow(start ?? ms);
+      strumRow.current?.follow(ms);
     },
     [spans, still],
   );
   const { playing, index, shownMs, count, setPlaying, toggle, jump, nudge } = usePlayback({
     timeline: sounding,
+    groove,
+    band,
     sound,
     fileUrl,
     speed,
@@ -395,15 +409,9 @@ export function SongScreen({
               ref={lane}
             />
 
-            <p className="text-sm text-muted" role="status">
-              {picking === "first"
-                ? "Tap the first chord of the part."
-                : picking !== null
-                  ? "Now tap the last chord of the part."
-                  : guesses
-                    ? "Dashed chords with a ? are guesses. Tap any chord to fix it."
-                    : "Tap any chord to change it."}
-            </p>
+            {groove && !withVideo && instrument !== "piano" && instrument !== "bass" && (
+              <StrumRow timeline={timeline} groove={groove} ref={strumRow} />
+            )}
 
             {notice && (
               <div className="flex items-center justify-between gap-3 rounded-lg bg-elevated py-1.5 pr-1.5 pl-4 text-sm" role="status">
@@ -452,6 +460,16 @@ export function SongScreen({
                 {loop ? "Stop loop" : picking !== null ? "Cancel" : "Loop"}
               </Button>
             </div>
+
+            <p className="text-sm text-muted" role="status">
+              {picking === "first"
+                ? "Tap the first chord of the part."
+                : picking !== null
+                  ? "Now tap the last chord of the part."
+                  : guesses
+                    ? "Dashed chords with a ? are guesses. Tap any chord to fix it."
+                    : "Tap any chord to change it."}
+            </p>
 
             {(sound === "silent" || (withVideo && !videoProblem)) && (
               <div className="space-y-3">
@@ -516,6 +534,18 @@ export function SongScreen({
           >
             <Segmented label="What you hear" value={sound} options={sounds} onChange={chooseSound} />
           </Field>
+          {groove && sound === "chords" && (
+            <Field label="Drums and bass" description="A small band behind the guitar.">
+              <Switch
+                label="Drums and bass"
+                checked={band}
+                onChange={(on) => {
+                  setBand(on);
+                  rememberBand(on);
+                }}
+              />
+            </Field>
+          )}
           {/* TikTok's player has only one speed. */}
           {!(withVideo && embed?.site === "tiktok") && (
             <Field label="Speed" description={sound === "silent" ? "Set the same speed where the song plays." : undefined}>
@@ -580,7 +610,7 @@ export function SongScreen({
           : song.source === "starter"
             ? "A traditional song with simple chords. Other versions may use different ones."
             : song.source === "chart"
-              ? "The song’s main chords at its usual speed. The chart isn’t timed to a recording, and other versions may use other chords."
+              ? "The song’s main chords at its usual speed. The chart isn’t timed to a recording, and other versions may use other chords. The strumming is a common way to play it, not a copy of the record."
               : null}{" "}
         {editor ? "Changes here are saved when you press Save." : "What you change is saved in this browser, on this device only."}
       </p>
