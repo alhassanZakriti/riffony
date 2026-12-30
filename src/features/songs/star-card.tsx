@@ -39,7 +39,10 @@ export function StarCard({
 
   // The song is played further down the page, where this would open out of sight.
   const card = useRef<HTMLElement>(null);
-  useEffect(() => card.current?.scrollIntoView({ block: "center" }), []);
+  useEffect(() => {
+    // Newer browsers return a promise here, which an effect must not.
+    void card.current?.scrollIntoView({ block: "center" });
+  }, []);
 
   return (
     <section ref={card} aria-labelledby="stars-heading" className="score-in rounded-2xl bg-surface p-5 ring-1 ring-line ring-inset sm:p-6">
