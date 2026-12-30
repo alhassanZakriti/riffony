@@ -44,6 +44,7 @@ export const STARTERS_LISTED = STARTER_SONGS.map(listed);
 
 /** The songs taught in Riffony's own videos, newest first, so a visitor who comes from one finds it at once. */
 const IN_VIDEOS = [
+  "starter-canon-in-d",
   "hit-creep",
   "hit-knockin-on-heavens-door",
   "hit-wish-you-were-here",
@@ -52,7 +53,7 @@ const IN_VIDEOS = [
   "hit-zombie",
   "hit-let-it-be",
 ];
-export const VIDEO_SONGS_LISTED = IN_VIDEOS.flatMap((id) => HITS_LISTED.find((s) => s.id === id) ?? []);
+export const VIDEO_SONGS_LISTED = IN_VIDEOS.flatMap((id) => [...HITS_LISTED, ...STARTERS_LISTED].find((s) => s.id === id) ?? []);
 
 const nameOf = (song: ListedSong) => songSearchText(song.title, song.source === "starter" ? "" : song.artist);
 

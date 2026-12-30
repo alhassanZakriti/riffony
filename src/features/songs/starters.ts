@@ -26,9 +26,14 @@ interface Starter {
 const BEATS = { "4/4": 4, "3/4": 3, "2/4": 2, "6/8": 2 } as const;
 const C = { root: 0, mode: "major" } as const;
 const G = { root: 7, mode: "major" } as const;
+const D = { root: 2, mode: "major" } as const;
 const Am = { root: 9, mode: "minor" } as const;
 
 const STARTERS: Starter[] = [
+  {
+    id: "canon-in-d", title: "Canon in D", origin: "Johann Pachelbel, about 1690", key: D, bpm: 100, meter: "4/4", repeat: 4,
+    bars: "D | A | Bm | F#m | G | D | G | A",
+  },
   {
     id: "twinkle-twinkle", title: "Twinkle, Twinkle, Little Star", origin: "Traditional tune, 1761", key: C, bpm: 90, meter: "4/4", repeat: 2,
     bars: "C | F C | F C | G C | C F | C G | C F | C G | C | F C | F C | G C",

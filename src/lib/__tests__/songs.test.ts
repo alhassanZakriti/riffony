@@ -99,8 +99,8 @@ describe("typed chords", () => {
 
 describe("starter songs", () => {
   it("has about twenty, each with its own id", () => {
-    expect(STARTER_SONGS).toHaveLength(20);
-    expect(new Set(STARTER_SONGS.map((s) => s.id)).size).toBe(20);
+    expect(STARTER_SONGS).toHaveLength(21);
+    expect(new Set(STARTER_SONGS.map((s) => s.id)).size).toBe(21);
   });
 
   it.each(STARTER_SONGS.map((s) => [s.title, s] as const))("%s is a whole, unbroken timeline", (_, { id, timeline }) => {

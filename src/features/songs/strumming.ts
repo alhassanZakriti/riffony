@@ -49,6 +49,7 @@ const SONGS: Record<string, [strum: string, feel: Feel]> = {
   "losing-my-religion": ["D-DUDUDU", "rock"],
   "just-like-heaven": ["D-DUDUDU", "rock"],
   "heart-of-gold": ["D---D---D-DUD-DU", "soft"],
+  "canon-in-d": ["D-D-DUDU", "soft"],
   "johnny-b-goode": [DOWNS, "rock"],
   "hound-dog": [DOWNS, "shuffle"],
   "rock-around-the-clock": [DOWNS, "shuffle"],

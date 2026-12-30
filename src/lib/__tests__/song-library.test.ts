@@ -378,9 +378,9 @@ describe("how sure the app was", () => {
 });
 
 describe("songs from our videos", () => {
-  it("lists every one, with chords, Creep first", () => {
-    expect(VIDEO_SONGS_LISTED).toHaveLength(7);
-    expect(VIDEO_SONGS_LISTED[0].title).toBe("Creep");
+  it("lists every one, with chords, the newest first", () => {
+    expect(VIDEO_SONGS_LISTED).toHaveLength(8);
+    expect(VIDEO_SONGS_LISTED[0].title).toBe("Canon in D");
     for (const song of VIDEO_SONGS_LISTED) expect(song.chords.length).toBeGreaterThan(2);
   });
 });
