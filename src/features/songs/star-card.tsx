@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Play, Star } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
@@ -36,8 +37,12 @@ export function StarCard({
   const next = nextSpeed(stars, song.id);
   const here = hrefWithStars(stars, song.id);
 
+  // The song is played further down the page, where this would open out of sight.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => card.current?.scrollIntoView({ block: "center" }), []);
+
   return (
-    <section aria-labelledby="stars-heading" className="score-in rounded-2xl bg-surface p-5 ring-1 ring-line ring-inset sm:p-6">
+    <section ref={card} aria-labelledby="stars-heading" className="score-in rounded-2xl bg-surface p-5 ring-1 ring-line ring-inset sm:p-6">
       <div role="status">
         <Stars earned={earned} className="text-3xl" />
         <h2 id="stars-heading" className="mt-3 font-display text-xl font-bold">

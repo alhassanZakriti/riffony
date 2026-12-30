@@ -3,7 +3,7 @@ import { readBars, timelineFromBars } from "./timeline";
 
 /*
  * Traditional and public-domain songs: the melody and words of each are traditional or were published
- * before 1929. Only plain chords are written here, by bar, with no melody and no words. A "." holds the
+ * before 1929. Only plain chords are written here, by bar, with no melody; the words are in words.ts. A "." holds the
  * chord before it, and notes sung before the first full bar are left out.
  *
  * NEEDS A GUITARIST'S CHECK: these were written from memory of the usual campfire chords and have not

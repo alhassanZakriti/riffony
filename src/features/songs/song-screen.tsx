@@ -52,6 +52,8 @@ import { grooveFor } from "./strumming";
 import { StarCard, Stars } from "./star-card";
 import { speedsIn, STARS_PARAM, starsOf } from "./stars";
 import { usePlayback } from "./use-playback";
+import { WordLines, type WordsHandle } from "./word-lines";
+import { wordsOf } from "./words";
 import { useWakeLock } from "./use-wake-lock";
 import { VideoBox } from "./video-box";
 
@@ -137,6 +139,9 @@ export function SongScreen({
 
   const lane = useRef<LaneHandle | null>(null);
   const strumRow = useRef<StrumHandle | null>(null);
+  const wordLines = useRef<WordsHandle | null>(null);
+  const beats = meter?.beats ?? 4;
+  const lines = useMemo(() => wordsOf(song.id, timeline, beats), [beats, song.id, timeline]);
   const { spans } = timeline;
   const onMove = useCallback(
     (ms: number) => {
@@ -144,6 +149,7 @@ export function SongScreen({
       const start = still ? spans.findLast((s) => s.startMs <= ms)?.startMs : undefined;
       lane.current?.follow(start ?? ms);
       strumRow.current?.follow(ms);
+      wordLines.current?.follow(ms);
     },
     [spans, still],
   );
@@ -408,6 +414,8 @@ export function SongScreen({
               onPick={onPick}
               ref={lane}
             />
+
+            {lines.length > 0 && <WordLines lines={lines} hands={(c) => (easy ? simplify(hands(c)) : hands(c))} accidentals={accidentals} ref={wordLines} />}
 
             {groove && !withVideo && instrument !== "piano" && instrument !== "bass" && (
               <StrumRow timeline={timeline} groove={groove} ref={strumRow} />
