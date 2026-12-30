@@ -292,8 +292,9 @@ describe("what may be saved", () => {
 });
 
 describe("lists", () => {
+  const published = (hit: ListedSong): ListedSong => ({ ...hit, id: "lib-x", title: hit.title.toUpperCase(), source: "library", checked: true });
   const hit = HITS_LISTED[0];
-  const copy: ListedSong = { ...hit, id: "lib-x", title: hit.title.toUpperCase(), source: "library", checked: true };
+  const copy = published(hit);
 
   it("show a published song in place of the chart it came from", () => {
     const songs = popularSongs([copy]);
@@ -306,7 +307,8 @@ describe("lists", () => {
     const easy = keepOnly("easy", STARTER_SONGS.map(listed)).map((s) => s.title);
     expect(easy).toContain("Amazing Grace");
     expect(easy).not.toContain("House of the Rising Sun");
-    expect(keepOnly("rock-and-roll", popularSongs([copy]))[0]).toBe(copy);
+    const goode = published(HITS_LISTED.find((s) => s.title === "Johnny B. Goode")!);
+    expect(keepOnly("rock-and-roll", popularSongs([goode]))[0]).toBe(goode);
     expect(keepOnly("all", HITS_LISTED)).toHaveLength(HITS_LISTED.length);
   });
 
