@@ -26,6 +26,14 @@ export function PlanCard() {
 
   useEffect(() => {
     void loadPlan();
+    // Coming back from Paddle's page can restore this one as it was left.
+    const restored = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setOpening(false);
+      void loadPlan();
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
   }, []);
 
   if (!plan) return null;
@@ -48,7 +56,7 @@ export function PlanCard() {
         title={<Caps>Plan</Caps>}
         description={describe(plan)}
         action={
-          plan.plan === "paid" ? (
+          plan.managed ? (
             <Button disabled={opening} onClick={() => void manage()}>
               {opening ? "Opening…" : "Manage plan"}
             </Button>

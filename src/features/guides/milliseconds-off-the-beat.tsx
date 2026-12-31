@@ -111,7 +111,7 @@ export const offBeat: GuideContent & {
       after: [
         <>
           To work on this away from a song, the <TextLink href="/tempo">Tempo exercise</TextLink> has you keep the beat after
-          the click stops and name a BPM by ear. Training there needs a free account, which is free to start.
+          the click stops and name a BPM by ear. Training there needs a free account.
         </>,
       ],
     },

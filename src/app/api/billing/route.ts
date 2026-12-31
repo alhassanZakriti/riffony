@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
-import { accessFor, FREE_SESSIONS_PER_DAY, isPaid, type Access } from "@/lib/billing/access";
+import { accessFor, FREE_SESSIONS_PER_DAY, isPaid, isRunning, type Access } from "@/lib/billing/access";
 import { billingConfig } from "@/lib/billing/config";
 import { loadSubscription } from "@/lib/db/billing";
 
@@ -8,6 +8,8 @@ export interface PlanStatus extends Access {
   userId: string;
   email: string;
   freeSessions: number;
+  /** Has a plan at Paddle to manage, even if it is paused. */
+  managed: boolean;
   paymentFailed: boolean;
   renewsAt: string | null;
   endsAt: string | null;
@@ -29,6 +31,7 @@ export async function GET() {
     userId: user.id,
     email: user.email,
     freeSessions: FREE_SESSIONS_PER_DAY,
+    managed: isRunning(subscription),
     paymentFailed: subscription?.status === "past_due",
     renewsAt: paid ? (subscription?.periodEndsAt ?? null) : null,
     endsAt: paid ? (subscription?.endsAt ?? null) : null,

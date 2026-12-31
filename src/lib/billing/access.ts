@@ -27,6 +27,9 @@ export interface Access {
 const PAID = ["active", "trialing", "past_due"];
 export const isPaid = (subscription: Subscription | null) => PAID.includes(subscription?.status ?? "");
 
+/** Still exists at Paddle, paused ones included, so it is managed there and never bought a second time. */
+export const isRunning = (subscription: Subscription | null) => Boolean(subscription) && subscription?.status !== "canceled";
+
 export function accessFor(
   account: { createdAt: Date | string; subscription: Subscription | null },
   startsAt: string,
@@ -40,6 +43,6 @@ export function accessFor(
   return { unlimited: false, plan: "free", until: null };
 }
 
-/** Counted by the player's own calendar day, like streaks. */
-export const sessionsToday = (sessions: { startedAt: string }[], now = new Date()) =>
-  sessions.filter((s) => dayKey(s.startedAt) === dayKey(now)).length;
+/** Counted by the player's own calendar day, like streaks. The timing test on the homepage is free for everyone. */
+export const sessionsToday = (sessions: { startedAt: string; exercise: string }[], now = new Date()) =>
+  sessions.filter((s) => s.exercise !== "tempo-test" && dayKey(s.startedAt) === dayKey(now)).length;

@@ -30,7 +30,7 @@ export async function loadSubscription(userId: string): Promise<(Subscription & 
     SELECT subscription_id, customer_id, status, period_ends_at, ends_at
     FROM subscriptions
     WHERE user_id = ${userId}
-    ORDER BY status IN ('active', 'trialing', 'past_due') DESC, occurred_at DESC
+    ORDER BY status IN ('active', 'trialing', 'past_due') DESC, status = 'paused' DESC, occurred_at DESC
     LIMIT 1
   `;
   const row = rows[0];

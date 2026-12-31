@@ -7,6 +7,7 @@ import { checkoutConfig } from "@/lib/billing/config";
 import { formatDay } from "@/lib/billing/format";
 import { BILLING } from "@/lib/product/billing";
 import { cn } from "@/lib/utils";
+import { FreePlanButton } from "./join";
 
 /** `checkout` adds prices and payment, which load Paddle's script. Elsewhere the panel links to the pricing page. */
 export function PricingSection({
@@ -53,9 +54,7 @@ export function PricingSection({
       <Heading className="heading-caps text-3xl sm:text-4xl">Pricing</Heading>
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <Plan plan={BILLING.free}>
-          <ButtonLink href={BILLING.earlyAccess.href} size="lg" className="mt-auto w-full">
-            {BILLING.earlyAccess.ctaLabel}
-          </ButtonLink>
+          <FreePlanButton />
         </Plan>
         <Plan plan={BILLING.paid} highlighted>
           {checkout ? (

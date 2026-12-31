@@ -29,6 +29,16 @@ export function JoinButton() {
   );
 }
 
+/** On the free plan's panel. */
+export function FreePlanButton() {
+  const signedIn = useSignedIn();
+  return (
+    <ButtonLink href={signedIn ? HOME : BILLING.earlyAccess.href} size="lg" className="mt-auto w-full">
+      {signedIn ? "Open app" : BILLING.earlyAccess.ctaLabel}
+    </ButtonLink>
+  );
+}
+
 export function JoinSignIn() {
   const signedIn = useSignedIn();
   return (

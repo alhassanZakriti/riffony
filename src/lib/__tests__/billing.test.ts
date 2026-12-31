@@ -13,7 +13,7 @@ vi.mock("@/lib/db/billing", () => ({
 }));
 
 import { POST } from "@/app/api/paddle/webhook/route";
-import { mayPractice, usePlan } from "@/features/billing/plan-store";
+import { loadPlan, mayPractice, usePlan } from "@/features/billing/plan-store";
 import { accessFor, sessionsToday } from "@/lib/billing/access";
 import { billingConfig, checkoutConfig } from "@/lib/billing/config";
 import { isFromPaddle } from "@/lib/billing/webhook";
@@ -101,12 +101,25 @@ describe("access", () => {
 
 describe("the daily limit", () => {
   const session = (startedAt: Date) => ({ startedAt: startedAt.toISOString() }) as SessionRecord;
-  const plan = { unlimited: false, plan: "free" as const, until: null, userId: "u", email: "", freeSessions: 2, paymentFailed: false, renewsAt: null, endsAt: null };
+  const plan = { unlimited: false, plan: "free" as const, until: null, userId: "u", email: "", freeSessions: 2, managed: false, paymentFailed: false, renewsAt: null, endsAt: null };
   const yesterday = new Date(Date.now() - DAY);
   beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({ plan }))));
 
   it("counts today only", () => {
     expect(sessionsToday([session(yesterday), session(new Date())])).toBe(1);
+  });
+  it("leaves out the timing test anyone can take", () => {
+    expect(sessionsToday([{ ...session(new Date()), exercise: "tempo-test" }])).toBe(0);
+  });
+  it("tells a signed-out visitor from a failed request", async () => {
+    const answer = async (response: Response) => {
+      vi.stubGlobal("fetch", async () => response);
+      await loadPlan();
+      return usePlan.getState().account;
+    };
+    expect(await answer(new Response(null, { status: 500 }))).toBe("unknown");
+    expect(await answer(new Response(null, { status: 401 }))).toBe("signed-out");
+    expect(await answer(Response.json({ plan }))).toBe("signed-in");
   });
   it("stops practice once used up, and says so", () => {
     useAppStore.setState({ sessions: [session(yesterday), session(new Date())] });

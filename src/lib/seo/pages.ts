@@ -179,7 +179,7 @@ export const PUBLIC_PAGES = [
     path: "/terms",
     name: "Terms",
     title: "Terms of Service",
-    description: "The terms for using RIFFONY, with or without an account, and how paid plans, renewals and refunds work.",
+    description: "The terms for using RIFFONY, with or without an account, and what applies if you buy a paid plan.",
     updated: "2026-12-31",
   },
 ] as const satisfies readonly PublicPage[];

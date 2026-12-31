@@ -42,9 +42,10 @@ export default function PrivacyPage() {
         We also look at how the app is used, such as sign-ups and exercises completed, to improve it.
       </p>
       <p className="mt-3 text-base text-muted">
-        Paid plans are sold by Paddle. We give Paddle your email address and account number when you open the checkout, and
-        you enter your payment details with Paddle, so we never see them. Paddle tells us which plan you have, whether it is
-        paid and when it renews, and we keep that with your account. The pricing page loads prices from Paddle. See{" "}
+        If you buy a paid plan, Paddle sells it to you. We give Paddle your email address and account number when you open
+        the checkout, and you enter your payment details with Paddle, so we never see them. Paddle tells us which plan you
+        have, whether it is paid and when it renews, and we keep that with your account. While paid plans are on sale, the
+        pricing page loads prices from Paddle. See{" "}
         <a href="https://www.paddle.com/legal/privacy" className="text-fg underline underline-offset-2">
           Paddle’s privacy policy
         </a>

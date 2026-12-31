@@ -21,7 +21,7 @@ export const BILLING = {
     name: "Free",
     description: "For a short practice every day.",
     features: [
-      `${FREE_SESSIONS_PER_DAY} sessions a day, in any skill`,
+      `${FREE_SESSIONS_PER_DAY} sessions a day across all skills`,
       "Tuner, songs and the daily puzzle without a limit",
       "Scores, streaks and full history",
       "No card needed",
