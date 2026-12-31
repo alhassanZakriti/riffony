@@ -100,18 +100,47 @@ CREATE TABLE IF NOT EXISTS song_requests (
 CREATE INDEX IF NOT EXISTS song_requests_times_idx ON song_requests (times DESC, last_asked DESC);
 
 -- Paid plans, as Paddle last described them. Written only by its signed messages. Cards never reach us.
+-- This whole part is safe to run again, on a database with or without an earlier version of it.
+CREATE TABLE IF NOT EXISTS customers (
+  customer_id TEXT PRIMARY KEY,
+  -- Empty until Paddle's message about the customer comes, which can be after the one about their plan.
+  email TEXT,
+  -- When Paddle's last message about them happened.
+  occurred_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS subscriptions (
   subscription_id TEXT PRIMARY KEY,
   -- Empty if a plan was started outside the app, where Paddle can't tell us whose it is.
   user_id TEXT,
   customer_id TEXT NOT NULL,
   price_id TEXT NOT NULL,
+  product_id TEXT,
   status TEXT NOT NULL,
   period_ends_at TIMESTAMPTZ,
-  ends_at TIMESTAMPTZ,
+  -- "cancel", "pause" or "resume", and the day it happens. Access only changes once the status does.
+  scheduled_change_action TEXT,
+  scheduled_change_at TIMESTAMPTZ,
   occurred_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- For databases that have the first version of this table.
+ALTER TABLE subscriptions
+  ADD COLUMN IF NOT EXISTS product_id TEXT,
+  ADD COLUMN IF NOT EXISTS scheduled_change_action TEXT,
+  ADD COLUMN IF NOT EXISTS scheduled_change_at TIMESTAMPTZ;
+
+INSERT INTO customers (customer_id) SELECT DISTINCT customer_id FROM subscriptions ON CONFLICT (customer_id) DO NOTHING;
+
+DO $$ BEGIN
+  ALTER TABLE subscriptions ADD CONSTRAINT subscriptions_customer_id_fkey
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 CREATE INDEX IF NOT EXISTS subscriptions_user_id_idx ON subscriptions (user_id);
+CREATE INDEX IF NOT EXISTS subscriptions_customer_id_idx ON subscriptions (customer_id);

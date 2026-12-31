@@ -11,7 +11,7 @@ export interface Subscription {
   status: string;
   /** When the paid period ends, or renews. */
   periodEndsAt: string | null;
-  /** Set once it is due to be cancelled. */
+  /** The day it is due to be cancelled or paused. It keeps working until then. */
   endsAt: string | null;
 }
 
@@ -23,7 +23,11 @@ export interface Access {
   until: string | null;
 }
 
-/** Paddle keeps retrying a failed payment while past due, and cancels the plan itself if that never works. */
+/**
+ * Whether a plan gives access right now. Only its status counts: one due to be cancelled or paused is still active until
+ * the day comes. Paddle keeps retrying a failed payment while past due, and cancels the plan itself if that never works.
+ * Paused and canceled plans give nothing.
+ */
 const PAID = ["active", "trialing", "past_due"];
 export const isPaid = (subscription: Subscription | null) => PAID.includes(subscription?.status ?? "");
 

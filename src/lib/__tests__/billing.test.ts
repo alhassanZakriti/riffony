@@ -4,24 +4,41 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 });
-const db = vi.hoisted(() => ({ saved: [] as unknown[], fail: false }));
-vi.mock("@/lib/db/billing", () => ({
-  saveSubscription: async (event: unknown) => {
-    if (db.fail) throw new Error("down");
-    db.saved.push(event);
-  },
+const db = vi.hoisted(() => ({
+  saved: [] as [string, unknown][],
+  fail: false,
+  plan: null as { id: string; customerId: string } | null,
+  lookedUp: [] as string[],
 }));
-
+vi.mock("@/lib/db/billing", () => {
+  const save = (kind: string) => async (row: unknown) => {
+    if (db.fail) throw new Error("down");
+    db.saved.push([kind, row]);
+  };
+  return {
+    saveSubscription: save("subscription"),
+    saveCustomer: save("customer"),
+    ensureCustomer: save("payer"),
+    loadSubscription: async (userId: string) => {
+      db.lookedUp.push(userId);
+      return db.plan;
+    },
+  };
+});
+const auth = vi.hoisted(() => ({ userId: null as string | null }));
+vi.mock("@/lib/auth/server", () => ({
+  auth: { getSession: async () => ({ data: auth.userId ? { user: { id: auth.userId } } : null }) },
+}));
 const sdk = vi.hoisted(() => ({ initialize: vi.fn() }));
 vi.mock("@paddle/paddle-js", () => ({ initializePaddle: sdk.initialize }));
 
+import { POST as openPortal } from "@/app/api/billing/portal/route";
 import { POST } from "@/app/api/paddle/webhook/route";
 import { loadPrices, openCheckout } from "@/features/billing/checkout";
 import { loadPlan, mayPractice, usePlan } from "@/features/billing/plan-store";
 import { accessFor, sessionsToday } from "@/lib/billing/access";
 import { billingConfig, checkoutConfig } from "@/lib/billing/config";
 import { visitorCountry } from "@/lib/billing/country";
-import { isFromPaddle } from "@/lib/billing/webhook";
 import { tiersFor } from "@/lib/product/tiers";
 import { useAppStore } from "@/lib/store";
 import type { SessionRecord } from "@/types";
@@ -44,6 +61,7 @@ const sign = (body: string, at = Date.now(), secret = SECRET) => {
 };
 const message = (data: object = {}, type = "subscription.updated") =>
   JSON.stringify({
+    event_id: "evt_1",
     event_type: type,
     occurred_at: "2027-02-03T10:00:00.123456Z",
     data: {
@@ -53,7 +71,21 @@ const message = (data: object = {}, type = "subscription.updated") =>
       custom_data: { userId: "user-1" },
       current_billing_period: { starts_at: "2027-02-03T10:00:00Z", ends_at: "2027-03-03T10:00:00Z" },
       scheduled_change: null,
-      items: [{ price: { id: "pri_month" }, quantity: 1 }],
+      billing_cycle: { interval: "month", frequency: 1 },
+      items: [
+        {
+          status: "active",
+          quantity: 1,
+          recurring: true,
+          price: {
+            id: "pri_month",
+            product_id: "pro_1",
+            unit_price: { amount: "499", currency_code: "USD" },
+            unit_price_overrides: [],
+            quantity: { minimum: 1, maximum: 1 },
+          },
+        },
+      ],
       ...data,
     },
   });
@@ -63,6 +95,9 @@ const send = (body: string, signature: string | null = sign(body)) =>
 beforeEach(() => {
   db.saved = [];
   db.fail = false;
+  db.plan = null;
+  db.lookedUp = [];
+  auth.userId = null;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -208,40 +243,110 @@ describe("the daily limit", () => {
 });
 
 describe("messages from Paddle", () => {
-  it("must be signed, recent and unchanged", () => {
-    const now = Date.now();
-    expect(isFromPaddle("{}", sign("{}", now), SECRET, now)).toBe(true);
-    expect(isFromPaddle("{} ", sign("{}", now), SECRET, now)).toBe(false);
-    expect(isFromPaddle("{}", sign("{}", now, "other"), SECRET, now)).toBe(false);
-    expect(isFromPaddle("{}", sign("{}", now - 6 * 60_000), SECRET, now)).toBe(false);
-    for (const header of [null, "", "ts=1", "h1=00", `ts=${Math.floor(now / 1000)};h1=zz`]) expect(isFromPaddle("{}", header, SECRET, now)).toBe(false);
-    // While a secret is replaced, either signature will do.
-    const [ts, h1] = sign("{}", now).split(";");
-    expect(isFromPaddle("{}", `${ts};h1=${"0".repeat(64)};${h1}`, SECRET, now)).toBe(true);
-  });
-
-  it("save the plan of the account that paid", async () => {
+  it("must be signed, recent and unchanged", async () => {
     setUp();
-    expect((await send(message({ scheduled_change: { action: "cancel", effective_at: "2027-03-03T10:00:00Z" } }))).status).toBe(200);
-    expect(db.saved).toEqual([
-      {
-        subscriptionId: "sub_1", userId: "user-1", customerId: "ctm_1", priceId: "pri_month", status: "active",
-        periodEndsAt: "2027-03-03T10:00:00Z", endsAt: "2027-03-03T10:00:00Z", occurredAt: "2027-02-03T10:00:00.123456Z",
-      },
-    ]);
+    const body = message();
+    const now = Date.now();
+    const bad = [
+      null, "", "ts=1", "h1=00", `ts=${Math.floor(now / 1000)};h1=zz`,
+      sign(`${body} `, now), sign(body, now, "other"), sign(body, now, "key"), sign(body, now - 6 * 60_000),
+    ];
+    for (const signature of bad) expect((await send(body, signature)).status, String(signature)).toBe(401);
+    expect(db.saved).toEqual([]);
+
+    // While a secret is replaced, either signature will do, in either order.
+    const [ts, h1] = sign(body).split(";");
+    const other = `h1=${"0".repeat(64)}`;
+    expect((await send(body, `${ts};${other};${h1}`)).status).toBe(200);
+    expect((await send(body, `${ts};${h1};${other}`)).status).toBe(200);
   });
 
-  it("change nothing when unsigned, about something else, or before set-up", async () => {
+  it("save the plan of the account that paid, with what is due to change", async () => {
+    setUp();
+    for (const type of ["subscription.created", "subscription.updated", "subscription.canceled"]) {
+      db.saved = [];
+      const body = message({ scheduled_change: { action: "cancel", effective_at: "2027-03-03T10:00:00Z", resume_at: null } }, type);
+      expect((await send(body)).status).toBe(200);
+      expect(db.saved).toEqual([
+        ["subscription", {
+          subscriptionId: "sub_1", userId: "user-1", customerId: "ctm_1", priceId: "pri_month", productId: "pro_1", status: "active",
+          periodEndsAt: "2027-03-03T10:00:00Z", scheduledChangeAction: "cancel", scheduledChangeAt: "2027-03-03T10:00:00Z",
+          occurredAt: "2027-02-03T10:00:00.123456Z",
+        }],
+      ]);
+    }
+  });
+
+  it("save who the customer is", async () => {
+    setUp();
+    for (const type of ["customer.created", "customer.updated"])
+      expect((await send(message({ id: "ctm_1", email: "a@example.com" }, type))).status).toBe(200);
+    expect(db.saved).toEqual(
+      Array(2).fill(["customer", { customerId: "ctm_1", email: "a@example.com", occurredAt: "2027-02-03T10:00:00.123456Z" }]),
+    );
+  });
+
+  it("note who paid, without giving access for the payment itself", async () => {
+    setUp();
+    expect((await send(message({ id: "txn_1", items: [], payments: [] }, "transaction.completed"))).status).toBe(200);
+    expect(db.saved).toEqual([["payer", "ctm_1"]]);
+  });
+
+  it("change nothing when about something else, or before set-up", async () => {
     expect((await send(message())).status).toBe(503);
     setUp();
-    expect((await send(message(), null)).status).toBe(401);
-    expect((await send(message({}, "transaction.completed"))).status).toBe(200);
+    expect((await send(message({}, "something.new"))).status).toBe(200);
     expect(db.saved).toEqual([]);
   });
 
-  it("are asked for again when saving fails", async () => {
+  it("are asked for again when they can't be read or saved", async () => {
     setUp();
+    expect((await send(message({ items: [] }))).status).toBe(500);
     db.fail = true;
     expect((await send(message())).status).toBe(500);
+  });
+});
+
+describe("the page for managing a plan", () => {
+  const paddleSays = (status: number, body: object) => {
+    const request = vi.fn<(url: unknown, init?: RequestInit) => Promise<Response>>(async () => Response.json(body, { status }));
+    vi.stubGlobal("fetch", request);
+    return request;
+  };
+
+  it("needs an account, and asks nothing of anyone before that", async () => {
+    setUp();
+    const request = paddleSays(200, {});
+    expect((await openPortal()).status).toBe(401);
+    expect(db.lookedUp).toEqual([]);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("needs a plan", async () => {
+    setUp();
+    auth.userId = "user-1";
+    expect((await openPortal()).status).toBe(404);
+  });
+
+  it("opens for the signed-in account's own customer", async () => {
+    setUp();
+    auth.userId = "user-1";
+    db.plan = { id: "sub_1", customerId: "ctm_1" };
+    const request = paddleSays(201, {
+      data: { id: "cpls_1", customer_id: "ctm_1", urls: { general: { overview: "https://portal.example/1" }, subscriptions: [] }, created_at: "2027-02-03T10:00:00Z" },
+    });
+    const response = await openPortal();
+    expect(await response.json()).toEqual({ url: "https://portal.example/1" });
+    expect(db.lookedUp).toEqual(["user-1"]);
+    expect(String(request.mock.calls[0][0])).toBe("https://sandbox-api.paddle.com/customers/ctm_1/portal-sessions");
+    expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual({ subscription_ids: ["sub_1"] });
+  });
+
+  it("says so when Paddle can't be reached", async () => {
+    setUp();
+    auth.userId = "user-1";
+    db.plan = { id: "sub_1", customerId: "ctm_1" };
+    paddleSays(403, { error: { type: "request_error", code: "forbidden", detail: "No", documentation_url: "" }, meta: { request_id: "1" } });
+    expect((await openPortal()).status).toBe(502);
   });
 });

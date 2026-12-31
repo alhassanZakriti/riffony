@@ -12,7 +12,15 @@ The numbers are `FREE_SESSIONS_PER_DAY` and `EARLY_ACCOUNT_DAYS` in `src/lib/bil
 
 ## 1. Database
 
-Run the `subscriptions` part at the end of `src/lib/db/schema.sql` in the Neon SQL editor, on each database that needs it.
+Run the paid plans part at the end of `src/lib/db/schema.sql` (from "Paid plans, as Paddle last described them") in the Neon
+SQL editor, on each database that needs it. It is safe to run again, and brings an earlier `subscriptions` table up to date.
+
+- `customers` has each Paddle customer and their email.
+- `subscriptions` has each plan as Paddle last described it, and whose account it is.
+
+Only Paddle's signed messages write to them. A plan gives access while its status is `active`, `trialing` or `past_due`. One
+due to be cancelled or paused keeps working until its status changes. `paused` and `canceled` give nothing. The rule is
+`isPaid` in `src/lib/billing/access.ts`.
 
 ## 2. Paddle
 
@@ -30,8 +38,9 @@ have separate values.
    | Advanced | $6.99 | $69.99 | Made, as "Riffony Advanced" |
 
 2. **Developer tools → Authentication:** make a client-side token, and an API key that may write customer portal sessions.
-3. **Developer tools → Notifications:** add a webhook to `https://<site>/api/paddle/webhook` with every `subscription.*` event.
-   Its secret key is the webhook secret.
+3. **Events → Notifications:** add a webhook to `https://<site>/api/paddle/webhook` with `subscription.created`,
+   `subscription.updated`, `subscription.canceled`, `customer.created`, `customer.updated` and `transaction.completed`.
+   Its secret key is the webhook secret, which is not the API key. Never delete it: without it, nobody who pays gets a plan.
 4. **Checkout → Checkout settings:** set the default payment link to `https://<site>/pricing`.
 5. **Local currencies:** Paddle shows USD everywhere until currency conversion is turned on, or a price gets its own amount
    for a country. The page needs no change either way.
