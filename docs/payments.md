@@ -19,7 +19,7 @@ Do this first in a Paddle **sandbox** account (test cards, no real money), then 
 have separate values.
 
 1. **Catalog → Products:** make a product, "Riffony Unlimited", with two recurring prices in USD: **$4.99** monthly and
-   **$39.99** yearly. The same amounts are in `src/lib/product/billing.ts`, so change both together.
+   **$49.99** yearly. The same amounts are in `src/lib/product/billing.ts`, so change both together.
 2. **Developer tools → Authentication:** make a client-side token, and an API key that may write customer portal sessions.
 3. **Developer tools → Notifications:** add a webhook to `https://<site>/api/paddle/webhook` with every `subscription.*` event.
    Its secret key is the webhook secret.
