@@ -182,6 +182,13 @@ export const PUBLIC_PAGES = [
     description: "The terms for using RIFFONY, with or without an account, and what applies if you buy a paid plan.",
     updated: "2026-12-31",
   },
+  {
+    path: "/refund",
+    name: "Refunds",
+    title: "Refund Policy",
+    description: "How to ask for a refund on a paid RIFFONY plan, how long you have, how you are paid back, and how to cancel.",
+    updated: "2026-12-31",
+  },
 ] as const satisfies readonly PublicPage[];
 
 export type PublicPath = (typeof PUBLIC_PAGES)[number]["path"];

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BRAND } from "@/lib/product/brand";
 import { pageMetadata } from "@/lib/seo/pages";
 
@@ -26,7 +27,11 @@ export default function TermsPage() {
         <a href="https://www.paddle.com/legal/refund-policy" className="text-fg underline underline-offset-2">
           refund policy
         </a>{" "}
-        apply to your purchase.
+        apply to your purchase. Our{" "}
+        <Link href="/refund" className="text-fg underline underline-offset-2">
+          Refund Policy
+        </Link>{" "}
+        explains how to ask for a refund.
       </p>
       <p className="mt-3 text-base text-muted">
         A paid plan renews every month or every year, whichever you chose, at the price shown when you bought it, until you
