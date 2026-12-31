@@ -1,10 +1,25 @@
+import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { BILLING, formatMoney } from "@/lib/product/billing";
+import { PlanCheckout } from "@/features/billing/plan-checkout";
+import { EARLY_ACCOUNT_DAYS } from "@/lib/billing/access";
+import { checkoutConfig } from "@/lib/billing/config";
+import { formatDay } from "@/lib/billing/format";
+import { BILLING } from "@/lib/product/billing";
 import { cn } from "@/lib/utils";
 
-export function PricingSection({ id = "pricing", as: Heading = "h2" }: { id?: string; as?: "h1" | "h2" }) {
-  if (!BILLING.enabled || BILLING.plans.length === 0) {
+/** `checkout` adds prices and payment, which load Paddle's script. Elsewhere the panel links to the pricing page. */
+export function PricingSection({
+  id = "pricing",
+  as: Heading = "h2",
+  checkout = false,
+}: {
+  id?: string;
+  as?: "h1" | "h2";
+  checkout?: boolean;
+}) {
+  const config = checkoutConfig();
+  if (!config) {
     return (
       <section id={id} className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-20 sm:px-6 sm:pb-28">
         <div className="reveal grid gap-8 rounded-2xl bg-brand p-6 text-brand-fg sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
@@ -26,7 +41,7 @@ export function PricingSection({ id = "pricing", as: Heading = "h2" }: { id?: st
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-sm">{BILLING.trial.afterTrial}</p>
+            <p className="mt-5 text-sm">{BILLING.earlyAccess.afterwards}</p>
           </div>
         </div>
       </section>
@@ -36,37 +51,57 @@ export function PricingSection({ id = "pricing", as: Heading = "h2" }: { id?: st
   return (
     <section id={id} className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-20 sm:px-6 sm:pb-28">
       <Heading className="heading-caps text-3xl sm:text-4xl">Pricing</Heading>
-      <div className="mt-8 grid gap-4 lg:grid-cols-3">
-        {BILLING.plans.map((plan) => (
-          <div
-            key={plan.id}
-            className={cn("flex flex-col rounded-2xl p-6",
-              plan.highlighted ? "bg-brand text-brand-fg" : "bg-surface ring-1 ring-line ring-inset",
-            )}
-          >
-            <h3 className="font-display text-xl font-semibold">{plan.name}</h3>
-            <p className="mt-1 text-sm">{plan.description}</p>
-            <p className="mt-4 font-display text-3xl font-semibold tabular">
-              {plan.monthlyPriceCents == null ? "Custom" : formatMoney(plan.monthlyPriceCents, plan.currency)}
-              {plan.monthlyPriceCents != null && <span className="ml-1 text-sm font-normal">a month</span>}
-            </p>
-            {plan.yearlyPriceCents != null && (
-              <p className="text-sm">or {formatMoney(plan.yearlyPriceCents, plan.currency)} a year</p>
-            )}
-            <ul className="mt-5 mb-6 space-y-2">
-              {plan.features.map((f) => (
-                <li key={f.label} className="flex gap-2 text-sm">
-                  <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  {f.label}
-                </li>
-              ))}
-            </ul>
-            <ButtonLink href={plan.href} variant={plan.highlighted ? "inverse" : "secondary"} className="mt-auto w-full">
-              {plan.ctaLabel}
+      <div className="mt-8 grid gap-4 lg:grid-cols-2">
+        <Plan plan={BILLING.free}>
+          <ButtonLink href={BILLING.earlyAccess.href} size="lg" className="mt-auto w-full">
+            {BILLING.earlyAccess.ctaLabel}
+          </ButtonLink>
+        </Plan>
+        <Plan plan={BILLING.paid} highlighted>
+          {checkout ? (
+            <PlanCheckout config={config} />
+          ) : (
+            <ButtonLink href="/pricing" variant="inverse" size="lg" className="mt-auto w-full">
+              See prices
             </ButtonLink>
-          </div>
-        ))}
+          )}
+        </Plan>
       </div>
+      <p className="mt-5 text-sm text-muted">
+        Paid plans renew until you cancel. Payments are handled by Paddle. Accounts made before {formatDay(config.startsAt)}{" "}
+        keep everything for free for {EARLY_ACCOUNT_DAYS} days from that date.
+      </p>
     </section>
+  );
+}
+
+function Plan({
+  plan,
+  highlighted = false,
+  children,
+}: {
+  plan: { name: string; description: string; features: readonly string[] };
+  highlighted?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col rounded-2xl p-6",
+        highlighted ? "bg-brand text-brand-fg" : "bg-surface ring-1 ring-line ring-inset",
+      )}
+    >
+      <h3 className="font-display text-xl font-semibold">{plan.name}</h3>
+      <p className="mt-1 text-sm">{plan.description}</p>
+      <ul className="mt-5 mb-6 space-y-2">
+        {plan.features.map((feature) => (
+          <li key={feature} className="flex gap-2 text-sm">
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {feature}
+          </li>
+        ))}
+      </ul>
+      {children}
+    </div>
   );
 }

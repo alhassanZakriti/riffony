@@ -1,46 +1,8 @@
-/**
- * Billing & trial configuration.
- * Plans are empty until a payment provider is wired — do not invent prices in the UI.
- */
-export interface PlanFeature {
-  label: string;
-  included: boolean;
-}
+import { FREE_SESSIONS_PER_DAY } from "@/lib/billing/access";
 
-export interface SubscriptionPlan {
-  id: string;
-  name: string;
-  description: string;
-  /** Monthly price in minor currency units (cents). Null = contact / free. */
-  monthlyPriceCents: number | null;
-  /** Yearly price in minor currency units. Null if yearly not offered. */
-  yearlyPriceCents: number | null;
-  currency: "USD" | "EUR";
-  trialDays: number | null;
-  features: PlanFeature[];
-  ctaLabel: string;
-  /** Where the plan CTA should send the user. */
-  href: string;
-  highlighted?: boolean;
-}
-
+/** What the pricing section says. */
 export const BILLING = {
-  /** Flip when Stripe (or similar) is connected. */
-  enabled: false,
-  currency: "USD" as const,
-  trial: {
-    enabled: true,
-    /** Null = open-ended local access while billing is disabled. */
-    days: null as number | null,
-    requiresPaymentMethod: false,
-    accessSummary: "Tempo, fingers, notes, fretboard and voice, at every level.",
-    afterTrial: "If paid plans arrive later, joining one will be your choice.",
-  },
-  plans: [] as SubscriptionPlan[],
-  /**
-   * Shown when `plans` is empty / billing disabled.
-   * Keep honest — no fabricated dollar amounts.
-   */
+  /** Shown until paid plans are set up. */
   earlyAccess: {
     title: "Free while in early access",
     description:
@@ -53,11 +15,23 @@ export const BILLING = {
       "Scores, streaks and full history",
       "No card needed",
     ],
+    afterwards: "If paid plans arrive later, joining one will be your choice.",
+  },
+  free: {
+    name: "Free",
+    description: "For a short practice every day.",
+    features: [
+      `${FREE_SESSIONS_PER_DAY} sessions a day, in any skill`,
+      "Tuner, songs and the daily puzzle without a limit",
+      "Scores, streaks and full history",
+      "No card needed",
+    ],
+  },
+  paid: {
+    name: "Unlimited",
+    /** Shown until Paddle answers with the price in the visitor's currency. Keep the same as the prices in Paddle. */
+    prices: { monthly: "$4.99", yearly: "$39.99" },
+    description: "For practicing as long as you like.",
+    features: ["As many sessions as you want", "Everything in Free", "Cancel any time from your settings"],
   },
 } as const;
-
-export function formatMoney(cents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(
-    cents / 100,
-  );
-}

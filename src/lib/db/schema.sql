@@ -98,3 +98,20 @@ CREATE TABLE IF NOT EXISTS song_requests (
 );
 
 CREATE INDEX IF NOT EXISTS song_requests_times_idx ON song_requests (times DESC, last_asked DESC);
+
+-- Paid plans, as Paddle last described them. Written only by its signed messages. Cards never reach us.
+CREATE TABLE IF NOT EXISTS subscriptions (
+  subscription_id TEXT PRIMARY KEY,
+  -- Empty if a plan was started outside the app, where Paddle can't tell us whose it is.
+  user_id TEXT,
+  customer_id TEXT NOT NULL,
+  price_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  period_ends_at TIMESTAMPTZ,
+  ends_at TIMESTAMPTZ,
+  occurred_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS subscriptions_user_id_idx ON subscriptions (user_id);

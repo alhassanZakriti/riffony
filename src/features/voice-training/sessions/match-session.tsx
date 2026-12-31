@@ -16,6 +16,7 @@ import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { TIER_NAMES } from "@/features/gamification/tiers";
 import { formatMs, mean, pick } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import { PitchMeter } from "../components/pitch-meter";
 import { recordVoiceSession } from "../progression";
 import { evaluateSungPitch, feedbackForCents, scoreVoiceMatch, type VoiceTrial } from "../scoring";
@@ -183,6 +184,7 @@ export function MatchSession({ tier, onExit }: { tier: Tier; onExit: () => void 
   }, [engine.frame, listening]);
 
   const begin = async () => {
+    if (!mayPractice()) return;
     const ok = await engine.start();
     if (!ok) return;
     trials.current = [];

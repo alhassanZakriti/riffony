@@ -9,7 +9,7 @@ const LOGIN = "/login";
 const guard = auth.middleware({
   loginUrl: LOGIN,
   // Any other API needs an account.
-  publicRoutes: ["/api/daily-puzzle", "/api/visits", "/api/funnel", "/api/songs"],
+  publicRoutes: ["/api/daily-puzzle", "/api/visits", "/api/funnel", "/api/songs", "/api/paddle"],
 });
 
 export default async function proxy(request: NextRequest) {

@@ -29,4 +29,4 @@ Open [http://localhost:3000](http://localhost:3000).
 - Zustand (local + cloud progress sync)
 - Web Audio pitch detection
 
-See `.env.example` for required environment variables.
+See `.env.example` for required environment variables, and `docs/payments.md` to switch on paid plans.

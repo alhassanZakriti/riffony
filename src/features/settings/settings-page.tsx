@@ -11,6 +11,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { signOutAction } from "@/features/auth/actions";
 import { authClient } from "@/lib/auth/client";
+import { PlanCard } from "@/features/billing/plan-card";
 import { ALL_FINGERS, fingerDisplay } from "@/features/finger-training/fingers";
 import { INSTRUMENTS } from "@/lib/audio/instruments";
 import { MAX_LATENCY_MS } from "@/lib/audio/latency";
@@ -145,6 +146,8 @@ export function SettingsPage({ footer }: { footer?: ReactNode }) {
             )}
           </CardBody>
         </Card>
+
+        <PlanCard />
 
         <Card>
           <CardHeader title={<Caps>Sound</Caps>} />

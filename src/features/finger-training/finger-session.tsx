@@ -25,6 +25,7 @@ import { EXERCISE_LABEL } from "@/features/gamification/stats";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
 import { cn, formatMs, mean, pick } from "@/lib/utils";
 import type { FingerId, Hand, Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import {
   ALL_FINGERS,
   FINGER_MODE_LABEL,
@@ -202,6 +203,7 @@ export function FingerSession() {
   }, [finish, individual, mode, settings.feedbackSounds, settings.masterVolume, tier, totalTrials]);
 
   const begin = async () => {
+    if (!mayPractice()) return;
     if (settings.feedbackSounds) await resumeAudio();
     trialsRef.current = [];
     falseStartsRef.current = 0;

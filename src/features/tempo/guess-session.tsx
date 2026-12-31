@@ -21,6 +21,7 @@ import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
 import { pick, round } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import { GUESS_PATTERN_LABEL, TEMPO_TIERS, type GuessPatternId } from "./config";
 import { expandPattern } from "./patterns";
 
@@ -95,6 +96,7 @@ export function GuessTempoSession({ header }: { header?: ReactNode }) {
   };
 
   const begin = () => {
+    if (!mayPractice()) return;
     roundsRef.current = [];
     setRoundIndex(0);
     setOutcome(null);

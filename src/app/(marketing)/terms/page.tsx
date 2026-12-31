@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/product/brand";
 import { pageMetadata } from "@/lib/seo/pages";
 
 export const metadata = pageMetadata("/terms");
@@ -16,7 +17,27 @@ export default function TermsPage() {
         systems for unfair advantage in any future competitive features.
       </p>
       <p className="mt-3 text-base text-muted">
-        These terms will expand when paid plans launch.
+        If you buy a paid plan, the seller is Paddle.com, our reseller and merchant of record. Paddle takes the payment, adds
+        any tax, sends your receipt and handles refunds. Its{" "}
+        <a href="https://www.paddle.com/legal/checkout-buyer-terms" className="text-fg underline underline-offset-2">
+          buyer terms
+        </a>{" "}
+        and{" "}
+        <a href="https://www.paddle.com/legal/refund-policy" className="text-fg underline underline-offset-2">
+          refund policy
+        </a>{" "}
+        apply to your purchase.
+      </p>
+      <p className="mt-3 text-base text-muted">
+        A paid plan renews every month or every year, whichever you chose, at the price shown when you bought it, until you
+        cancel. You can cancel at any time from Settings. You then keep the plan until the end of the time you paid for.
+      </p>
+      <p className="mt-3 text-base text-muted">
+        For help with a payment, email{" "}
+        <a href={`mailto:${BRAND.contactEmail}`} className="text-fg underline underline-offset-2">
+          {BRAND.contactEmail}
+        </a>
+        .
       </p>
     </article>
   );

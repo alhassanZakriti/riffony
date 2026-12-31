@@ -29,6 +29,7 @@ import { useKeyPress } from "@/hooks/keyboard/use-key-press";
 import { bestScoreForTier, highestUnlockedTier, TIER_NAMES, tierProgress } from "@/features/gamification/tiers";
 import { cn, formatClock } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import {
   SUBDIVISION_LABEL,
   TEMPO_TIERS,
@@ -206,6 +207,7 @@ export function MaintainTempoSession({ header }: { header?: ReactNode }) {
   );
 
   const start = async () => {
+    if (!mayPractice()) return;
     await resumeAudio();
     const c = TEMPO_TIERS[tier];
     const length = SESSION_LENGTHS[settings.sessionLength];

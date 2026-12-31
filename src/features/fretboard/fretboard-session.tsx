@@ -21,6 +21,7 @@ import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { cn, formatClock, mean } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import { GuitarFretboard, highlightsFromPositions, type FretHighlight } from "./components/guitar-fretboard";
 import { FretboardHeatmap } from "./components/fretboard-heatmap";
 import {
@@ -321,6 +322,7 @@ export function FretboardSession({
   };
 
   const begin = async () => {
+    if (!trial && !mayPractice()) return;
     if (settings.feedbackSounds) await resumeAudio();
     trialsRef.current = [];
     recentKeys.current = [];

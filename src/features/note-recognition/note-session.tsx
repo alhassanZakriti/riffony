@@ -28,6 +28,7 @@ import { resolveOpenMidi, STRING_LABELS } from "@/features/fretboard/engine/tuni
 import type { GuitarString } from "@/features/fretboard/types";
 import { cn, formatMs, mean, pick } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import { CalibrationPanel } from "./calibration";
 import { midisForTier, NOTE_TIERS } from "./config";
 import {
@@ -333,6 +334,7 @@ export function NoteSession() {
   };
 
   const begin = async () => {
+    if (!mayPractice()) return;
     const ok = await startEngine();
     if (!ok) return;
     trialsRef.current = [];

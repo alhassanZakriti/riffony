@@ -79,7 +79,7 @@ export const tempoGuide: SkillGuide = {
     },
     {
       q: "Do I need an account for Tempo?",
-      a: "Not for the timing test at the top of this page. To guess tempos and train at other speeds you need a free account, which saves your scores, streaks, and history across devices. No card is needed during early access.",
+      a: "Not for the timing test at the top of this page. To guess tempos and train at other speeds you need a free account, which saves your scores, streaks, and history across devices. No card is needed.",
     },
   ],
   related: [

@@ -59,7 +59,7 @@ export const timingGuide: GuideContent = {
     },
     {
       q: "Is Riffony free?",
-      a: "It’s free during early access, with no card. If paid plans arrive later, joining one will be your choice.",
+      a: "It’s free to start, with no card. Paying is always your choice.",
     },
   ],
   related: [

@@ -16,6 +16,7 @@ import { useFocusMode } from "@/hooks/training/use-focus-mode";
 import { TIER_NAMES } from "@/features/gamification/tiers";
 import { cn, mean, pick } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import { PitchMeter } from "../components/pitch-meter";
 import { recordVoiceSession } from "../progression";
 import { evaluateSungPitch, scoreStability, scoreVoiceMatch, type VoiceTrial } from "../scoring";
@@ -436,6 +437,7 @@ export function GuidedVoiceSession({
   };
 
   const begin = async () => {
+    if (!mayPractice()) return;
     const ok = await engine.start();
     if (!ok) return;
     trials.current = [];

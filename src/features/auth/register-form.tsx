@@ -32,7 +32,7 @@ export function RegisterForm({
         <h1 className="font-display text-2xl font-semibold">
           Create your free account
         </h1>
-        <p className="mt-2 text-base text-muted">Free in early access. No card needed.</p>
+        <p className="mt-2 text-base text-muted">Free to start. No card needed.</p>
       </div>
 
       {googleEnabled && (

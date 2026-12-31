@@ -6,7 +6,7 @@ export const metadata = pageMetadata("/pricing");
 export default function PricingPage() {
   return (
     <div className="pt-10 sm:pt-16">
-      <PricingSection id="plans" as="h1" />
+      <PricingSection id="plans" as="h1" checkout />
     </div>
   );
 }

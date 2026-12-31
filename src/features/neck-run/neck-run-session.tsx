@@ -23,6 +23,7 @@ import { useAppStore, type RecordOutcome } from "@/lib/store";
 import { SESSION_LENGTHS } from "@/lib/store/defaults";
 import { clamp, cn, mean } from "@/lib/utils";
 import type { Tier } from "@/types";
+import { mayPractice } from "@/features/billing/plan-store";
 import {
   applyRun,
   buildCourse,
@@ -157,6 +158,7 @@ export function NeckRunSession() {
   }, [bestPoints, cfg.bpm, clock, course.length, flight, recordSession, setLastTier, tier, topBpm]);
 
   const start = async () => {
+    if (!mayPractice()) return;
     await resumeAudio();
     const gates = buildCourse({
       tier,

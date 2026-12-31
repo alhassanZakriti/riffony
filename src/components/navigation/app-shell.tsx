@@ -1,5 +1,6 @@
 "use client";
 
+import { LimitDialog } from "@/features/billing/limit-dialog";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { MobileBottomNav, MobileTopBar } from "./mobile-nav";
@@ -28,6 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         {!focusMode && <MobileBottomNav />}
       </div>
+      <LimitDialog />
     </div>
   );
 }

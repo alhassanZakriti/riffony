@@ -48,7 +48,7 @@ export const PUBLIC_PAGES = [
     name: "Tempo",
     title: "Guess the BPM Game for Guitar Players",
     description:
-      "Hear a beat and name its BPM, then keep the pulse going after the click stops. Short tempo training for guitar players, free during early access.",
+      "Hear a beat and name its BPM, then keep the pulse going after the click stops. Short tempo training for guitar players, free to start.",
     social: {
       title: "How fast is this beat? Guess the BPM",
       description: "Hear a beat, name the BPM, then see the answer. After that, try holding the tempo when the click goes quiet.",
@@ -63,7 +63,7 @@ export const PUBLIC_PAGES = [
       "See or hear a note, then play it on your own guitar. Answer first, then check yourself. Runs in your browser with a free account.",
     social: {
       title: "See it. Hear it. Play it on your guitar.",
-      description: "Riffony gives you a note. You find it on your own instrument, then see if you got it. Free during early access.",
+      description: "Riffony gives you a note. You find it on your own instrument, then see if you got it. Free to start.",
     },
     updated: "2026-12-27",
   },
@@ -75,7 +75,7 @@ export const PUBLIC_PAGES = [
       "A cue calls for one finger and you react with the right one, on either hand. A quick finger game for guitar players, in your browser.",
     social: {
       title: "Right finger, right now. Can you do it?",
-      description: "Riffony calls a finger. You react with the right one, on either hand. Free during early access.",
+      description: "Riffony calls a finger. You react with the right one, on either hand. Free to start.",
     },
     updated: "2026-12-27",
   },
@@ -87,7 +87,7 @@ export const PUBLIC_PAGES = [
       "Sing a pitch and see how close you land, measured in cents. A singing pitch accuracy test for guitar players, right in your browser.",
     social: {
       title: "Sing the note. See how close you land.",
-      description: "You get a pitch. You sing it. Riffony shows how close you were, in cents. Free during early access.",
+      description: "You get a pitch. You sing it. Riffony shows how close you were, in cents. Free to start.",
     },
     updated: "2026-12-27",
   },
@@ -99,7 +99,7 @@ export const PUBLIC_PAGES = [
       "Race down a 3D guitar neck. A note is called, and you steer onto the string that has it before the gate arrives. Plays in your browser.",
     social: {
       title: "Neck Run: find the string before the gate",
-      description: "A 3D guitar neck, a note, and a gate coming at you. Steer onto the right string in time. Free during early access.",
+      description: "A 3D guitar neck, a note, and a gate coming at you. Steer onto the right string in time. Free to start.",
     },
     updated: "2026-12-27",
   },
@@ -158,8 +158,8 @@ export const PUBLIC_PAGES = [
     path: "/pricing",
     name: "Pricing",
     title: "Pricing",
-    description: "RIFFONY is free while in early access: all five skills, a new puzzle every day, and no card needed.",
-    updated: "2026-12-27",
+    description: "What you get for free on RIFFONY: all five skills, a new puzzle every day, and no card needed.",
+    updated: "2026-12-31",
   },
   {
     path: "/contact",
@@ -173,14 +173,14 @@ export const PUBLIC_PAGES = [
     name: "Privacy",
     title: "Privacy Policy",
     description: "What RIFFONY saves when you practice, where it is kept, and why your microphone sound never leaves your device.",
-    updated: "2026-12-28",
+    updated: "2026-12-31",
   },
   {
     path: "/terms",
     name: "Terms",
     title: "Terms of Service",
-    description: "The terms for using RIFFONY during early access, with or without an account.",
-    updated: "2026-12-27",
+    description: "The terms for using RIFFONY, with or without an account, and how paid plans, renewals and refunds work.",
+    updated: "2026-12-31",
   },
 ] as const satisfies readonly PublicPage[];
 

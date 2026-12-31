@@ -36,7 +36,7 @@ export const siteData = {
       applicationCategory: "EducationalApplication",
       operatingSystem: "Any",
       browserRequirements: "Requires JavaScript",
-      // The pricing page says the same: free while in early access.
+      // The pricing page says the same: free to start.
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
       publisher: { "@id": organizationId },
     },

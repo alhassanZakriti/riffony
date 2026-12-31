@@ -86,7 +86,7 @@ export const fretboardGuide: SkillGuide = {
     },
     {
       q: "Do I need an account?",
-      a: "Not for the first 5 questions. A free account gives you full sessions and saves your progress. It’s free during early access, with no card.",
+      a: "Not for the first 5 questions. A free account gives you full sessions and saves your progress, with no card.",
     },
   ],
   related: [
