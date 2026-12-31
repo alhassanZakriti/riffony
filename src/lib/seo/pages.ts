@@ -194,7 +194,7 @@ export const PUBLIC_PAGES = [
 export type PublicPath = (typeof PUBLIC_PAGES)[number]["path"];
 
 /** Open to everyone, but of no use in search results. */
-export const UNLISTED_PAGES = ["/login", "/register", "/forgot-password"];
+export const UNLISTED_PAGES = ["/login", "/register", "/forgot-password", "/welcome"];
 
 /** Need an account, together with everything below them. */
 export const PRIVATE_PAGES = ["/app", "/progress", "/settings", "/admin"];

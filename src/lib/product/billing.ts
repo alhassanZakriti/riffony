@@ -28,9 +28,8 @@ export const BILLING = {
     ],
   },
   paid: {
-    name: "Unlimited",
-    /** Shown until Paddle answers with the price in the visitor's currency. Keep the same as the prices in Paddle. */
-    prices: { monthly: "$4.99", yearly: "$49.99" },
+    /** Stands for every paid tier on the homepage. The tiers themselves are in tiers.ts. */
+    name: "Paid plans",
     description: "For practicing as long as you like.",
     features: ["As many sessions as you want", "Everything in Free", "Cancel any time from your settings"],
   },

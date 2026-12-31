@@ -16,24 +16,27 @@ function paddle({ environment, token }: CheckoutConfig): Promise<Paddle> {
     if (!instance) throw new Error("Paddle didn’t load");
     return instance;
   });
-  // A failed load can be tried again.
+  // Starting Paddle can be tried again, though a script that didn't load needs a fresh page.
   loading.catch(() => (loading = null));
   return loading;
 }
 
-/** Prices in the visitor's own currency, tax included. */
-export async function loadPrices(config: CheckoutConfig): Promise<{ monthly: string; yearly: string }> {
+/** Each price ID's total as Paddle writes it, in the visitor's own currency. Without a country, Paddle finds it itself. */
+export async function loadPrices(
+  config: CheckoutConfig,
+  priceIds: string[],
+  country: string | null,
+): Promise<Record<string, string>> {
   const { data } = await (await paddle(config)).PricePreview({
-    items: [config.monthlyPriceId, config.yearlyPriceId].map((priceId) => ({ priceId, quantity: 1 })),
+    items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
+    ...(country && { address: { countryCode: country } }),
   });
-  const priceOf = (id: string) => {
-    const item = data.details.lineItems.find((line) => line.price.id === id);
-    if (!item) throw new Error("A price is missing");
-    return item.formattedTotals.total;
-  };
-  return { monthly: priceOf(config.monthlyPriceId), yearly: priceOf(config.yearlyPriceId) };
+  const totals = Object.fromEntries(data.details.lineItems.map((line) => [line.price.id, line.formattedTotals.total]));
+  if (priceIds.some((id) => !totals[id])) throw new Error("A price is missing");
+  return totals;
 }
 
+/** Paddle sends the buyer to /welcome once paid. `paid` runs just before that. */
 export async function openCheckout(
   config: CheckoutConfig,
   priceId: string,
@@ -49,8 +52,10 @@ export async function openCheckout(
     customData: { userId: account.userId },
     settings: {
       displayMode: "overlay",
+      variant: "one-page",
       theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
       allowLogout: false,
+      successUrl: new URL("/welcome", location.origin).toString(),
     },
   });
 }

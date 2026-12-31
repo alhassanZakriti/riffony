@@ -12,11 +12,17 @@ vi.mock("@/lib/db/billing", () => ({
   },
 }));
 
+const sdk = vi.hoisted(() => ({ initialize: vi.fn() }));
+vi.mock("@paddle/paddle-js", () => ({ initializePaddle: sdk.initialize }));
+
 import { POST } from "@/app/api/paddle/webhook/route";
+import { loadPrices, openCheckout } from "@/features/billing/checkout";
 import { loadPlan, mayPractice, usePlan } from "@/features/billing/plan-store";
 import { accessFor, sessionsToday } from "@/lib/billing/access";
 import { billingConfig, checkoutConfig } from "@/lib/billing/config";
+import { visitorCountry } from "@/lib/billing/country";
 import { isFromPaddle } from "@/lib/billing/webhook";
+import { tiersFor } from "@/lib/product/tiers";
 import { useAppStore } from "@/lib/store";
 import type { SessionRecord } from "@/types";
 
@@ -25,11 +31,10 @@ const START = "2027-02-01T00:00:00.000Z";
 const DAY = 24 * 60 * 60_000;
 
 const setUp = () => {
+  vi.stubEnv("PADDLE_ENVIRONMENT", "sandbox");
   vi.stubEnv("PADDLE_CLIENT_TOKEN", "test_token");
   vi.stubEnv("PADDLE_API_KEY", "key");
   vi.stubEnv("PADDLE_WEBHOOK_SECRET", SECRET);
-  vi.stubEnv("PADDLE_PRICE_MONTHLY", "pri_month");
-  vi.stubEnv("PADDLE_PRICE_YEARLY", "pri_year");
   vi.stubEnv("PAID_PLANS_START", "2027-02-01");
 };
 
@@ -76,7 +81,71 @@ describe("settings", () => {
 
   it("keep the secrets away from the browser", () => {
     setUp();
-    expect(Object.keys(checkoutConfig()!).sort()).toEqual(["environment", "monthlyPriceId", "startsAt", "token", "yearlyPriceId"]);
+    expect(Object.keys(checkoutConfig()!).sort()).toEqual(["environment", "startsAt", "token"]);
+  });
+
+  it("never guess which Paddle account to use", () => {
+    setUp();
+    for (const value of ["", "live", "Production"]) {
+      vi.stubEnv("PADDLE_ENVIRONMENT", value);
+      expect(() => billingConfig()).toThrow("PADDLE_ENVIRONMENT");
+    }
+    // A sandbox token on the live site, and the other way round.
+    vi.stubEnv("PADDLE_ENVIRONMENT", "production");
+    expect(() => billingConfig()).toThrow("live_");
+    vi.stubEnv("PADDLE_CLIENT_TOKEN", "live_token");
+    expect(billingConfig()?.environment).toBe("production");
+  });
+});
+
+describe("the visitor's country", () => {
+  const from = (code?: string) => visitorCountry(new Headers(code === undefined ? {} : { "x-vercel-ip-country": code }));
+  it("is only ever a real country code", () => {
+    expect(from("MA")).toBe("MA");
+    expect(from("de")).toBe("DE");
+    for (const code of [undefined, "", "XX", "T1", "OTHERS"]) expect(from(code)).toBeNull();
+  });
+});
+
+describe("prices and checkout", () => {
+  const paddle = {
+    PricePreview: vi.fn(async ({ items }: { items: { priceId: string }[] }) => ({
+      data: { details: { lineItems: items.map(({ priceId }) => ({ price: { id: priceId }, formattedTotals: { total: `€5,99 ${priceId}` } })) } },
+    })),
+    Checkout: { open: vi.fn() },
+  };
+  const config = { environment: "production" as const, token: "live_token", startsAt: START };
+  beforeEach(() => {
+    vi.stubGlobal("location", { origin: "https://riffony.pro" });
+    vi.stubGlobal("document", { documentElement: { dataset: {} } });
+    sdk.initialize.mockResolvedValue(paddle);
+  });
+
+  it("shows Paddle's own text, for the country when it is known", async () => {
+    expect(await loadPrices(config, ["pri_a"], "DE")).toEqual({ pri_a: "€5,99 pri_a" });
+    expect(paddle.PricePreview).toHaveBeenLastCalledWith({ items: [{ priceId: "pri_a", quantity: 1 }], address: { countryCode: "DE" } });
+    await loadPrices(config, ["pri_a"], null);
+    expect(paddle.PricePreview).toHaveBeenLastCalledWith({ items: [{ priceId: "pri_a", quantity: 1 }] });
+  });
+
+  it("opens a one-page overlay for the price, the account and /welcome", async () => {
+    await openCheckout(config, "pri_a", { userId: "u", email: "a@example.com" }, () => {});
+    expect(paddle.Checkout.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [{ priceId: "pri_a", quantity: 1 }],
+        customer: { email: "a@example.com" },
+        customData: { userId: "u" },
+        settings: expect.objectContaining({ displayMode: "overlay", variant: "one-page", successUrl: "https://riffony.pro/welcome" }),
+      }),
+    );
+  });
+
+  it("never mixes live and sandbox price IDs", () => {
+    const ids = (environment: "production" | "sandbox") =>
+      tiersFor(environment).flatMap((tier) => Object.values(tier.priceId)).filter(Boolean);
+    expect(tiersFor("production").map((tier) => tier.name)).toEqual(["Starter", "Pro", "Advanced"]);
+    expect(new Set(ids("production")).size).toBe(ids("production").length);
+    for (const id of ids("sandbox")) expect(ids("production")).not.toContain(id);
   });
 });
 
