@@ -20,11 +20,12 @@ have separate values.
 
 1. **Catalog → Products:** make a product with two recurring prices in USD: **$4.99** monthly and
    **$49.99** yearly. The same amounts are in `src/lib/product/billing.ts`, so change both together.
-   The live account has this already: "Riffony Pro". Set the maximum quantity to 1 on both prices.
+   Set the maximum quantity to 1 on both. The live account has this already, as "Riffony Unlimited".
 2. **Developer tools → Authentication:** make a client-side token, and an API key that may write customer portal sessions.
 3. **Developer tools → Notifications:** add a webhook to `https://<site>/api/paddle/webhook` with every `subscription.*` event.
    Its secret key is the webhook secret.
-4. **Checkout → Checkout settings:** set the default payment link to `https://<site>/pricing`.
+4. **Checkout → Checkout settings:** set the default payment link to `https://<site>/pricing`. In the live account, Paddle
+   refuses this until it has approved the website (step 5).
 5. Live only: ask Paddle to approve the domain `riffony.pro`, and finish the account and payout checks.
 
 ## 3. Settings in Vercel
