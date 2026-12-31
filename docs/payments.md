@@ -18,8 +18,9 @@ Run the `subscriptions` part at the end of `src/lib/db/schema.sql` in the Neon S
 Do this first in a Paddle **sandbox** account (test cards, no real money), then again in the live account. Sandbox and live
 have separate values.
 
-1. **Catalog → Products:** make a product, "Riffony Unlimited", with two recurring prices in USD: **$4.99** monthly and
+1. **Catalog → Products:** make a product with two recurring prices in USD: **$4.99** monthly and
    **$49.99** yearly. The same amounts are in `src/lib/product/billing.ts`, so change both together.
+   The live account has this already: "Riffony Pro". Set the maximum quantity to 1 on both prices.
 2. **Developer tools → Authentication:** make a client-side token, and an API key that may write customer portal sessions.
 3. **Developer tools → Notifications:** add a webhook to `https://<site>/api/paddle/webhook` with every `subscription.*` event.
    Its secret key is the webhook secret.
@@ -40,6 +41,11 @@ values in Production would let anyone get a plan with a test card.**
 | `PADDLE_PRICE_MONTHLY` | Monthly price ID (`pri_…`) |
 | `PADDLE_PRICE_YEARLY` | Yearly price ID (`pri_…`) |
 | `PAID_PLANS_START` | First day of paid plans, such as `2027-02-01` |
+
+The live price IDs are below. They only work with `PADDLE_ENVIRONMENT` set to `production`; sandbox needs its own.
+
+- Monthly: `pri_01mb4sx4v1qsfyd83annrsfyst`
+- Yearly: `pri_01mb4sy1vrc5xzbcv9e4ed4k6f`
 
 With a start date in the future, the pricing page shows the plan and its start date, but nobody can pay and there is no
 limit yet. That gives Paddle a page to review.
